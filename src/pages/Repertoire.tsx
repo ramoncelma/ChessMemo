@@ -140,9 +140,9 @@ function Import({ studies, actions, onDone }: Omit<Props, "path">) {
           <div className="row wrap">
             <label className="file-btn">
               {t("import.file")}
+              {/* No `accept`: iOS doesn't know the PGN type and greys those files out. */}
               <input
                 type="file"
-                accept=".pgn,.txt,text/plain,application/x-chess-pgn"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";

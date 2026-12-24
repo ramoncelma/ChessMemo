@@ -240,6 +240,18 @@ test("FSRS adapts to the user, and says what it's based on", async ({ page }) =>
   await expect(page.getByText(/remembered 75%/)).toHaveCount(0);
 });
 
+test("import a PGN file, with no filter that would grey it out on iPhone", async ({ page }) => {
+  await page.goto("./#repertoire/import");
+  const input = page.locator('input[type="file"]');
+  await expect(input).not.toHaveAttribute("accept");
+  await input.setInputFiles({
+    name: "lichess_study.pgn",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("1. e4 e5 2. Nf3 *"),
+  });
+  await expect(page.getByLabel("PGN", { exact: true })).toHaveValue("1. e4 e5 2. Nf3 *");
+});
+
 test("import a Lichess study from its link", async ({ page }) => {
   await page.goto("./#repertoire");
   const box = page.getByLabel("PGN", { exact: true });

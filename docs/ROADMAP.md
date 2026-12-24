@@ -28,6 +28,7 @@ on every device and close old tabs.
 | Connecting to Lichess | Press the button and accept on Lichess's page | Probabilities appear |
 | Updating from a Lichess study | Import one of your own, change it on Lichess, then Repertoire → Manage → Update from Lichess | It shows the changes, and progress is kept |
 | iPhone, Safari and the installed app | Practise, go back, open a position Lichess hasn't analysed | Everything responds, and Stockfish gives a score |
+| Opening a PGN file on iPhone | Repertoire → Import → Open file, and pick a `.pgn` | The file isn't grey, and its text appears |
 | Two tabs in Edge and Safari | Practise in one | The other updates by itself |
 | Reminder | Add the event to the calendar | The calendar notifies |
 
