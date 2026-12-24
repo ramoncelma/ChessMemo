@@ -125,7 +125,7 @@ export default {
     "They come from the analyses stored on Lichess. + is better for White and − for Black, in pawns; #3 is mate in three. If a position hasn't been analysed, you can open it on Lichess to do it, and ChessMemo will ask again after a month.",
   "about.sync.h": "Sync",
   "about.sync.body":
-    "Your data can be kept in a secret gist in your own GitHub account so you can use it on several devices. It's saved a few seconds after each change.\nIf two devices change at once, nothing is overwritten: ChessMemo asks, and can combine both, keeping each line's latest progress. When combining, a repertoire deleted on only one device comes back.",
+    "Your data can be kept in a secret gist in your own GitHub account so you can use it on several devices. It's saved a few seconds after each change.\nIf two devices change at once, nothing is overwritten: ChessMemo asks, and can combine both, keeping each line's latest progress. What you delete on one device is deleted on the others too, unless you've added moves or notes to it there.",
   "about.privacy.h": "Privacy and security",
   "about.privacy.body":
     "Your data stays in your browser, plus your gist if you sync. There's no analytics or advertising. ChessMemo only contacts Lichess, Chess.com and GitHub for what you ask, and jsDelivr for the piece images.\nA secret gist isn't private: anyone with its link can read it. If that worries you, turn on encryption in Settings → Accounts. Your tokens are never included in the gist or in backups.\nAnyone who can use this browser can use your tokens, so sign out on shared computers.",
@@ -502,7 +502,7 @@ export default {
   "syncErr.http": "GitHub returned an error ({detail}). Try again later.",
   "conflict.title": "This device and the cloud have both changed.",
   "conflict.text":
-    "Combining keeps everything and, for each line, the latest progress.",
+    "Combining applies the changes from both and keeps each line's latest progress.",
   "conflict.merge": "Combine both",
   "conflict.cloud": "Use the cloud's",
   "conflict.local": "Use this device's",

@@ -6,8 +6,7 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 
 | Problem | Effect | Notes |
 | --- | --- | --- |
-| A line extended by a merge between devices | The old shorter line may remain next to the longer one | Harmless; could be cleaned up in `mergeStudy`. |
-| Deletions aren't synced as such | Combining brings back a repertoire, line or move deleted on only one device | Needs deletion records with a date. |
+| Combining for the first time | Something deleted on one device can come back when a device is linked, or after restoring a backup | There's no common copy to compare with, so everything is kept on purpose. |
 | Reminder notifications | Only in installed Chrome or Edge apps, at a time the browser picks | Anything better needs a server. The calendar event covers the rest. |
 | Rewriting a PGN | Adding to or editing a chapter drops `!`, `?` and drawn arrows from its PGN | The app doesn't show them. `treeToPgn` would have to keep them. |
 | PGNs that don't start from the initial position | Rejected with a message | |
@@ -20,7 +19,6 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 
 **Next**
 
-- Record deletions so they reach the other devices (see the table above).
 - Engine on the device (Stockfish in WebAssembly) for positions Lichess hasn't analysed.
   Needs a CSP change (`wasm-unsafe-eval`) and about 7 MB downloaded on demand.
 
@@ -58,4 +56,6 @@ Found in the December 2026 audit unless noted. Each has a test where possible.
 | Changing to FSRS restarted every line | Treat scheduling changes as data migrations |
 | Custom levels were saved but never shown | Test a feature from the user's side |
 | New screens were written only in English | Tests now compare the six languages |
+| After combining two devices, a failed upload left the app running with its old data, which could then overwrite the combined copy | After replacing stored data, reload before doing anything else |
+| A restored backup wasn't marked as a change, so the next sync could undo it | Every way of changing data must say whether it has to be uploaded |
 | The Lichess token was uploaded to the gist (earlier, twice) | Tokens live outside anything exported |

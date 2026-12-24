@@ -24,7 +24,7 @@ storage  persistentCache  validate  backup  crypto
 | Background work | `studyJobs.ts`, `requestQueue.ts` | Fills in probabilities and scores. What the user is looking at goes first. |
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
-| Sync | `sync.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
+| Sync | `sync.ts`, `merge.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
 | Reminders | `reminder.ts`, `public/reminder-sw.js` | The second file is loaded by the service worker. It reads IndexedDB directly, so it depends on the keys and shape of `chessmemo.studies`. |
 | Text | `i18n/` | One file per language; all but English load on demand. |
 
@@ -47,9 +47,18 @@ compares it with the current one:
 | no | yes | download at start-up, or offer it if the app is already open |
 | yes | yes | conflict: the user combines, or picks a side |
 
-Combining keeps every repertoire, chapter, line and game from both sides and, for each
-line, the copy practised last. The check and the upload are two requests, so two devices
-uploading within the same second can still collide; the gist's history keeps both versions.
+Combining (`merge.ts`) compares both sides with the copy they last had in common, kept in
+`chessmemo.syncBase` with its gist revision. What is in that copy and missing on one side
+was deleted there; what differs from it was changed there. This works move by move on the
+PGN trees, and the lines are then derived again. If the revision isn't the one the profile
+last saw, the copy is ignored and everything from both sides is kept. For each line, the
+progress practised last wins.
+
+Combining or downloading changes the stored data under the running app, so the page must
+reload at once: the result is uploaded at the next start.
+
+The check and the upload are two requests, so two devices uploading within the same second
+can still collide; the gist's history keeps both versions.
 
 **Updates.** The service worker waits. The app shows a notice, and reloads when the user
 accepts or on the next start.
@@ -66,6 +75,7 @@ IndexedDB (`idb-keyval`):
 | `chessmemo.mastersCache.v3`, `chessmemo.lichessCache.v2` | explorer results, keyed `filters::position` | current filters only |
 | `chessmemo.evalCache.v2` | engine scores | yes |
 | `chessmemo.reminder` | text for the reminder notification | no |
+| `chessmemo.syncBase` | copy last in common with the cloud, readable even if the gist is encrypted | **no** |
 | `chessmemo.syncKey` | encryption key, not extractable | **no** |
 
 localStorage:

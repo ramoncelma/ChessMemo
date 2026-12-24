@@ -127,7 +127,7 @@ export default {
     "Elles viennent des analyses conservées par Lichess. + avantage les blancs et − les noirs, en pions ; #3 est un mat en trois. Si une position n'est pas analysée, vous pouvez l'ouvrir sur Lichess pour le faire, et ChessMemo redemandera au bout d'un mois.",
   "about.sync.h": "Synchronisation",
   "about.sync.body":
-    "Vos données peuvent être conservées dans un gist secret de votre propre compte GitHub pour servir sur plusieurs appareils. Elles sont enregistrées quelques secondes après chaque changement.\nSi deux appareils changent en même temps, rien n'est écrasé : ChessMemo demande, et peut combiner les deux en gardant la progression la plus récente de chaque ligne. En combinant, un répertoire supprimé sur un seul appareil réapparaît.",
+    "Vos données peuvent être conservées dans un gist secret de votre propre compte GitHub pour servir sur plusieurs appareils. Elles sont enregistrées quelques secondes après chaque changement.\nSi deux appareils changent en même temps, rien n'est écrasé : ChessMemo demande, et peut combiner les deux en gardant la progression la plus récente de chaque ligne. Ce que vous supprimez sur un appareil l'est aussi sur les autres, sauf si vous y avez ajouté des coups ou des notes.",
   "about.privacy.h": "Confidentialité et sécurité",
   "about.privacy.body":
     "Vos données restent dans votre navigateur, et dans votre gist si vous synchronisez. Ni statistiques d'usage ni publicité. ChessMemo ne contacte Lichess, Chess.com et GitHub que pour ce que vous demandez, et jsDelivr pour les images des pièces.\nUn gist secret n'est pas privé : quiconque a son lien peut le lire. Si cela vous préoccupe, activez le chiffrement dans Réglages → Comptes. Vos jetons ne figurent jamais dans le gist ni dans les sauvegardes.\nQuiconque peut utiliser ce navigateur peut utiliser vos jetons : déconnectez-vous sur les ordinateurs partagés.",
@@ -511,7 +511,7 @@ export default {
   "syncErr.http": "GitHub a renvoyé une erreur ({detail}). Réessayez plus tard.",
   "conflict.title": "Cet appareil et le cloud ont tous deux changé.",
   "conflict.text":
-    "Combiner garde tout et, pour chaque ligne, la progression la plus récente.",
+    "Combiner applique les changements des deux et garde la progression la plus récente de chaque ligne.",
   "conflict.merge": "Combiner les deux",
   "conflict.cloud": "Garder le cloud",
   "conflict.local": "Garder cet appareil",

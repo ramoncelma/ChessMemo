@@ -1,10 +1,10 @@
 import { get, set, update } from "idb-keyval";
-import { mergeTrees, parsePgn, treeToPgn } from "./pgnTree";
+import { mergeFields, mergeLists, mergeStudies } from "./merge";
 import { flushAllCaches } from "./persistentCache";
 import type { RealGame } from "./games";
 import { getSettings, replaceSettings } from "./settings";
 import type { ReviewEntry } from "./storage";
-import type { Line, Study } from "./types";
+import type { Study } from "./types";
 import {
   isObj,
   sanitizeCache,
@@ -31,7 +31,7 @@ export interface Backup {
   v: 1;
   exportedAt: number;
   data: Record<string, unknown>;
-  settings?: unknown;
+  settings?: Record<string, unknown>;
 }
 
 export class InvalidBackupError extends Error {
@@ -53,7 +53,7 @@ export async function exportAll(): Promise<Backup> {
       ),
     );
   }
-  return { v: 1, exportedAt: Date.now(), data, settings: getSettings() };
+  return { v: 1, exportedAt: Date.now(), data, settings: { ...getSettings() } };
 }
 
 // Validate an untrusted payload and bring old cache formats up to date.
@@ -103,84 +103,52 @@ export async function importAll(raw: unknown): Promise<void> {
 
 // --- Merge ---------------------------------------------------------------------
 
-const lineSig = (l: Line) => l.moves.map((m) => m.san).join(" ");
-
-// Of two copies of a line keep the one practised last.
-function moreRecent(a: Line, b: Line): Line {
-  const at = a.sched.lastReview ?? 0;
-  const bt = b.sched.lastReview ?? 0;
-  return bt > at || (bt === at && b.attempts > a.attempts) ? b : a;
-}
-
-function mergeStudy(a: Study, b: Study): Study {
-  const chapters = a.chapters.map((c) => ({ ...c }));
-  // Where each of b's chapters ends up.
-  const target = b.chapters.map((bc) => {
-    let i = chapters.findIndex((c) => c.pgn === bc.pgn);
-    if (i < 0) i = chapters.findIndex((c) => c.name === bc.name);
-    if (i < 0) return chapters.push({ ...bc }) - 1;
-    if (chapters[i].pgn !== bc.pgn) {
-      try {
-        const tree = mergeTrees(parsePgn(chapters[i].pgn), parsePgn(bc.pgn));
-        chapters[i].pgn = treeToPgn(tree, chapters[i].name);
-      } catch {
-        // unreadable PGN on one side: keep ours, its lines are merged below
-      }
-    }
-    return i;
-  });
-  const key = (idx: number, l: Line) => `${idx}|${lineSig(l)}`;
-  const lines = new Map(a.lines.map((l) => [key(l.chapterIdx, l), l]));
-  for (const l of b.lines) {
-    const idx = target[l.chapterIdx] ?? 0;
-    const k = key(idx, l);
-    const mine = lines.get(k);
-    const pick = mine ? moreRecent(mine, l) : l;
-    lines.set(k, { ...pick, chapterIdx: idx, id: mine?.id ?? l.id });
-  }
-  return { ...b, ...a, chapters, lines: [...lines.values()] };
-}
-
 function union<T>(a: T[], b: T[], id: (x: T) => string): T[] {
   const m = new Map(b.map((x) => [id(x), x]));
   for (const x of a) m.set(id(x), x);
   return [...m.values()];
 }
 
-// Combine two devices' datasets: every repertoire, line and game from both, and
-// for each line the most recently practised progress. Local settings win. A
-// repertoire deleted on only one side comes back.
-export function mergeBackups(localRaw: unknown, remoteRaw: unknown): Backup {
+// Combine two devices' datasets. With `base`, the copy both started from, what one
+// side deleted or changed is applied to the other (see `merge.ts`); without it,
+// everything from both is kept and local settings win.
+export function mergeBackups(localRaw: unknown, remoteRaw: unknown, baseRaw?: unknown): Backup {
   const a = readBackup(localRaw);
   const b = readBackup(remoteRaw);
-  const mine = a.data[STUDIES] as Study[];
-  const theirs = b.data[STUDIES] as Study[];
-  const byId = new Map(theirs.map((s) => [s.id, s]));
+  const base = baseRaw ? readBackup(baseRaw) : undefined;
+  const studies = (x?: Backup) => x?.data[STUDIES] as Study[];
+  const games = (x: Backup | undefined, key: string) => x?.data[key] as RealGame[];
   return {
     v: 1,
     exportedAt: Date.now(),
-    settings: a.settings ?? b.settings,
+    settings:
+      a.settings && b.settings
+        ? mergeFields(a.settings, b.settings, base?.settings)
+        : (a.settings ?? b.settings),
     data: {
-      [STUDIES]: [
-        ...mine.map((s) => {
-          const other = byId.get(s.id);
-          return other ? mergeStudy(s, other) : s;
-        }),
-        ...theirs.filter((s) => !mine.some((m) => m.id === s.id)),
-      ],
+      [STUDIES]: mergeStudies(studies(a), studies(b), studies(base)),
       [LOG]: union(
         a.data[LOG] as ReviewEntry[],
         b.data[LOG] as ReviewEntry[],
         (e) => `${e.ts}${e.correct}`,
       ).sort((x, y) => x.ts - y.ts),
-      [GAMES]: union(a.data[GAMES] as RealGame[], b.data[GAMES] as RealGame[], (g) => g.id),
-      [MANUAL]: union(a.data[MANUAL] as RealGame[], b.data[MANUAL] as RealGame[], (g) => g.id),
+      [GAMES]: union(games(a, GAMES), games(b, GAMES), (g) => g.id),
+      [MANUAL]: mergeLists(games(a, MANUAL), games(b, MANUAL), games(base, MANUAL)),
       ...Object.fromEntries(
         CACHES.map((k) => [k, { ...(b.data[k] as object), ...(a.data[k] as object) }]),
       ),
     },
   };
 }
+
+// The part of a dataset worth remembering as a base: what the user can delete or
+// change, not the looked-up data.
+export const asBase = (b: Backup): Backup => ({
+  v: 1,
+  exportedAt: b.exportedAt,
+  data: { [STUDIES]: b.data[STUDIES], [MANUAL]: b.data[MANUAL] },
+  settings: b.settings,
+});
 
 export function hasUserData(b: Backup): boolean {
   return (b.data[STUDIES] as unknown[] | undefined)?.length ? true : false;

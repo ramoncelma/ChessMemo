@@ -128,7 +128,7 @@ export default {
     "Sie stammen aus den bei Lichess gespeicherten Analysen. + ist besser für Weiß, − für Schwarz, in Bauern; #3 ist Matt in drei. Ist eine Stellung nicht analysiert, kannst du sie auf Lichess öffnen und das nachholen; ChessMemo fragt nach einem Monat erneut.",
   "about.sync.h": "Synchronisierung",
   "about.sync.body":
-    "Deine Daten können in einem geheimen Gist deines eigenen GitHub-Kontos liegen, damit du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessMemo fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Ein nur auf einem Gerät gelöschtes Repertoire taucht dabei wieder auf.",
+    "Deine Daten können in einem geheimen Gist deines eigenen GitHub-Kontos liegen, damit du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessMemo fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht, außer du hast dort Züge oder Notizen ergänzt.",
   "about.privacy.h": "Datenschutz und Sicherheit",
   "about.privacy.body":
     "Deine Daten bleiben in deinem Browser und, falls du synchronisierst, in deinem Gist. Es gibt keine Nutzungsanalyse und keine Werbung. ChessMemo kontaktiert Lichess, Chess.com und GitHub nur für das, was du verlangst, und jsDelivr für die Figurenbilder.\nEin geheimer Gist ist nicht privat: Wer den Link hat, kann ihn lesen. Wenn dich das stört, schalte unter Einstellungen → Konten die Verschlüsselung ein. Deine Token sind nie im Gist oder in Sicherungen enthalten.\nWer diesen Browser nutzen kann, kann auch deine Token nutzen; melde dich auf gemeinsam genutzten Computern also ab.",
@@ -512,7 +512,7 @@ export default {
     "GitHub meldet einen Fehler ({detail}). Versuche es später noch einmal.",
   "conflict.title": "Dieses Gerät und die Cloud haben sich beide geändert.",
   "conflict.text":
-    "Beim Zusammenführen bleibt alles erhalten und je Linie der neueste Fortschritt.",
+    "Beim Zusammenführen werden die Änderungen beider übernommen, und je Linie bleibt der neueste Fortschritt.",
   "conflict.merge": "Zusammenführen",
   "conflict.cloud": "Cloud verwenden",
   "conflict.local": "Dieses Gerät verwenden",

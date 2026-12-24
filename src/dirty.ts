@@ -5,8 +5,14 @@
 const LOCAL_CHANGE_KEY = "chessmemo.localLastChange";
 const listeners = new Set<() => void>();
 
-export function markDirty(): void {
+// Without telling the sync layer: for data replaced just before a reload, which
+// uploads it at start.
+export function noteLocalChange(): void {
   localStorage.setItem(LOCAL_CHANGE_KEY, String(Date.now()));
+}
+
+export function markDirty(): void {
+  noteLocalChange();
   for (const fn of listeners) fn();
 }
 

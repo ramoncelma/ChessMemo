@@ -38,24 +38,30 @@ export function replaceTree(study: Study, idx: number, tree: PgnTree): Study | n
   const built = buildLines(pgn, study.orientation, idx);
   if (built.length === 0) return null;
 
-  const old = study.lines.filter((l) => l.chapterIdx === idx);
-  const others = study.lines.filter((l) => l.chapterIdx !== idx);
-  const known = new Map(old.map((l) => [signature(l.moves), l]));
-  const elsewhere = new Set(others.map((l) => signature(l.moves)));
   return {
     ...study,
     chapters: study.chapters.map((c, i) => (i === idx ? { ...c, pgn } : c)),
-    lines: [
-      ...others,
-      ...built.flatMap((l) => {
-        const sig = signature(l.moves);
-        const same = known.get(sig);
-        if (same) return [{ ...same, moves: l.moves }];
-        // Each line is trained once, even if two chapters contain it.
-        return elsewhere.has(sig) ? [] : [shortened(l, old)];
-      }),
-    ],
+    lines: rebuildLines(study.lines, built, idx),
   };
+}
+
+// Put the lines just built from a chapter's PGN in place of the ones it had,
+// carrying over their progress.
+export function rebuildLines(lines: Line[], built: Line[], idx: number): Line[] {
+  const old = lines.filter((l) => l.chapterIdx === idx);
+  const others = lines.filter((l) => l.chapterIdx !== idx);
+  const known = new Map(old.map((l) => [signature(l.moves), l]));
+  const elsewhere = new Set(others.map((l) => signature(l.moves)));
+  return [
+    ...others,
+    ...built.flatMap((l) => {
+      const sig = signature(l.moves);
+      const same = known.get(sig);
+      if (same) return [{ ...same, moves: l.moves }];
+      // Each line is trained once, even if two chapters contain it.
+      return elsewhere.has(sig) ? [] : [shortened(l, old)];
+    }),
+  ];
 }
 
 export type Edit = (tree: PgnTree) => PgnTree;

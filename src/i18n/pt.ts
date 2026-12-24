@@ -126,7 +126,7 @@ export default {
     "Vêm das análises guardadas no Lichess. + é melhor para as brancas e − para as pretas, em peões; #3 é mate em três. Se uma posição não estiver analisada, podes abri-la no Lichess para o fazer, e o ChessMemo volta a perguntar passado um mês.",
   "about.sync.h": "Sincronização",
   "about.sync.body":
-    "Os teus dados podem ficar num gist secreto da tua própria conta do GitHub para os usares em vários dispositivos. São guardados alguns segundos depois de cada alteração.\nSe dois dispositivos mudarem ao mesmo tempo, nada é substituído: o ChessMemo pergunta, e pode combinar ambos ficando com o progresso mais recente de cada linha. Ao combinar, um repertório apagado só num dispositivo volta a aparecer.",
+    "Os teus dados podem ficar num gist secreto da tua própria conta do GitHub para os usares em vários dispositivos. São guardados alguns segundos depois de cada alteração.\nSe dois dispositivos mudarem ao mesmo tempo, nada é substituído: o ChessMemo pergunta, e pode combinar ambos ficando com o progresso mais recente de cada linha. O que eliminas num dispositivo é eliminado também nos outros, a não ser que lá lhe tenhas acrescentado lances ou notas.",
   "about.privacy.h": "Privacidade e segurança",
   "about.privacy.body":
     "Os teus dados ficam no teu navegador, e no teu gist se sincronizares. Não há análise de uso nem publicidade. O ChessMemo só contacta o Lichess, o Chess.com e o GitHub para o que lhe pedes, e o jsDelivr para as imagens das peças.\nUm gist secreto não é privado: quem tiver o link pode lê-lo. Se isso te preocupa, ativa a cifragem em Ajustes → Contas. Os teus tokens nunca são incluídos no gist nem nas cópias de segurança.\nQuem puder usar este navegador pode usar os teus tokens, por isso termina a sessão em computadores partilhados.",
@@ -510,7 +510,7 @@ export default {
   "syncErr.http": "O GitHub devolveu um erro ({detail}). Tenta mais tarde.",
   "conflict.title": "Este dispositivo e a nuvem mudaram ambos.",
   "conflict.text":
-    "Ao combinar mantém-se tudo e, em cada linha, o progresso mais recente.",
+    "Ao combinar aplicam-se as alterações de ambos e mantém-se o progresso mais recente de cada linha.",
   "conflict.merge": "Combinar ambos",
   "conflict.cloud": "Usar a nuvem",
   "conflict.local": "Usar este dispositivo",

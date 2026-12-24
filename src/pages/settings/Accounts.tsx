@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { downloadJson, exportAll, importAll } from "../../backup";
+import { noteLocalChange } from "../../dirty";
 import { syncErrorText, useSyncState } from "../../components/Banners";
 import { SpeedChips } from "../../components/TargetPicker";
 import { Field, toast } from "../../components/ui";
@@ -9,6 +10,7 @@ import {
   createProfile,
   disableEncryption,
   enableEncryption,
+  forgetBase,
   getProfile,
   linkProfile,
   pullFromCloud,
@@ -122,6 +124,8 @@ export function Accounts() {
                 if (!file || !confirm(t("data.importConfirm"))) return;
                 try {
                   await importAll(JSON.parse(await file.text()));
+                  await forgetBase(); // what the backup lacks wasn't deleted
+                  noteLocalChange();
                   window.location.reload();
                 } catch {
                   toast(t("syncErr.invalid-data"));

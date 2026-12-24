@@ -127,7 +127,7 @@ export default {
     "Vénen de les anàlisis desades a Lichess. + és millor per a les blanques i − per a les negres, en peons; #3 és mat en tres. Si una posició no està analitzada, la pots obrir a Lichess per fer-ho, i ChessMemo tornarà a preguntar passat un mes.",
   "about.sync.h": "Sincronització",
   "about.sync.body":
-    "Les teves dades es poden desar en un gist secret del teu propi compte de GitHub per fer-les servir en diversos dispositius. Es desen uns segons després de cada canvi.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessMemo pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. En combinar, un repertori esborrat només en un dispositiu torna a aparèixer.",
+    "Les teves dades es poden desar en un gist secret del teu propi compte de GitHub per fer-les servir en diversos dispositius. Es desen uns segons després de cada canvi.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessMemo pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. El que elimines en un dispositiu s'elimina també als altres, tret que allà hi hagis afegit jugades o notes.",
   "about.privacy.h": "Privadesa i seguretat",
   "about.privacy.body":
     "Les teves dades es queden al teu navegador, i al teu gist si sincronitzes. No hi ha analítica ni publicitat. ChessMemo només contacta amb Lichess, Chess.com i GitHub per al que li demanes, i amb jsDelivr per a les imatges de les peces.\nUn gist secret no és privat: qui en tingui l'enllaç el pot llegir. Si et preocupa, activa el xifratge a Ajustos → Comptes. Els teus tokens mai no s'inclouen al gist ni a les còpies de seguretat.\nQui pugui fer servir aquest navegador pot fer servir els teus tokens, així que tanca la sessió en ordinadors compartits.",
@@ -511,7 +511,7 @@ export default {
     "GitHub ha retornat un error ({detail}). Torna-ho a provar més tard.",
   "conflict.title": "Aquest dispositiu i el núvol han canviat alhora.",
   "conflict.text":
-    "En combinar es conserva tot i, a cada línia, el progrés més recent.",
+    "En combinar s'apliquen els canvis de tots dos i es conserva el progrés més recent de cada línia.",
   "conflict.merge": "Combina-ho tot",
   "conflict.cloud": "Fes servir el núvol",
   "conflict.local": "Fes servir aquest dispositiu",

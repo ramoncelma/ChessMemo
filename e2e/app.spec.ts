@@ -88,6 +88,7 @@ test("edit a chapter: notes, a move, a line", async ({ page }) => {
 });
 
 test("sync: changes on two devices are combined, not overwritten", async ({ page, browser, gists, problems }) => {
+  page.on("dialog", (d) => d.accept());
   const account = async (p: typeof page, button: string) => {
     await p.goto("./#settings/sync");
     await p.getByLabel("Profile name").fill("me");
@@ -96,6 +97,7 @@ test("sync: changes on two devices are combined, not overwritten", async ({ page
     await expect(p.getByText("Up to date")).toBeVisible();
   };
   await importPgn(page, "1. e4 e5", "From phone");
+  await importPgn(page, "1. b3 e5", "Deleted on phone");
   await account(page, "Create a new profile");
 
   const other = await browser.newContext();
@@ -109,6 +111,11 @@ test("sync: changes on two devices are combined, not overwritten", async ({ page
   await expect(laptop.getByText("Saved to the cloud")).toBeVisible();
 
   await importPgn(page, "1. c4 e5", "Later on phone");
+  await page.goto("./#repertoire/manage");
+  await page
+    .locator(".study-card", { hasText: "Deleted on phone" })
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
   await page.goto("./#settings/sync");
   await page.getByRole("button", { name: "Upload now" }).click();
   await page.getByRole("button", { name: "Combine both" }).click();
@@ -116,8 +123,10 @@ test("sync: changes on two devices are combined, not overwritten", async ({ page
   await page.goto("./#practice");
   for (const name of ["From phone", "From laptop", "Later on phone"])
     await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Deleted on phone" })).toHaveCount(0);
 
   const cloud = [...gists.values()][0].versions.at(-1)!;
+  expect(cloud).not.toContain("Deleted on phone");
   expect(cloud).toContain("From laptop");
   expect(cloud).not.toContain("ghp_test");
   await other.close();

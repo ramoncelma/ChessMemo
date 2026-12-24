@@ -2,7 +2,7 @@ import { get, set } from "idb-keyval";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markDirty } from "../src/dirty";
 import {
-  createProfile, enableEncryption, getProfile, getSyncState, linkProfile, mergeWithCloud,
+  createProfile, enableEncryption, forgetBase, getProfile, getSyncState, linkProfile, mergeWithCloud,
   pushToCloud, signOut, syncOnStart,
 } from "../src/sync";
 import type { Study } from "../src/types";
@@ -56,9 +56,13 @@ describe("cloud sync", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(gh.handle as typeof fetch);
   });
 
-  async function otherDevicePushes(id: string) {
+  // The other device has what's in the cloud, except `without`, and adds a study.
+  async function otherDevicePushes(id: string, ...without: string[]) {
     const b = JSON.parse(gh.only().revisions.at(-1)!);
-    b.data[STUDIES] = [makeStudy("1. d4 d5", "white", { id })];
+    b.data[STUDIES] = [
+      ...b.data[STUDIES].filter((s: Study) => !without.includes(s.id)),
+      makeStudy("1. d4 d5", "white", { id }),
+    ];
     gh.only().revisions.push(JSON.stringify(b));
   }
 
@@ -78,7 +82,72 @@ describe("cloud sync", () => {
     expect(gh.only().revisions).toHaveLength(2);
     await mergeWithCloud();
     expect(await ids()).toEqual(["a", "b"]);
+    await syncOnStart(); // the reload that follows
     expect(getSyncState().kind).toBe("ok");
+    expect(gh.only().revisions).toHaveLength(3);
+    expect(JSON.parse(gh.only().revisions[2]).data[STUDIES]).toHaveLength(2);
+  });
+
+  it("applies what each device deleted when combining", async () => {
+    await set(STUDIES, ["a", "b", "c"].map((id) => makeStudy("1. e4 e5", "white", { id })));
+    await createProfile("me", "t");
+    await otherDevicePushes("theirs", "b");
+    const mine = (await get<Study[]>(STUDIES))!.filter((s) => s.id !== "a");
+    await set(STUDIES, [...mine, makeStudy("1. c4", "white", { id: "mine" })]);
+    markDirty();
+    await mergeWithCloud();
+    expect(await ids()).toEqual(["c", "mine", "theirs"]);
+  });
+
+  it("keeps everything when it doesn't know what both had in common", async () => {
+    await device("a");
+    await createProfile("me", "t");
+    await otherDevicePushes("b", "a");
+    await forgetBase();
+    markDirty();
+    await mergeWithCloud();
+    expect(await ids()).toEqual(["a", "b"]);
+
+    // A base from another revision is as good as none.
+    await syncOnStart();
+    await otherDevicePushes("c", "a");
+    await set("chessmemo.syncBase", { ...(await get<object>("chessmemo.syncBase")), version: "other" });
+    markDirty();
+    await mergeWithCloud();
+    expect(await ids()).toEqual(["a", "b", "c"]);
+  });
+
+  it("gets the common copy once on devices synced by earlier versions", async () => {
+    await device("a");
+    await createProfile("me", "t");
+    await forgetBase();
+    await syncOnStart();
+    await vi.waitFor(async () =>
+      expect(await get("chessmemo.syncBase")).toMatchObject({ version: getProfile()!.lastVersion }),
+    );
+  });
+
+  it("never exports the common copy, and drops it on signing out", async () => {
+    await device("a");
+    await createProfile("me", "t");
+    expect(await get("chessmemo.syncBase")).toBeDefined();
+    expect(gh.only().revisions[0]).not.toContain("syncBase");
+    await signOut();
+    expect(await get("chessmemo.syncBase")).toBeUndefined();
+  });
+
+  it("doesn't mark the device as synced if the upload after combining fails", async () => {
+    await device("a");
+    await createProfile("me", "t");
+    await otherDevicePushes("b");
+    markDirty();
+    await mergeWithCloud();
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("offline"));
+    await syncOnStart();
+    expect(getSyncState().kind).toBe("offline");
+    vi.spyOn(globalThis, "fetch").mockImplementation(gh.handle as typeof fetch);
+    await syncOnStart();
+    expect(gh.only().revisions).toHaveLength(3);
   });
 
   it("pulls at start, but asks when both sides changed", async () => {
@@ -86,12 +155,12 @@ describe("cloud sync", () => {
     await createProfile("me", "t");
     await otherDevicePushes("b");
     await syncOnStart();
-    expect(await ids()).toEqual(["b"]);
+    expect(await ids()).toEqual(["a", "b"]);
     await otherDevicePushes("c");
     markDirty();
     await syncOnStart();
     expect(getSyncState().kind).toBe("conflict");
-    expect(await ids()).toEqual(["b"]);
+    expect(await ids()).toEqual(["a", "b"]);
   });
 
   it("linking a device keeps what it had", async () => {

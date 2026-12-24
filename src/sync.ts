@@ -1,5 +1,6 @@
 import { del, get, set } from "idb-keyval";
 import {
+  asBase,
   exportAll,
   hasUserData,
   importAll,
@@ -15,7 +16,7 @@ import {
   type Envelope,
   type SyncKey,
 } from "./crypto";
-import { clearLocalChange, getLocalChange, onDirty } from "./dirty";
+import { clearLocalChange, getLocalChange, noteLocalChange, onDirty } from "./dirty";
 
 // Cloud profile: the whole dataset in one secret GitHub gist owned by the user.
 //
@@ -28,6 +29,7 @@ import { clearLocalChange, getLocalChange, onDirty } from "./dirty";
 
 const PROFILE_KEY = "chessmemo.profile";
 const SYNC_KEY = "chessmemo.syncKey"; // IndexedDB, holds a CryptoKey
+const BASE_KEY = "chessmemo.syncBase"; // IndexedDB, never exported
 const GIST_FILE = "chessmemo.json";
 const GIST_DESC_PREFIX = "ChessMemo profile: ";
 const API = "https://api.github.com/gists";
@@ -121,6 +123,7 @@ export async function signOut(): Promise<void> {
   localStorage.removeItem(PROFILE_KEY);
   clearLocalChange();
   await del(SYNC_KEY);
+  await forgetBase();
   setState({ kind: "off" });
 }
 
@@ -297,15 +300,47 @@ async function reconcileOrThrow() {
 
 // --- Operations -------------------------------------------------------------------------
 
-function recordSync(gist: { version?: string; gistId?: string }) {
+// The copy this device and the cloud last had in common, and its gist revision.
+// Comparing with it tells what each side deleted or changed since.
+interface Base {
+  version: string;
+  backup: Backup;
+}
+
+export const forgetBase = () => del(BASE_KEY);
+
+async function rememberBase(version: string | undefined, backup: Backup): Promise<void> {
+  if (!version) return forgetBase();
+  await set(BASE_KEY, { version, backup: asBase(backup) } satisfies Base);
+}
+
+async function recordSync(version: string | undefined, synced: Backup): Promise<void> {
+  await rememberBase(version, synced);
   const p = getProfile();
-  if (p)
-    saveProfile({
-      ...p,
-      gistId: gist.gistId ?? p.gistId,
-      lastVersion: gist.version,
-      lastSyncedAt: Date.now(),
-    });
+  if (p) saveProfile({ ...p, lastVersion: version, lastSyncedAt: Date.now() });
+}
+
+// Combine the cloud copy into this device's data and leave the result to be
+// uploaded. The app's memory is out of date until the page reloads.
+async function mergeRemote(): Promise<void> {
+  const remote = await readLinked();
+  const theirs = await open(remote.payload);
+  const seen = getProfile()?.lastVersion;
+  const base = await get<Base>(BASE_KEY);
+  // A base from any other revision would mistake new things for deleted ones.
+  const usable = seen && base?.version === seen ? base.backup : undefined;
+  await importAll(mergeBackups(await exportAll(), theirs, usable));
+  noteLocalChange();
+  await recordSync(remote.version, theirs);
+}
+
+async function takeRemote(): Promise<void> {
+  const remote = await readLinked();
+  const theirs = await open(remote.payload);
+  await importAll(theirs);
+  await recordSync(remote.version, theirs);
+  clearLocalChange();
+  setState({ kind: "ok" });
 }
 
 let pushing: Promise<void> | null = null;
@@ -328,14 +363,15 @@ async function push(force: boolean): Promise<void> {
     }
   }
   const stamp = getLocalChange();
-  const content = await seal(await exportAll());
+  const backup = await exportAll();
+  const content = await seal(backup);
   const target = getProfile()!;
   const gist = (await (
     await api(p.token, `/${target.gistId}`, "PATCH", {
       files: { [GIST_FILE]: { content } },
     })
   ).json()) as GistDto;
-  recordSync({ version: gist.history?.[0]?.version });
+  await recordSync(gist.history?.[0]?.version, backup);
   if (getLocalChange() === stamp) {
     clearLocalChange();
     setState({ kind: "ok" });
@@ -360,26 +396,20 @@ export function pushToCloud(force = false): Promise<void> {
 // Replace this device's data with the cloud copy. The page must be reloaded.
 export async function pullFromCloud(): Promise<void> {
   try {
-    const remote = await readLinked();
-    await importAll(await open(remote.payload));
-    recordSync({ version: remote.version });
-    clearLocalChange();
-    setState({ kind: "ok" });
+    await takeRemote();
   } catch (err) {
     throw fail(err);
   }
 }
 
-// Combine both copies, keep the result here and upload it. Reload afterwards.
+// Combine both copies on this device. The page must be reloaded, which uploads the
+// result: waiting for the upload here would let the app save its old data over it.
 export async function mergeWithCloud(): Promise<void> {
   try {
-    const remote = await readLinked();
-    await importAll(mergeBackups(await exportAll(), await open(remote.payload)));
-    recordSync({ version: remote.version });
+    await mergeRemote();
   } catch (err) {
     throw fail(err);
   }
-  await pushToCloud();
 }
 
 export async function createProfile(name: string, token: string): Promise<void> {
@@ -389,19 +419,22 @@ export async function createProfile(name: string, token: string): Promise<void> 
 
 async function createGist(name: string, token: string): Promise<void> {
   const encrypted = !!getProfile()?.encrypted;
+  const backup = await exportAll();
   const gist = (await (
     await api(token, "", "POST", {
       description: GIST_DESC_PREFIX + name,
       public: false,
-      files: { [GIST_FILE]: { content: await seal(await exportAll()) } },
+      files: { [GIST_FILE]: { content: await seal(backup) } },
     })
   ).json()) as GistDto;
+  const lastVersion = gist.history?.[0]?.version;
+  await rememberBase(lastVersion, backup);
   saveProfile({
     name,
     token,
     gistId: gist.id,
     lastSyncedAt: Date.now(),
-    lastVersion: gist.history?.[0]?.version,
+    lastVersion,
     encrypted,
   });
   clearLocalChange();
@@ -463,6 +496,17 @@ function flush() {
   pushToCloud().catch(() => {});
 }
 
+// Devices synced by earlier versions have no base yet: fetch it once.
+async function ensureBase(version: string): Promise<void> {
+  try {
+    if ((await get<Base>(BASE_KEY))?.version === version) return;
+    const remote = await readLinked();
+    await rememberBase(remote.version, await open(remote.payload));
+  } catch {
+    // offline or locked: until there's one, combining keeps everything
+  }
+}
+
 // Once at start-up, before the app reads its data.
 export async function syncOnStart(): Promise<void> {
   const p = getProfile();
@@ -475,24 +519,19 @@ export async function syncOnStart(): Promise<void> {
       throw err;
     });
     if (p.lastVersion && remote === p.lastVersion) {
-      if (dirty) await push(false);
-      else setState({ kind: "ok" });
+      if (dirty) return await push(false);
+      setState({ kind: "ok" });
+      void ensureBase(remote);
       return;
     }
     if (dirty && p.lastVersion) throw new SyncError("conflict");
     if (dirty) {
       // Profile from before revisions were tracked: combining is always safe.
-      const r = await readLinked();
-      await importAll(mergeBackups(await exportAll(), await open(r.payload)));
-      recordSync({ version: r.version });
+      await mergeRemote();
       await push(false);
       return;
     }
-    const r = await readLinked();
-    await importAll(await open(r.payload));
-    recordSync({ version: r.version });
-    clearLocalChange();
-    setState({ kind: "ok" });
+    await takeRemote();
   } catch (err) {
     fail(err);
   }

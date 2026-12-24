@@ -108,6 +108,8 @@ same address, each with their own data and tokens.
 - D4. The Lichess token stays on each device and is never synced (owner decision).
 - D5. Optional encryption of the cloud copy with a passphrase.
 - D6. Export and restore a file with all data, without tokens.
+- D7. Deletions reach the other devices. When both sides changed, deleting wins over having
+  practised, but not over adding moves or notes to what was deleted.
 
 ## Quality requirements
 
