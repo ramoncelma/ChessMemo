@@ -1,4 +1,4 @@
-import { get, set } from "idb-keyval";
+import { get, set, update } from "idb-keyval";
 import { Chess } from "chess.js";
 import { normSan, safeGameUrl, uuid } from "./chessUtil";
 import { markDirty } from "./dirty";
@@ -31,9 +31,14 @@ export async function loadManualGames(): Promise<RealGame[]> {
   return (await get<RealGame[]>(MANUAL_GAMES_KEY)) ?? [];
 }
 
-export async function saveManualGames(games: RealGame[]): Promise<void> {
-  await set(MANUAL_GAMES_KEY, games);
+// Applied to what is stored, which another tab may have changed.
+export async function updateManualGames(
+  change: (games: RealGame[]) => RealGame[],
+): Promise<RealGame[]> {
+  let next: RealGame[] = [];
+  await update<RealGame[]>(MANUAL_GAMES_KEY, (old) => (next = change(old ?? [])));
   markDirty();
+  return next;
 }
 
 // Parse a single PGN into the shape we use for analysis. Returns null on

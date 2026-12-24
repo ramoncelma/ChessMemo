@@ -343,6 +343,11 @@ function load(): Settings {
 }
 
 let current = load();
+if (typeof window !== "undefined")
+  // Another tab changed them.
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY && e.newValue) show(load());
+  });
 const listeners = new Set<() => void>();
 setVacationStart(current.vacationStartedAt);
 
@@ -351,14 +356,19 @@ export function getSettings(): Settings {
 }
 
 function commit(next: Settings): void {
-  current = next;
   localStorage.setItem(KEY, JSON.stringify(next));
+  show(next);
+}
+
+function show(next: Settings): void {
+  current = next;
   setVacationStart(next.vacationStartedAt);
   for (const fn of listeners) fn();
 }
 
 export function updateSettings(patch: Partial<Settings>): void {
-  commit({ ...current, ...patch });
+  // On what is stored, in case another tab has just changed something else.
+  commit({ ...load(), ...patch });
   markDirty();
 }
 

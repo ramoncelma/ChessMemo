@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { nowSrs } from "./clock";
 import type { CachedEval } from "./engineCache";
 import { editChapter, replaceTree, type Edit, type EditError } from "./chapterEdit";
@@ -6,7 +6,7 @@ import { mergeTrees, parsePgn } from "./pgnTree";
 import { useSettings, type Speed } from "./settings";
 import { shuffled, positionKey } from "./chessUtil";
 import { isDue } from "./srs";
-import { loadStudies, saveStudies } from "./storage";
+import { getStudies, openStudies, subscribeStudies, updateStudies as update } from "./studyStore";
 import { scheduleEvals, scheduleWeights, subscribeJobs } from "./studyJobs";
 import type { Chapter, Line, Orientation, Study } from "./types";
 import { weightOf } from "./coverage";
@@ -16,33 +16,16 @@ export type StudyActions = ReturnType<typeof useStudies>["actions"];
 
 const sanSig = (l: Line) => l.moves.map((m) => m.san).join(" ");
 
+const find = (id: string) => getStudies()?.find((s) => s.id === id);
+
 // Single source of truth for the user's repertoires. Every change goes through
 // `actions`; each one is applied to the latest state (never to a value captured
-// by an old render), so user edits and background jobs can't undo each other.
+// by an old render), so user edits, background jobs and other tabs can't undo each
+// other (see `studyStore.ts`).
 export function useStudies() {
-  const [studies, setStudies] = useState<Study[] | null>(null);
-  const latest = useRef<Study[]>([]);
+  const studies = useSyncExternalStore(subscribeStudies, getStudies);
   const settings = useSettings();
-
-  useEffect(() => {
-    let alive = true;
-    void loadStudies().then((s) => {
-      if (!alive) return;
-      latest.current = s;
-      setStudies(s);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const update = useCallback((fn: (prev: Study[]) => Study[]) => {
-    const next = fn(latest.current);
-    if (next === latest.current) return;
-    latest.current = next;
-    setStudies(next);
-    void saveStudies(next);
-  }, []);
+  useEffect(openStudies, []);
 
   const actions = useMemo(() => {
     const patch = (id: string, fn: (s: Study) => Study) =>
@@ -56,6 +39,22 @@ export function useStudies() {
         ...s,
         lines: s.lines.map((l) => (match(l) ? fn(l) : l)),
       }));
+
+    // Chapters are known by their place, which another tab may have changed: look for the
+    // one that was there when the user acted.
+    const patchChapter = (id: string, idx: number, fn: (s: Study, idx: number) => Study) => {
+      const seen = find(id)?.chapters[idx];
+      if (!seen) return;
+      patch(id, (s) => {
+        const same = (c?: Chapter) => c?.pgn === seen.pgn && c.name === seen.name;
+        const at = same(s.chapters[idx])
+          ? idx
+          : [s.chapters.findIndex(same), s.chapters.findIndex((c) => c.name === seen.name)].find(
+              (i) => i >= 0,
+            );
+        return at === undefined ? s : fn(s, at);
+      });
+    };
 
     return {
       addStudy: (study: Study) => update((all) => [...all, study]),
@@ -86,40 +85,46 @@ export function useStudies() {
       // Overlay a PGN onto a chapter: the trees are merged, known lines keep
       // their progress and new ones start fresh. Callers validate the PGN.
       addToChapter: (id: string, idx: number, pgn: string) =>
-        patch(id, (s) => {
-          const chapter = s.chapters[idx];
-          if (!chapter) return s;
-          const merged = mergeTrees(parsePgn(chapter.pgn), parsePgn(pgn));
-          return replaceTree(s, idx, merged) ?? s;
+        patchChapter(id, idx, (s, i) => {
+          const merged = mergeTrees(parsePgn(s.chapters[i].pgn), parsePgn(pgn));
+          return replaceTree(s, i, merged) ?? s;
         }),
 
       // Change notes or remove moves. Says why when it can't.
       editChapter: (id: string, idx: number, edit: Edit): EditError | null => {
-        const study = latest.current.find((s) => s.id === id);
+        const study = find(id);
         if (!study?.chapters[idx]) return "invalid";
         const next = editChapter(study, idx, edit);
         if (typeof next === "string") return next;
-        patch(id, () => next);
+        patchChapter(id, idx, (s, i) => {
+          const edited = s === study ? next : editChapter(s, i, edit);
+          return typeof edited === "string" ? s : edited;
+        });
         return null;
       },
 
       renameChapter: (id: string, idx: number, name: string) =>
-        patch(id, (s) => ({
+        patchChapter(id, idx, (s, at) => ({
           ...s,
-          chapters: s.chapters.map((c, i) => (i === idx ? { ...c, name } : c)),
+          chapters: s.chapters.map((c, i) => (i === at ? { ...c, name } : c)),
         })),
 
       removeChapter: (id: string, idx: number) =>
-        patch(id, (s) => ({
+        patchChapter(id, idx, (s, at) => ({
           ...s,
-          chapters: s.chapters.filter((_, i) => i !== idx),
+          chapters: s.chapters.filter((_, i) => i !== at),
           lines: s.lines
-            .filter((l) => l.chapterIdx !== idx)
-            .map((l) => (l.chapterIdx > idx ? { ...l, chapterIdx: l.chapterIdx - 1 } : l)),
+            .filter((l) => l.chapterIdx !== at)
+            .map((l) => (l.chapterIdx > at ? { ...l, chapterIdx: l.chapterIdx - 1 } : l)),
         })),
 
+      // After practising it: its moves and its chapter stay as they are.
       updateLine: (id: string, line: Line) =>
-        patchLines(id, (l) => l.id === line.id, () => line),
+        patchLines(
+          id,
+          (l) => l.id === line.id,
+          (l) => ({ ...line, moves: l.moves, chapterIdx: l.chapterIdx }),
+        ),
 
       setPaused: (id: string, lineId: string, paused: boolean) =>
         patchLines(id, (l) => l.id === lineId, (l) => ({ ...l, paused })),
@@ -132,7 +137,7 @@ export function useStudies() {
           return l.chapterIdx === idx && !l.paused && w !== undefined && w < minPct;
         };
         const n =
-          latest.current.find((s) => s.id === id)?.lines.filter(rare).length ?? 0;
+          find(id)?.lines.filter(rare).length ?? 0;
         if (n > 0) patchLines(id, rare, (l) => ({ ...l, paused: true }));
         return n;
       },
@@ -177,7 +182,7 @@ export function useStudies() {
       resetWeights: () =>
         update((all) => all.map((s) => ({ ...s, weightsVersion: undefined }))),
     };
-  }, [update]);
+  }, []);
 
   // --- Background jobs -------------------------------------------------------------
 
@@ -208,7 +213,7 @@ export function useStudies() {
           };
         }),
       ),
-    [update],
+    [],
   );
 
   const applyEvals = useCallback(
@@ -240,13 +245,13 @@ export function useStudies() {
               },
         );
       }),
-    [update],
+    [],
   );
 
   useEffect(() => {
     if (!studies) return;
     const run = () => {
-      for (const s of latest.current) {
+      for (const s of getStudies() ?? []) {
         scheduleWeights(s, applyWeights);
         scheduleEvals(s, applyEvals);
       }

@@ -113,18 +113,45 @@ describe("cloud sync", () => {
     await otherDevicePushes("b");
     markDirty();
     await mergeWithCloud();
-    await saveStudies(memory); // a score arrives before the page reloads
+    await saveStudies(memory, () => memory); // a score arrives before the page reloads
     expect(await ids()).toEqual(["a", "b"]);
 
     await syncOnStart();
-    await saveStudies([...(await loadStudies()), makeStudy("1. c4", "white", { id: "c" })]);
+    const three = [...(await loadStudies()), makeStudy("1. c4", "white", { id: "c" })];
+    await saveStudies(three, () => three);
     expect(await ids()).toEqual(["a", "b", "c"]); // after reloading it can save again
 
     const before = await loadStudies();
     await pullFromCloud();
     expect(getSyncState().kind).toBe("syncing"); // until the page reloads
-    await saveStudies(before);
+    await saveStudies(before, () => before);
     expect(await ids()).toEqual(["a", "b"]);
+  });
+
+  it("combining keeps what another tab saves meanwhile", async () => {
+    await device("a");
+    await createProfile("me", "t");
+    await otherDevicePushes("b");
+    markDirty();
+    vi.resetModules();
+    const tab = await import("../src/storage");
+    const c = makeStudy("1. c4", "white", { id: "c" });
+    const before = await tab.loadStudies();
+    await tab.saveStudies(before, () => before); // so that its connection is open
+    const all = [...before, c];
+    // Just after the repertoires have been read to combine them.
+    const real = IDBObjectStore.prototype.get;
+    let saved = false;
+    vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(function (this: IDBObjectStore, key) {
+      if (key === "chessmemo.lichessCache.v2" && !saved) {
+        saved = true;
+        void tab.saveStudies(all, (now) => [...now, c]);
+      }
+      return real.call(this, key);
+    });
+    await mergeWithCloud();
+    expect(saved).toBe(true);
+    expect(await ids()).toEqual(["a", "b", "c"]);
   });
 
   it("keeps everything when it doesn't know what both had in common", async () => {

@@ -100,10 +100,16 @@ export function readBackup(raw: unknown): Backup {
 // Replace this device's data. A running app must reload afterwards, even if a later
 // step fails: see `replaceData`. Caches are merged: they are shared lookups, not
 // user data, and re-fetching them is slow.
-export async function importAll(raw: unknown): Promise<void> {
+export async function importAll(
+  raw: unknown,
+  basis?: { revision: string | undefined },
+): Promise<void> {
   const b = readBackup(raw);
   await flushAllCaches();
-  await replaceData([STUDIES, LOG, GAMES, MANUAL].map((k) => [k, b.data[k]]));
+  await replaceData(
+    [STUDIES, LOG, GAMES, MANUAL].map((k) => [k, b.data[k]]),
+    basis,
+  );
   for (const k of CACHES)
     await update<Record<string, unknown>>(k, (old) => ({
       ...(old ?? {}),

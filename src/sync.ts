@@ -31,7 +31,7 @@ import {
   type SyncErrorCode,
 } from "./gist";
 import { forgetStats, noteStats, readStats, uploadStats, type StatsRef } from "./syncStats";
-import type { ReviewEntry } from "./storage";
+import { ChangedError, storedRevision, type ReviewEntry } from "./storage";
 import type { Study } from "./types";
 
 export { SyncError, type SyncErrorCode };
@@ -56,6 +56,7 @@ const LOG = "chessmemo.reviewlog";
 const GIST_FILE = "chessmemo.json";
 const GIST_DESC_PREFIX = "ChessMemo profile: ";
 const PUSH_DELAY_MS = 5_000;
+const START_PATIENCE_MS = 3_000; // for another tab to finish syncing
 
 export interface Profile {
   name: string;
@@ -281,19 +282,41 @@ async function mergeRemote(): Promise<void> {
   const base = await get<Base>(BASE_KEY);
   // A base from any other revision would mistake new things for deleted ones.
   const usable = seen && base?.version === seen ? base.backup : undefined;
-  await importAll(mergeBackups(await exportAll(), theirs, usable));
+  for (let i = 1; ; i++) {
+    const basis = { revision: await storedRevision() };
+    try {
+      await importAll(mergeBackups(await exportAll(), theirs, usable), basis);
+      break;
+    } catch (err) {
+      // Something was saved while combining: combine again with it.
+      if (!(err instanceof ChangedError) || i === 5) throw err;
+    }
+  }
   noteLocalChange();
   await noteStats(stats);
   await recordSync(remote.version, theirs);
 }
 
-async function takeRemote(): Promise<void> {
+// With `basis`, only if nothing has been saved here since that revision.
+async function takeRemote(basis?: { revision: string | undefined }): Promise<void> {
   const remote = await readLinked();
   const { backup: theirs, stats } = await open(remote.payload);
-  await importAll(theirs);
+  try {
+    await importAll(theirs, basis);
+  } catch (err) {
+    throw err instanceof ChangedError ? new SyncError("conflict") : err;
+  }
   await noteStats(stats);
   await recordSync(remote.version, theirs);
   clearLocalChange();
+}
+
+// Two tabs syncing at once would take each other for another device. Rejects without
+// running `fn` if it has to wait longer than `patience`. It can't be nested.
+async function exclusive(fn: () => Promise<void>, patience?: number): Promise<void> {
+  if (typeof navigator === "undefined" || !navigator.locks) return fn();
+  const signal = patience ? AbortSignal.timeout(patience) : undefined;
+  await navigator.locks.request("chessmemo.sync", { signal }, fn);
 }
 
 let pushing: Promise<void> | null = null;
@@ -340,7 +363,7 @@ async function push(force: boolean, when: StatsWhen): Promise<void> {
 export function pushToCloud(force = false, when: StatsWhen = "now"): Promise<void> {
   const run = (pushing ?? Promise.resolve())
     .catch(() => {})
-    .then(() => push(force, when))
+    .then(() => exclusive(() => push(force, when)))
     .catch((err) => {
       throw fail(err);
     });
@@ -353,7 +376,7 @@ export function pushToCloud(force = false, when: StatsWhen = "now"): Promise<voi
 export async function pullFromCloud(): Promise<void> {
   setState({ kind: "syncing" });
   try {
-    await takeRemote();
+    await exclusive(() => takeRemote());
   } catch (err) {
     throw fail(err);
   }
@@ -364,7 +387,7 @@ export async function pullFromCloud(): Promise<void> {
 export async function mergeWithCloud(): Promise<void> {
   setState({ kind: "syncing" });
   try {
-    await mergeRemote();
+    await exclusive(() => mergeRemote());
   } catch (err) {
     throw fail(err);
   }
@@ -372,7 +395,7 @@ export async function mergeWithCloud(): Promise<void> {
 
 export async function createProfile(name: string, token: string): Promise<void> {
   if (await findGist(token, name)) throw new SyncError("exists");
-  await createCopy(name, token);
+  await exclusive(() => createCopy(name, token));
 }
 
 async function createCopy(name: string, token: string): Promise<void> {
@@ -421,7 +444,7 @@ export async function recreateGist(): Promise<void> {
   const old = getProfile();
   if (!old) throw new SyncError("not-found");
   try {
-    await createCopy(old.name, old.token);
+    await exclusive(() => createCopy(old.name, old.token));
     await deleteGist(old.token, old.gistId);
   } catch (err) {
     throw fail(err);
@@ -466,6 +489,18 @@ export async function syncOnStart(): Promise<void> {
   if (!p) return;
   setState({ kind: "syncing" });
   try {
+    await exclusive(() => start(p), START_PATIENCE_MS);
+  } catch {
+    // Another tab is at it, and will leave the result here.
+    if (getLocalChange() > 0) schedulePush();
+    else setState({ kind: "ok" });
+  }
+  void readStats(p.token); // the app doesn't wait for them
+}
+
+async function start(p: Profile): Promise<void> {
+  try {
+    const basis = { revision: await storedRevision() };
     const dirty = getLocalChange() > 0;
     const remote = await latestVersion(p).catch((err) => {
       if (err instanceof SyncError && err.code === "not-found") return "moved";
@@ -484,12 +519,10 @@ export async function syncOnStart(): Promise<void> {
       await push(false, "skip");
       return;
     }
-    await takeRemote();
+    await takeRemote(basis);
     setState({ kind: "ok" });
   } catch (err) {
     fail(err);
-  } finally {
-    void readStats(p.token); // the app doesn't wait for them
   }
 }
 
@@ -525,4 +558,14 @@ export function startAutoSync(): void {
     }
   });
   window.addEventListener("online", () => void checkRemote());
+  // Another tab synced, solved a conflict or signed out.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== PROFILE_KEY) return;
+    if (!getProfile()) {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      setState({ kind: "off" });
+    } else if (!timer && state.kind !== "syncing")
+      setState({ kind: getLocalChange() > 0 ? "pending" : "ok" });
+  });
 }

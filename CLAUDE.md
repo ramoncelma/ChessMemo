@@ -69,6 +69,8 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
 
 - **State**: study changes go through `useStudies().actions`; settings through
   `updateSettings()`. Anything that should sync must end in `markDirty()`.
+  A change to the studies must depend only on the studies it's given: it may be applied again
+  on what another tab saved (`studyStore.ts`).
 - **Stored or imported data is untrusted**: it goes through `validate.ts` or
   `sanitizeSettings`. A new field in `Line`, `Study` or `Settings` must be added there or
   it is silently dropped.

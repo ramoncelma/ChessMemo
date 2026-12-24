@@ -9,7 +9,7 @@ import {
   loadManualGames,
   parseManualPgn,
   saveGames,
-  saveManualGames,
+  updateManualGames,
   type RealGame,
 } from "../games";
 import { useT, type Key } from "../i18n";
@@ -78,10 +78,8 @@ export default function RealGames({
     setLoading(false);
   }
 
-  async function keepManual(next: RealGame[]) {
-    setManual(next);
-    await saveManualGames(next);
-  }
+  const changeManual = async (change: (games: RealGame[]) => RealGame[]) =>
+    setManual(await updateManualGames(change));
 
   const reports = useMemo(
     () => analyzeAll(studies, [...games, ...manual]),
@@ -106,7 +104,7 @@ export default function RealGames({
       <AddGame
         onBack={() => up("realgames")}
         onAdd={async (g) => {
-          await keepManual([...manual, g]);
+          await changeManual((all) => [...all, g]);
           toast(t("rg.saved"));
           up("realgames");
         }}
@@ -125,20 +123,20 @@ export default function RealGames({
                 className="text-input grow"
                 aria-label={t("rg.gameName")}
                 defaultValue={g.opponent}
-                onBlur={(e) =>
-                  void keepManual(
-                    manual.map((m) =>
-                      m.id === g.id ? { ...m, opponent: e.target.value.trim() || m.opponent } : m,
-                    ),
-                  )
-                }
+                onBlur={(e) => {
+                  const opponent = e.target.value.trim();
+                  if (opponent && opponent !== g.opponent)
+                    void changeManual((all) =>
+                      all.map((m) => (m.id === g.id ? { ...m, opponent } : m)),
+                    );
+                }}
               />
               <span className="muted small">{t(`common.${g.color}`)}</span>
               <button
                 className="link danger small"
                 onClick={() =>
                   confirm(t("import.deleteConfirm", { name: g.opponent })) &&
-                  void keepManual(manual.filter((m) => m.id !== g.id))
+                  void changeManual((all) => all.filter((m) => m.id !== g.id))
                 }
               >
                 {t("common.delete")}

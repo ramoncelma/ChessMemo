@@ -17,7 +17,7 @@ storage  persistentCache  validate  backup  crypto
 | Area | Files | Notes |
 | --- | --- | --- |
 | Shell | `App.tsx`, `route.ts` | The screen is in the URL hash, e.g. `#read/<study>/<chapter>/<line>`. `go` opens a screen, `swap` changes it without a history step, `up` is the app's own Back. Pages load on demand. |
-| Repertoires | `pgnTree.ts`, `pgn.ts`, `chapterEdit.ts`, `addToRepertoire.ts`, `useStudies.ts` | PGN → tree → lines. `useStudies` owns every change. `replaceTree` rewrites a chapter and keeps the progress of the lines that remain. |
+| Repertoires | `pgnTree.ts`, `pgn.ts`, `chapterEdit.ts`, `addToRepertoire.ts`, `useStudies.ts`, `studyStore.ts` | PGN → tree → lines. `useStudies` owns every change. `replaceTree` rewrites a chapter and keeps the progress of the lines that remain. |
 | Scheduling | `srs.ts`, `adapt.ts`, `clock.ts`, `stats.ts` | Fixed levels or FSRS. `clock.ts` freezes time during vacations. |
 | Probabilities | `weights.ts`, `coverage.ts` | Explorer client, line probability, coverage. |
 | Engine | `engine.ts`, `localEngine.ts`, `engineCache.ts` | Lichess Cloud Eval first, then Stockfish on the device. `lookupEval` gives a position's score, `lookupPair` two that can be compared, `moveLoss` compares two moves. |
@@ -67,6 +67,14 @@ Combining or downloading changes the stored data under the running app, so the p
 reload at once: the result is uploaded at the next start. Until then `saveStudies` does
 nothing, so background work can't save the old data over the new (`replaceData`).
 
+**Several tabs.** `studyStore.ts` keeps the repertoires in memory and each change as a
+function. Every save gives the stored copy a new revision (`chessmemo.studiesRev`). If it
+isn't the one this tab last saw, the pending changes are made again on what is stored, in
+the same transaction. Tabs also tell each other when they save (`BroadcastChannel`), so they
+normally work on the latest. Combining checks the revision too, and starts again if something
+was saved meanwhile. Settings are read again before changing one. Only one tab syncs at a
+time (`navigator.locks`).
+
 The check and the upload are two requests, so two devices uploading within the same second
 can still collide; the gist's history keeps both versions.
 
@@ -99,6 +107,7 @@ IndexedDB (`idb-keyval`):
 | `chessmemo.mastersCache.v3`, `chessmemo.lichessCache.v2` | explorer results, keyed `filters::position` | current filters only |
 | `chessmemo.evalCache.v2` | engine scores | yes |
 | `chessmemo.reminder` | text for the reminder notification | no |
+| `chessmemo.studiesRev` | revision of the stored repertoires | no |
 | `chessmemo.syncBase` | copy last in common with the cloud, readable even if the gist is encrypted | **no** |
 | `chessmemo.syncStats` | which gist holds the scores and probabilities, and what it had | only the gist and signature |
 | `chessmemo.syncKey` | encryption key, not extractable | **no** |

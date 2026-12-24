@@ -262,3 +262,69 @@ test("import a Lichess study from its link", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "My French" })).toBeVisible();
   await expect(page.getByText("3 lines · you play Black")).toBeVisible();
 });
+
+test("two tabs: neither undoes what the other does", async ({ page, context, problems }) => {
+  await importPgn(page, "1. e4 e5", "First");
+  const other = await context.newPage();
+  watch(other, problems);
+  await other.goto("./#practice");
+  await expect(other.getByRole("heading", { name: "First" })).toBeVisible();
+
+  // Each adds a repertoire at the same time, and both end up with both.
+  const add = async (p: typeof page, pgn: string, name: string) => {
+    await p.goto("./#repertoire");
+    await p.getByLabel("PGN", { exact: true }).fill(pgn);
+    await p.getByLabel("Repertoire name").fill(name);
+  };
+  await add(page, "1. d4 d5", "Second");
+  await add(other, "1. c4 e5", "Third");
+  await Promise.all(
+    [page, other].map((p) => p.getByRole("button", { name: "Create repertoire" }).click()),
+  );
+  for (const p of [page, other])
+    for (const name of ["First", "Second", "Third"])
+      await expect(p.getByRole("heading", { name })).toBeVisible();
+
+  // Practising in one updates the other.
+  await page.getByRole("button", { name: "Practice lines (1)" }).first().click();
+  await play(page, "e2", "e4");
+  await page.getByRole("button", { name: /Good/ }).click();
+  await expect(other.getByRole("button", { name: "Review all due (2)" })).toBeVisible();
+
+  // Settings too: each changes a different one.
+  await page.goto("./#settings/appearance");
+  await other.goto("./#settings/method");
+  await other.getByText("Anki (FSRS)").click();
+  await page.getByText("Dark", { exact: true }).click();
+  await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
+  await other.reload();
+  await expect(other.getByText("Adapt the waits to my memory")).toBeVisible();
+  await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("two tabs syncing don't take each other for another device", async ({ page, context, gists, problems }) => {
+  page.on("dialog", (d) => d.accept());
+  await importPgn(page, "1. e4 e5", "First");
+  await page.goto("./#settings/sync");
+  await page.getByLabel("Profile name").fill("me");
+  await page.getByLabel("GitHub token").fill("ghp_test");
+  await page.getByRole("button", { name: "Create a new profile" }).click();
+  await expect(page.getByText("Up to date")).toBeVisible();
+  const other = await context.newPage();
+  watch(other, problems);
+  await importPgn(other, "1. d4 d5", "Second");
+  await importPgn(page, "1. c4 e5", "Third");
+  await Promise.all([page, other].map((p) => p.goto("./#settings/sync")));
+  await Promise.all(
+    [page, other].map((p) => p.getByRole("button", { name: "Upload now" }).click()),
+  );
+  for (const p of [page, other]) {
+    await expect(p.getByText("Up to date")).toBeVisible();
+    await expect(p.getByText("have both changed")).toHaveCount(0);
+  }
+  const cloud = [...gists.values()].find((g) => g.description.includes("profile"))!.versions.at(-1)!;
+  for (const name of ["First", "Second", "Third"]) expect(cloud).toContain(name);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(other.getByRole("button", { name: "Create a new profile" })).toBeVisible();
+});
