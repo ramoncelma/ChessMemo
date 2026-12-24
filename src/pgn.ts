@@ -47,23 +47,23 @@ export function buildLines(
   return lines;
 }
 
-function header(pgn: string, tag: string): string | undefined {
+export function headerOf(pgn: string, tag: string): string | undefined {
   const v = new RegExp(`\\[${tag}\\s+"([^"]*)"\\]`).exec(pgn)?.[1]?.trim();
   return v && v !== "?" ? v : undefined;
 }
 
 export function studyNameFromPgn(pgn: string, fallback: string): string {
   return (
-    header(pgn, "Opening") ??
-    header(pgn, "StudyName") ??
-    header(pgn, "Event") ??
+    headerOf(pgn, "StudyName") ??
+    headerOf(pgn, "Opening") ??
+    headerOf(pgn, "Event") ??
     fallback
   );
 }
 
 export function chapterNameFromPgn(pgn: string, fallback: string): string {
   return (
-    header(pgn, "ChapterName") ?? header(pgn, "Event") ?? fallback
+    headerOf(pgn, "ChapterName") ?? headerOf(pgn, "Event") ?? fallback
   );
 }
 

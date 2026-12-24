@@ -61,7 +61,7 @@ export default {
   "import.create": "Créer le répertoire",
   "import.addToOpening": "Ajouter au répertoire",
   "import.intro":
-    "Collez un PGN avec ses variantes ou ouvrez un fichier. Une étude Lichess à plusieurs chapitres convient aussi.",
+    "Collez un PGN avec ses variantes ou le lien d'une étude Lichess, ou ouvrez un fichier.",
   "import.errNoLines": "Aucune ligne pour votre camp — essayez l'autre couleur.",
   "import.errInvalid": "Impossible de lire ce PGN.",
   "import.renamePrompt": "Renommer le répertoire",
@@ -231,6 +231,18 @@ export default {
   "import.untitled": "Ouverture sans titre",
   "import.file": "Ouvrir un fichier",
   "import.added": "{n} ligne ajoutée|{n} lignes ajoutées",
+  "import.openStudy": "Ouvrir l'étude",
+  "import.pickChapters": "Chapitres à ajouter",
+  "import.other": "En utiliser une autre",
+  "import.skip.start": "part d'une autre position",
+  "import.skip.moves": "illisible",
+  "import.skip.empty": "aucun coup",
+  "import.errKnown": "Toutes ces lignes sont déjà dans ce répertoire.",
+  "import.errLink": "Ce lien n'est pas celui d'une étude Lichess.",
+  "import.study.missing": "Lichess n'a aucune étude à ce lien.",
+  "import.study.private": "Cette étude est privée. Changez sa visibilité sur Lichess, ou téléchargez son PGN et ouvrez le fichier ici.",
+  "import.study.busy": "Lichess demande d'attendre. Réessayez dans une minute.",
+  "import.study.offline": "Impossible d'obtenir l'étude depuis Lichess. Vérifiez votre connexion.",
   "import.errMove":
     "Le coup « {move} » n'est pas légal à cet endroit. Vérifiez cette partie du PGN.",
   "import.errStart":

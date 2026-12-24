@@ -239,3 +239,26 @@ test("FSRS adapts to the user, and says what it's based on", async ({ page }) =>
   await page.getByText("Adapt the waits to my memory").click();
   await expect(page.getByText(/remembered 75%/)).toHaveCount(0);
 });
+
+test("import a Lichess study from its link", async ({ page }) => {
+  await page.goto("./#repertoire");
+  const box = page.getByLabel("PGN", { exact: true });
+  const open = page.getByRole("button", { name: "Open the study" });
+  await box.fill("https://lichess.org/study/by/someone");
+  await open.click();
+  await expect(page.getByRole("alert")).toContainText("isn't a link to a Lichess study");
+  await box.fill("https://lichess.org/study/Missing1");
+  await open.click();
+  await expect(page.getByRole("alert")).toContainText("doesn't have a study");
+
+  await box.fill("https://lichess.org/study/Study123/Chapter1#4");
+  await open.click();
+  await expect(page.getByLabel("Classical")).toBeChecked();
+  await expect(page.getByLabel("An endgame")).toBeDisabled();
+  await expect(page.getByText("starts from another position")).toBeVisible();
+  await expect(page.getByLabel("Against it")).not.toBeChecked(); // the other side's
+  await expect(page.getByLabel("Repertoire name")).toHaveValue("My French");
+  await page.getByRole("button", { name: "Create repertoire" }).click();
+  await expect(page.getByRole("heading", { name: "My French" })).toBeVisible();
+  await expect(page.getByText("3 lines · you play Black")).toBeVisible();
+});

@@ -66,9 +66,11 @@ export function SpeedChips({
 export function TargetPicker({
   studies,
   target,
+  manyChapters = false,
 }: {
   studies: Study[];
   target: ReturnType<typeof useTarget>;
+  manyChapters?: boolean; // each one brings its own name
 }) {
   const t = useT();
   const { existing, chapter, set } = target;
@@ -139,7 +141,7 @@ export function TargetPicker({
           <SpeedChips value={target.categories} onChange={set.categories} />
         </>
       )}
-      {chapter === "new" && (
+      {chapter === "new" && !manyChapters && (
         <Field label={t("import.chapterName")}>
           {(id) => (
             <input

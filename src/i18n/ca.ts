@@ -61,7 +61,7 @@ export default {
   "import.create": "Crea el repertori",
   "import.addToOpening": "Afegeix al repertori",
   "import.intro":
-    "Enganxa un PGN amb les seves variants o obre un fitxer. També serveix un estudi de Lichess amb diversos capítols.",
+    "Enganxa un PGN amb les seves variants o l'enllaç d'un estudi de Lichess, o obre un fitxer.",
   "import.errNoLines": "No s'han trobat línies per al teu color — prova l'altre.",
   "import.errInvalid": "No s'ha pogut llegir aquest PGN.",
   "import.renamePrompt": "Reanomena el repertori",
@@ -230,6 +230,18 @@ export default {
   "import.untitled": "Obertura sense títol",
   "import.file": "Obre un fitxer",
   "import.added": "{n} línia afegida|{n} línies afegides",
+  "import.openStudy": "Obre l'estudi",
+  "import.pickChapters": "Capítols per afegir",
+  "import.other": "Fes-ne servir un altre",
+  "import.skip.start": "comença en una altra posició",
+  "import.skip.moves": "no es pot llegir",
+  "import.skip.empty": "sense jugades",
+  "import.errKnown": "Totes aquestes línies ja són en aquest repertori.",
+  "import.errLink": "Aquest enllaç no és d'un estudi de Lichess.",
+  "import.study.missing": "Lichess no té cap estudi amb aquest enllaç.",
+  "import.study.private": "Aquest estudi és privat. Canvia'n la visibilitat a Lichess, o descarrega'n el PGN i obre aquí el fitxer.",
+  "import.study.busy": "Lichess demana esperar. Torna-ho a provar d'aquí a un minut.",
+  "import.study.offline": "No s'ha pogut obtenir l'estudi de Lichess. Comprova la connexió.",
   "import.errMove":
     "La jugada «{move}» no és legal on apareix. Revisa aquesta part del PGN.",
   "import.errStart":

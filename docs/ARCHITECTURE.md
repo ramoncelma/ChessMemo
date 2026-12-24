@@ -23,6 +23,7 @@ storage  persistentCache  validate  backup  crypto
 | Engine | `engine.ts`, `localEngine.ts`, `engineCache.ts` | Lichess Cloud Eval first, then Stockfish on the device. `lookupEval` gives a position's score, `lookupPair` two that can be compared, `moveLoss` compares two moves. |
 | Background work | `studyJobs.ts`, `requestQueue.ts` | Fills in probabilities and scores. What the user is looking at goes first. |
 | Lichess sign-in | `lichessAuth.ts` | OAuth with PKCE. Lichess comes back to the app's address with `?code=…`, which `App.tsx` handles before drawing the first screen. |
+| Lichess studies | `lichessStudy.ts` | Reading a study from its link. |
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
 | Sync | `sync.ts`, `syncStats.ts`, `gist.ts`, `compact.ts`, `merge.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
@@ -134,7 +135,7 @@ It's used when Lichess hasn't analysed a position or can't be reached, unless th
 
 | Host | Used for | Authentication |
 | --- | --- | --- |
-| `lichess.org` | Cloud Eval, game downloads, sign-in | none; the token, only to revoke it |
+| `lichess.org` | Cloud Eval, game and study downloads, sign-in | none; the token, only to revoke it |
 | `explorer.lichess.org` (`.ovh` as fallback) | GM and Lichess statistics | Lichess token |
 | `api.chess.com` | game downloads | none |
 | `api.github.com`, `gist.githubusercontent.com` | sync | GitHub token, `gist` permission |

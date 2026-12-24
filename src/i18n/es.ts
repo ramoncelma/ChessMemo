@@ -61,7 +61,7 @@ export default {
   "import.create": "Crear repertorio",
   "import.addToOpening": "Añadir al repertorio",
   "import.intro":
-    "Pega un PGN con sus variantes o abre un archivo. También sirve un estudio de Lichess con varios capítulos.",
+    "Pega un PGN con sus variantes o el enlace de un estudio de Lichess, o abre un archivo.",
   "import.errNoLines": "No se encontraron líneas para tu color — prueba el otro.",
   "import.errInvalid": "No se pudo leer ese PGN.",
   "import.renamePrompt": "Renombrar repertorio",
@@ -230,6 +230,18 @@ export default {
   "import.untitled": "Apertura sin título",
   "import.file": "Abrir archivo",
   "import.added": "{n} línea añadida|{n} líneas añadidas",
+  "import.openStudy": "Abrir el estudio",
+  "import.pickChapters": "Capítulos que añadir",
+  "import.other": "Usar otro",
+  "import.skip.start": "empieza en otra posición",
+  "import.skip.moves": "no se puede leer",
+  "import.skip.empty": "sin jugadas",
+  "import.errKnown": "Todas esas líneas ya están en ese repertorio.",
+  "import.errLink": "Ese enlace no es de un estudio de Lichess.",
+  "import.study.missing": "Lichess no tiene ningún estudio con ese enlace.",
+  "import.study.private": "Este estudio es privado. Cambia su visibilidad en Lichess, o descarga su PGN y abre aquí el archivo.",
+  "import.study.busy": "Lichess pide esperar. Vuelve a intentarlo en un minuto.",
+  "import.study.offline": "No se ha podido obtener el estudio de Lichess. Comprueba tu conexión.",
   "import.errMove":
     "La jugada «{move}» no es legal donde aparece. Revisa esa parte del PGN.",
   "import.errStart":

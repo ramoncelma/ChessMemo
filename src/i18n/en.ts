@@ -60,7 +60,7 @@ export default {
   "import.create": "Create repertoire",
   "import.addToOpening": "Add to repertoire",
   "import.intro":
-    "Paste a PGN with its variations, or open a file. A Lichess study with several chapters works too.",
+    "Paste a PGN with its variations or a link to a Lichess study, or open a file.",
   "import.errNoLines": "No lines found for your side — try the other colour.",
   "import.errInvalid": "Could not read that PGN.",
   "import.renamePrompt": "Rename repertoire",
@@ -227,6 +227,18 @@ export default {
   "import.untitled": "Untitled opening",
   "import.file": "Open a file",
   "import.added": "{n} line added|{n} lines added",
+  "import.openStudy": "Open the study",
+  "import.pickChapters": "Chapters to add",
+  "import.other": "Use another",
+  "import.skip.start": "starts from another position",
+  "import.skip.moves": "can't be read",
+  "import.skip.empty": "no moves",
+  "import.errKnown": "All of these lines are already in that repertoire.",
+  "import.errLink": "That isn't a link to a Lichess study.",
+  "import.study.missing": "Lichess doesn't have a study with that link.",
+  "import.study.private": "This study is private. Change its visibility on Lichess, or download its PGN and open the file here.",
+  "import.study.busy": "Lichess is asking to wait. Try again in a minute.",
+  "import.study.offline": "Couldn't get the study from Lichess. Check your connection.",
   "import.errMove":
     "The move “{move}” isn't legal where it appears. Check that part of the PGN.",
   "import.errStart":

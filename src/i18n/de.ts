@@ -62,7 +62,7 @@ export default {
   "import.create": "Repertoire erstellen",
   "import.addToOpening": "Zum Repertoire hinzufügen",
   "import.intro":
-    "Füge ein PGN mit Varianten ein oder öffne eine Datei. Auch eine Lichess-Studie mit mehreren Kapiteln funktioniert.",
+    "Füge ein PGN mit Varianten oder den Link zu einer Lichess-Studie ein, oder öffne eine Datei.",
   "import.errNoLines": "Keine Linien für deine Farbe — versuche die andere.",
   "import.errInvalid": "Dieses PGN konnte nicht gelesen werden.",
   "import.renamePrompt": "Repertoire umbenennen",
@@ -232,6 +232,18 @@ export default {
   "import.untitled": "Unbenannte Eröffnung",
   "import.file": "Datei öffnen",
   "import.added": "{n} Linie hinzugefügt|{n} Linien hinzugefügt",
+  "import.openStudy": "Studie öffnen",
+  "import.pickChapters": "Kapitel zum Hinzufügen",
+  "import.other": "Andere verwenden",
+  "import.skip.start": "beginnt in einer anderen Stellung",
+  "import.skip.moves": "nicht lesbar",
+  "import.skip.empty": "keine Züge",
+  "import.errKnown": "Alle diese Linien sind schon in diesem Repertoire.",
+  "import.errLink": "Das ist kein Link zu einer Lichess-Studie.",
+  "import.study.missing": "Lichess hat keine Studie unter diesem Link.",
+  "import.study.private": "Diese Studie ist privat. Ändere ihre Sichtbarkeit auf Lichess, oder lade ihr PGN herunter und öffne die Datei hier.",
+  "import.study.busy": "Lichess bittet zu warten. Versuche es in einer Minute erneut.",
+  "import.study.offline": "Die Studie konnte nicht von Lichess geladen werden. Prüfe deine Verbindung.",
   "import.errMove":
     "Der Zug „{move}“ ist an dieser Stelle nicht möglich. Prüfe diesen Teil des PGN.",
   "import.errStart":

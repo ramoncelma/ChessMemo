@@ -18,6 +18,9 @@ same address, each with their own data and tokens.
 - R2. Import from pasted PGN or a file, with variations and comments. A file with several
   games (a Lichess study) becomes one chapter per game. Unreadable PGN is reported,
   naming the move, and nothing is saved.
+- R7. Import a public or unlisted Lichess study by pasting its link, choosing chapters. Those
+  that can't be used (another starting position, variants, no moves) are set apart, never a
+  reason to refuse the rest. The name and side come from the study.
 - R3. Add to an existing chapter by merging: shared moves aren't repeated and existing
   progress is kept.
 - R4. Build lines by playing them on a board.

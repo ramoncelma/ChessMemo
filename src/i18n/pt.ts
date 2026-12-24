@@ -61,7 +61,7 @@ export default {
   "import.create": "Criar repertório",
   "import.addToOpening": "Adicionar ao repertório",
   "import.intro":
-    "Cola um PGN com as suas variantes ou abre um ficheiro. Também funciona um estudo do Lichess com vários capítulos.",
+    "Cola um PGN com as suas variantes ou o link de um estudo do Lichess, ou abre um ficheiro.",
   "import.errNoLines": "Sem linhas para a tua cor — tenta a outra.",
   "import.errInvalid": "Não foi possível ler esse PGN.",
   "import.renamePrompt": "Renomear repertório",
@@ -230,6 +230,18 @@ export default {
   "import.untitled": "Abertura sem título",
   "import.file": "Abrir ficheiro",
   "import.added": "{n} linha adicionada|{n} linhas adicionadas",
+  "import.openStudy": "Abrir o estudo",
+  "import.pickChapters": "Capítulos a adicionar",
+  "import.other": "Usar outro",
+  "import.skip.start": "começa noutra posição",
+  "import.skip.moves": "não se consegue ler",
+  "import.skip.empty": "sem lances",
+  "import.errKnown": "Todas essas linhas já estão nesse repertório.",
+  "import.errLink": "Esse link não é de um estudo do Lichess.",
+  "import.study.missing": "O Lichess não tem nenhum estudo com esse link.",
+  "import.study.private": "Este estudo é privado. Muda a visibilidade no Lichess, ou descarrega o PGN e abre aqui o ficheiro.",
+  "import.study.busy": "O Lichess pede para esperar. Tenta de novo daqui a um minuto.",
+  "import.study.offline": "Não foi possível obter o estudo do Lichess. Verifica a tua ligação.",
   "import.errMove":
     "O lance «{move}» não é legal onde aparece. Verifica essa parte do PGN.",
   "import.errStart":

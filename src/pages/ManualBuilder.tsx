@@ -73,7 +73,8 @@ export function ManualBuilder({
       actions,
       { study: t("import.untitled"), chapter: () => chapter },
     );
-    if (added.lines === 0) return toast(t("import.errNoLines"));
+    if (added.lines + added.known === 0) return toast(t("import.errNoLines"));
+    if (added.lines === 0 && target.chapter === "new") return toast(t("import.errKnown"));
     toast(t("import.added", { n: added.lines }));
     onDone();
   }
