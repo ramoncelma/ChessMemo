@@ -15,6 +15,25 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 | Checkmate on the board | Shows "analyse ↗" instead of a score | A `Score` can't say who has been mated. |
 | 4 moderate `npm audit` warnings | None in the app: they're in `glob`/`minimatch`, used by the service-worker generator while building | Wait for `vite-plugin-pwa` to update. |
 
+## To check by hand
+
+What the automatic tests can't cover: they run in Chromium, with stand-ins for Lichess and
+GitHub. Only the owner can do these. Remove each one once the owner confirms it works, and
+don't describe it as verified until then. Before starting: download a backup, open the app
+on every device and close old tabs.
+
+| Check | How | What should happen |
+| --- | --- | --- |
+| Sync with the real GitHub | Change something on one device and delete a line on another | Both end up the same |
+| Connecting to Lichess | Press the button and accept on Lichess's page | Probabilities appear |
+| Updating from a Lichess study | Import one of your own, change it on Lichess, then Repertoire → Manage → Update from Lichess | It shows the changes, and progress is kept |
+| iPhone, Safari and the installed app | Practise, go back, open a position Lichess hasn't analysed | Everything responds, and Stockfish gives a score |
+| Two tabs in Edge and Safari | Practise in one | The other updates by itself |
+| Reminder | Add the event to the calendar | The calendar notifies |
+
+Also waiting: pull request 1 (Dependabot, TypeScript 7) hasn't been reviewed. Don't merge it
+before running `npm run check` and the browser tests on it.
+
 ## Planned improvements
 
 **Later**
