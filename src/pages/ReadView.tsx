@@ -1,450 +1,341 @@
-import { useEffect, useMemo, useState } from "react";
-import { Chess } from "chess.js";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Board } from "../components/Board";
+import { ChapterLines, useChapterChoice } from "../components/ChapterLines";
+import { EnginePanel, useEngine } from "../components/EnginePanel";
+import { Icon, type IconName } from "../components/Icon";
+import { MoveTree } from "../components/MoveTree";
+import { PositionInfo } from "../components/PositionInfo";
+import { BackButton, LevelBadge } from "../components/ui";
+import { EvalTag, WeightTags } from "../components/WeightTags";
+import { formatUntil, useT } from "../i18n";
 import { lichessAnalysisUrl } from "../lichess";
-import { arrowsFromEval, fetchEval, type EvalResult } from "../engine";
+import { parsePgn, type PgnNode } from "../pgnTree";
 import { isDue } from "../srs";
-import { nowSrs } from "../clock";
-import { formatCountdown, summarizeTimes } from "../stats";
-import { useT } from "../i18n";
-import { LevelBadge } from "../components/LevelBadge";
-import { WeightTags } from "../components/WeightTags";
-import { EvalTag } from "../components/EvalTag";
-import { EnginePanel } from "../components/EnginePanel";
-import { ChapterGrid } from "../components/ChapterGrid";
-import { chapterDivergence } from "../divergence";
-import { chapterCoverage, formatCoverage, formatOneIn } from "../coverage";
-import { ChapterReader } from "./ChapterReader";
-import { chapterLineItems, type LineItem } from "../useStudies";
-import type { Line, Study } from "../types";
-import type { Settings } from "../settings";
+import { summarizeTimes, type TimeSummary } from "../stats";
+import type { Line, LineMove, Study } from "../types";
+import { lineItems, type LineItem, type StudyActions } from "../useStudies";
 
 interface Props {
   study: Study;
-  settings: Settings;
-  initialLineId?: string | null;
+  initialLineId?: string;
+  actions: StudyActions;
   onBack: () => void;
-  onPractice: (items: LineItem[], freeze: boolean) => void;
-  setPaused: (studyId: string, lineId: string, paused: boolean) => void;
-  pauseLowWeight: (
-    studyId: string,
-    chapterIdx: number,
-    threshold: number,
-    source?: "gm" | "lichess",
-  ) => void;
-  resumeAllInChapter: (studyId: string, chapterIdx: number) => void;
-  onOpenInExplorer?: (studyId: string, sans: string[]) => void;
+  onPractice: (items: LineItem[]) => void;
+  onExplore: (studyId: string, sans: string[]) => void;
 }
 
-export function ReadView({
-  study,
-  settings,
-  initialLineId,
-  onBack,
-  onPractice,
-  setPaused,
-  pauseLowWeight,
-  resumeAllInChapter,
-  onOpenInExplorer,
-}: Props) {
+export default function ReadView(props: Props) {
+  const { study, initialLineId, actions, onBack, onPractice, onExplore } = props;
   const t = useT();
-  const useGrid = settings.chapterView === "grid" && study.chapters.length > 1;
-  const initialChapter: number | null = initialLineId
-    ? (study.lines.find((l) => l.id === initialLineId)?.chapterIdx ?? 0)
-    : useGrid
-      ? null
-      : 0;
-  const [chapterIdx, setChapterIdx] = useState<number | null>(initialChapter);
-  const [openLineId, setOpenLineId] = useState<string | null>(initialLineId ?? null);
-  const [allLines, setAllLines] = useState(false);
+  const start = study.lines.find((l) => l.id === initialLineId);
+  const choice = useChapterChoice(study, start?.chapterIdx);
+  const [openId, setOpenId] = useState(start?.id ?? null);
+  const [tree, setTree] = useState(false);
+  const line = study.lines.find((l) => l.id === openId);
 
-  const activeChapter = chapterIdx ?? 0;
-  // Sort lines by their SAN sequence so siblings of the same parent variation
-  // sit next to each other in the list. Combined with the shared/unique
-  // colouring of moves, this gives a tree-like read of the chapter.
-  const chapterLines = study.lines
-    .filter((l) => l.chapterIdx === activeChapter)
-    .slice()
-    .sort((a, b) => {
-      const ai = a.moves.length;
-      const bi = b.moves.length;
-      const max = Math.max(ai, bi);
-      for (let i = 0; i < max; i++) {
-        const as = a.moves[i]?.san ?? "";
-        const bs = b.moves[i]?.san ?? "";
-        if (as !== bs) return as < bs ? -1 : 1;
-      }
-      return ai - bi;
-    });
-  const divergenceMap = chapterDivergence(study.lines, activeChapter);
-  const openLine = study.lines.find((l) => l.id === openLineId) ?? null;
-
-  if (allLines) {
+  if (line)
+    return <LineReader {...props} line={line} onBack={() => setOpenId(null)} />;
+  if (tree && choice.chapter !== null)
     return (
-      <ChapterReader
-        study={study}
-        chapterIdx={activeChapter}
-        settings={settings}
-        onBack={() => setAllLines(false)}
-        onPractice={onPractice}
-        onOpenInExplorer={onOpenInExplorer}
-      />
+      <ChapterReader {...props} chapterIdx={choice.chapter} onBack={() => setTree(false)} />
     );
-  }
-
-  // Grid-mode chapter picker: shown when the user has entered the study but
-  // hasn't picked a chapter yet.
-  if (useGrid && chapterIdx === null) {
-    return (
-      <div className="page">
-        <div className="row">
-          <button className="link" onClick={onBack}>
-            {t("common.back")}
-          </button>
-          <span className="muted small">{study.name}</span>
-        </div>
-        <ChapterGrid study={study} onPick={(i) => setChapterIdx(i)} />
-      </div>
-    );
-  }
-
-  if (openLine) {
-    return (
-      <LineBrowser
-        study={study}
-        line={openLine}
-        settings={settings}
-        onBack={() => setOpenLineId(null)}
-        onPractice={onPractice}
-      />
-    );
-  }
-
-  const now = nowSrs();
 
   return (
-    <div className="page">
-      <div className="row">
-        <button
-          className="link"
-          onClick={() => {
-            if (useGrid) setChapterIdx(null);
-            else onBack();
-          }}
-        >
-          {t("common.back")}
-        </button>
-        <span className="muted small">{study.name}</span>
-      </div>
-
-      {!useGrid && study.chapters.length > 1 && (
-        <select
-          className="select"
-          value={activeChapter}
-          onChange={(e) => setChapterIdx(Number(e.target.value))}
-        >
-          {study.chapters.map((c, i) => (
-            <option key={i} value={i}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      )}
-
-      {useGrid && (
-        <div className="line-context">
-          {study.chapters[activeChapter].name}
+    <ChapterLines
+      study={study}
+      choice={choice}
+      actions={actions}
+      onBack={onBack}
+      toolbar={(idx) => (
+        <div className="practice-modes">
+          <button className="primary" onClick={() => setTree(true)}>
+            {t("read.allLines")}
+          </button>
+          <button onClick={() => onPractice(lineItems(study, idx))}>
+            {t("practice.chapter")}
+          </button>
+          <button onClick={() => onExplore(study.id, [])}>{t("nav.explorer")}</button>
         </div>
       )}
-
-      <div className="practice-modes">
-        <button onClick={() => setAllLines(true)}>{t("read.allLines")}</button>
-        <button
-          className="primary"
-          onClick={() => onPractice(chapterLineItems(study, activeChapter), false)}
-        >
-          {t("practice.chapter")}
-        </button>
-        {onOpenInExplorer && (
-          <button
-            onClick={() => onOpenInExplorer(study.id, [])}
-            title="Open this repertoire in the Explorer with an empty board"
-          >
-            Explorer ⌕
-          </button>
-        )}
-      </div>
-
-      <div className="row">
-        <button
-          className="link small"
-          onClick={() =>
-            pauseLowWeight(
-              study.id,
-              activeChapter,
-              100 / settings.coverageThreshold,
-              settings.weightRankingSource,
-            )
-          }
-        >
-          Exclude rarer than 1 in {settings.coverageThreshold} (
-          {settings.weightRankingSource === "gm" ? "GM" : "Lichess"})
-        </button>
-        <button
-          className="link small"
-          onClick={() => resumeAllInChapter(study.id, activeChapter)}
-        >
-          Resume paused
-        </button>
-      </div>
-
-      {(() => {
-        const cov = chapterCoverage(study, activeChapter);
-        if (cov === 0) return null;
-        const oneIn = formatOneIn(cov);
+      renderLine={(l, text) => {
+        const due = isDue(l.sched);
         return (
-          <p className="muted small">
-            Chapter coverage: <strong>{formatCoverage(cov)}</strong>
-            {oneIn && <> · {oneIn} master games</>}
-          </p>
-        );
-      })()}
-
-      <ul className="list">
-        {chapterLines.map((l) => {
-          const due = isDue(l.sched, now);
-          const sans = l.moves.map((m) => m.san).join(" ");
-          const divergeAt = divergenceMap.get(l.id) ?? 0;
-          const shared = l.moves.slice(0, divergeAt).map((m) => m.san).join(" ");
-          const unique = l.moves.slice(divergeAt).map((m) => m.san).join(" ");
-          return (
-            <li
-              key={l.id}
-              className={`line-row ${l.paused ? "paused" : ""}`}
-            >
+          <li key={l.id} className={`line-row ${l.paused ? "paused" : ""}`}>
+            <button className="line-open" onClick={() => setOpenId(l.id)}>
+              {text}
+            </button>
+            <div className="line-status">
+              <WeightTags line={l} />
+              <EvalTag
+                cp={l.evalCp}
+                mate={l.evalMate}
+                depth={l.evalDepth}
+                notCached={l.evalNotCached}
+                sans={l.moves.map((m) => m.san).join(" ")}
+                orientation={study.orientation}
+              />
+              <LevelBadge level={l.sched.level} />
+              {!due && !l.paused && (
+                <span className="muted small">
+                  {t("read.next", { x: formatUntil(t.lang, l.sched.due - Date.now()) })}
+                </span>
+              )}
               <button
-                className="line-open"
-                onClick={() => setOpenLineId(l.id)}
-                title={sans}
+                className="link icon-only"
+                aria-label={t(l.paused ? "lines.resume" : "lines.pause")}
+                title={t(l.paused ? "lines.resume" : "lines.pause")}
+                onClick={() => actions.setPaused(study.id, l.id, !l.paused)}
               >
-                {shared && <span className="line-shared">{shared} </span>}
-                <span className="line-unique">{unique}</span>
+                <Icon name={l.paused ? "play" : "pause"} size={18} />
               </button>
-              <div className="line-status">
-                <WeightTags
-                  weight={l.weight}
-                  weightLichess={l.weightLichess}
-                  gmWdb={l.gmWdb}
-                  lichessWdb={l.lichessWdb}
-                />
-                <EvalTag
-                  cp={l.evalCp}
-                  mate={l.evalMate}
-                  depth={l.evalDepth}
-                  notCached={l.evalNotCached}
-                  sansForAnalyse={sans}
-                  orientation={study.orientation}
-                />
-                <LevelBadge level={l.sched.level} />
-                {!due && !l.paused && (
-                  <span className="muted small">
-                    {t("read.next", {
-                      x: formatCountdown(new Date(l.sched.due)),
-                    })}
-                  </span>
-                )}
+              {!l.paused && (
                 <button
-                  className="link small"
-                  title={l.paused ? "Resume" : "Pause"}
-                  onClick={() => setPaused(study.id, l.id, !l.paused)}
+                  className={due ? "primary small" : "again small"}
+                  onClick={() => onPractice([{ studyId: study.id, line: l }])}
                 >
-                  {l.paused ? "▶" : "⏸"}
+                  {due ? t("read.practice") : t("read.practiceAgain")}
                 </button>
-                {!l.paused && (
-                  <button
-                    className={due ? "primary small" : "again small"}
-                    onClick={() =>
-                      onPractice([{ studyId: study.id, line: l }], !due)
-                    }
-                  >
-                    {due ? t("read.practice") : t("read.practiceAgain")}
-                  </button>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              )}
+            </div>
+          </li>
+        );
+      }}
+    />
+  );
+}
+
+// --- Board + position data + navigation, shared by both readers --------------------
+
+function Reader({
+  study,
+  title,
+  path,
+  startFen,
+  onBack,
+  onPractice,
+  onExplore,
+  onFirst,
+  onPrev,
+  onNext,
+  below,
+  side,
+}: {
+  study: Study;
+  title: string;
+  path: (LineMove | PgnNode)[];
+  startFen: string;
+  onBack: () => void;
+  onPractice: ReactNode;
+  onExplore: Props["onExplore"];
+  onFirst: () => void;
+  onPrev: () => void;
+  onNext?: () => void;
+  below?: ReactNode;
+  side: ReactNode;
+}) {
+  const t = useT();
+  const last = path.at(-1);
+  const fen = last?.fenAfter ?? startFen;
+  const sans = path.map((m) => m.san);
+  const engine = useEngine(fen);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest("input, textarea, select")) return;
+      const run = { ArrowLeft: onPrev, ArrowRight: onNext, Home: onFirst }[e.key];
+      if (!run) return;
+      e.preventDefault();
+      run();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const nav = (icon: IconName, label: string, run?: () => void) => (
+    <button
+      className="nav-btn"
+      disabled={!run}
+      aria-label={label}
+      title={label}
+      onClick={run}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+
+  return (
+    <div className="page read-page">
+      <div className="row wrap">
+        <BackButton onClick={onBack} />
+        <span className="muted small grow">{title}</span>
+        {onPractice}
+        <button className="small" onClick={() => onExplore(study.id, sans)}>
+          {t("nav.explorer")}
+        </button>
+      </div>
+      <div className="read-layout">
+        <div className="read-board">
+          <Board fen={fen} orientation={study.orientation} arrows={engine.arrows} />
+          <div className="read-controls">
+            {nav("first", t("read.first"), path.length ? onFirst : undefined)}
+            {nav("back", t("read.prev"), path.length ? onPrev : undefined)}
+            {nav("next", t("read.nextBtn"), onNext)}
+            <a
+              className="nav-btn"
+              href={lichessAnalysisUrl(sans, study.orientation)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Lichess <Icon name="external" size={16} />
+            </a>
+          </div>
+          {below}
+          {last?.comment && <p className="read-comment">{last.comment}</p>}
+          <PositionInfo
+            fen={fen}
+            sans={sans.join(" ")}
+            orientation={study.orientation}
+            lastMove={last}
+          />
+          <EnginePanel value={engine.value} analyse={engine.analyse} />
+        </div>
+        <div className="read-panel">{side}</div>
+      </div>
     </div>
   );
 }
 
-function LineBrowser({
+function ChapterReader({
   study,
-  line,
-  settings,
+  chapterIdx,
   onBack,
   onPractice,
-}: {
-  study: Study;
-  line: Line;
-  settings: Settings;
-  onBack: () => void;
-  onPractice: (items: LineItem[], freeze: boolean) => void;
-}) {
+  onExplore,
+}: Props & { chapterIdx: number }) {
+  const t = useT();
+  const chapter = study.chapters[chapterIdx];
+  const tree = useMemo(() => {
+    try {
+      return parsePgn(chapter.pgn);
+    } catch {
+      return null;
+    }
+  }, [chapter]);
+  const [path, setPath] = useState<PgnNode[]>([]);
+
+  if (!tree)
+    return (
+      <div className="page">
+        <BackButton onClick={onBack} />
+        <p className="muted">{t("import.errInvalid")}</p>
+      </div>
+    );
+
+  const next = path.at(-1)?.children ?? tree.children;
+  return (
+    <Reader
+      study={study}
+      title={chapter.name}
+      path={path}
+      startFen={tree.startFen}
+      onBack={onBack}
+      onExplore={onExplore}
+      onFirst={() => setPath([])}
+      onPrev={() => setPath((p) => p.slice(0, -1))}
+      onNext={next.length ? () => setPath([...path, next[0]]) : undefined}
+      onPractice={
+        <button
+          className="primary small"
+          onClick={() => onPractice(lineItems(study, chapterIdx))}
+        >
+          {t("practice.chapter")}
+        </button>
+      }
+      below={
+        next.length > 1 && (
+          <div className="move-choices" role="group" aria-label={t("read.options")}>
+            {next.map((n, i) => (
+              <button
+                key={n.san}
+                className={`move-choice ${i === 0 ? "main" : ""}`}
+                onClick={() => setPath([...path, n])}
+              >
+                {n.san}
+              </button>
+            ))}
+          </div>
+        )
+      }
+      side={<MoveTree children={tree.children} current={path.at(-1) ?? null} onSelect={setPath} />}
+    />
+  );
+}
+
+function LineReader({
+  study,
+  line,
+  onBack,
+  onPractice,
+  onExplore,
+}: Props & { line: Line }) {
   const t = useT();
   const [ply, setPly] = useState(0);
-  const [evalResult, setEvalResult] = useState<EvalResult | null | "loading" | "none">(null);
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "ArrowLeft") setPly((p) => Math.max(0, p - 1));
-      else if (e.key === "ArrowRight")
-        setPly((p) => Math.min(line.moves.length, p + 1));
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [line.moves.length]);
-
-  const fen = ply === 0 ? line.moves[0].fenBefore : line.moves[ply - 1].fenAfter;
-
-  useEffect(() => {
-    setEvalResult(null);
-  }, [fen]);
-
-  async function runEval() {
-    setEvalResult("loading");
-    const r = await fetchEval(fen, settings.engineLines);
-    setEvalResult(r ?? "none");
-  }
-  const turn = useMemo<"w" | "b">(() => {
-    try {
-      return new Chess(fen).turn();
-    } catch {
-      return "w";
-    }
-  }, [fen]);
-  const arrows =
-    settings.engineArrows && evalResult && typeof evalResult !== "string"
-      ? arrowsFromEval(evalResult, turn)
-      : [];
-  const playedSans = line.moves.slice(0, ply).map((m) => m.san).join(" ");
-  const comment = ply > 0 ? line.moves[ply - 1].comment : undefined;
   const due = isDue(line.sched);
-
   const lineStats = summarizeTimes(line.lineTimes);
   const moveStats = ply > 0 ? summarizeTimes(line.moveTimes[ply - 1] ?? []) : null;
-  const fmt = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+  const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+  const stats = (label: string, s: TimeSummary | null) =>
+    s && (
+      <div className="time-row small">
+        <span className="muted">{label}</span>
+        <span>
+          {t("read.statsAvg", { avg: secs(s.avg), min: secs(s.min), max: secs(s.max) })}
+        </span>
+      </div>
+    );
 
   return (
-    <div className="page drill">
-      <div className="row">
-        <button className="link" onClick={onBack}>
-          {t("read.lines")}
-        </button>
+    <Reader
+      study={study}
+      title={study.chapters[line.chapterIdx]?.name ?? ""}
+      path={line.moves.slice(0, ply)}
+      startFen={line.moves[0].fenBefore}
+      onBack={onBack}
+      onExplore={onExplore}
+      onFirst={() => setPly(0)}
+      onPrev={() => setPly((p) => Math.max(0, p - 1))}
+      onNext={ply < line.moves.length ? () => setPly(ply + 1) : undefined}
+      onPractice={
         <button
-          className="link"
-          onClick={() => onPractice([{ studyId: study.id, line }], !due)}
+          className={due ? "primary small" : "again small"}
+          onClick={() => onPractice([{ studyId: study.id, line }])}
         >
-          {due ? t("read.practiceArrow") : t("read.practiceAgainArrow")}
+          {due ? t("read.practice") : t("read.practiceAgain")}
         </button>
-      </div>
-
-      <div className="line-notation">
-        <button
-          className={`move ${ply === 0 ? "current" : ""}`}
-          onClick={() => setPly(0)}
-        >
-          {t("common.startingPosition")}
-        </button>
-        {line.moves.map((m, i) => (
-          <span key={i}>
-            {i % 2 === 0 && (
-              <span className="moveno">{Math.floor(i / 2) + 1}.</span>
+      }
+      side={
+        <>
+          <div className="line-notation">
+            {line.moves.map((m, i) => (
+              <span key={i}>
+                {i % 2 === 0 && <span className="moveno">{i / 2 + 1}.</span>}
+                <button
+                  className={`move ${ply === i + 1 ? "current" : ""}`}
+                  onClick={() => setPly(i + 1)}
+                >
+                  {m.san}
+                </button>
+              </span>
+            ))}
+          </div>
+          {stats(t("read.lineStats", { n: line.lineTimes.length }), lineStats)}
+          {ply > 0 &&
+            stats(
+              t("read.moveStats", { san: line.moves[ply - 1].san, n: moveStats?.n ?? 0 }),
+              moveStats,
             )}
-            <button
-              className={`move ${ply === i + 1 ? "current" : ""}`}
-              onClick={() => setPly(i + 1)}
-            >
-              {m.san}
-            </button>
-          </span>
-        ))}
-      </div>
-
-      <Board
-        fen={fen}
-        orientation={study.orientation}
-        draggable={false}
-        onDrop={() => false}
-        boardThemeId={settings.boardThemeId}
-        pieceSet={settings.pieceSet}
-        arrows={arrows}
-      />
-
-      {comment && <p className="read-comment">{comment}</p>}
-
-      <EnginePanel evalResult={evalResult} onAnalyze={runEval} />
-
-      {(lineStats || moveStats) && (
-        <div className="time-stats">
-          {lineStats && (
-            <div className="time-row">
-              <span className="muted small">{t("read.lineStats", { n: lineStats.n })}</span>
-              <span className="small">
-                {t("read.statsAvg", {
-                  avg: fmt(lineStats.avg),
-                  min: fmt(lineStats.min),
-                  max: fmt(lineStats.max),
-                })}
-              </span>
-            </div>
-          )}
-          {moveStats && (
-            <div className="time-row">
-              <span className="muted small">
-                {t("read.moveStats", { san: line.moves[ply - 1].san, n: moveStats.n })}
-              </span>
-              <span className="small">
-                {t("read.statsAvg", {
-                  avg: fmt(moveStats.avg),
-                  min: fmt(moveStats.min),
-                  max: fmt(moveStats.max),
-                })}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="read-controls">
-        <button className="nav-btn" disabled={ply === 0} onClick={() => setPly(0)}>
-          {t("read.start")}
-        </button>
-        <button
-          className="nav-btn"
-          disabled={ply === 0}
-          onClick={() => setPly((p) => p - 1)}
-        >
-          {t("read.prev")}
-        </button>
-        <button
-          className="nav-btn"
-          disabled={ply >= line.moves.length}
-          onClick={() => setPly((p) => Math.min(line.moves.length, p + 1))}
-        >
-          {t("read.nextBtn")}
-        </button>
-        <a
-          className="analyze-link"
-          href={lichessAnalysisUrl(playedSans, study.orientation)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t("read.lichess")}
-        </a>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

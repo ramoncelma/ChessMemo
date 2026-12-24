@@ -1,13 +1,7 @@
+import { uuid } from "./chessUtil";
 import { newSchedule } from "./srs";
 import { enumerateLines, parsePgn } from "./pgnTree";
 import type { Line, LineMove, Orientation } from "./types";
-
-function uuid(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
 
 // Turn every complete line in a PGN (mainline + variations) into a spaced-
 // repetition line, keeping only those that contain at least one move by the
@@ -71,4 +65,31 @@ export function chapterNameFromPgn(pgn: string, fallback: string): string {
   return (
     header(pgn, "ChapterName") ?? header(pgn, "Event") ?? fallback
   );
+}
+
+// Split a file holding several games — e.g. a Lichess study export, one game per
+// chapter — into individual PGNs. Text without headers is a single game.
+export function splitPgn(text: string): string[] {
+  const games: string[] = [];
+  let cur: string[] = [];
+  let inMoves = false;
+  let depth = 0; // inside a {comment}, where a line may start with "["
+  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const isHeader = depth === 0 && /^\s*\[\w+\s+"/.test(line);
+    if (isHeader && inMoves) {
+      games.push(cur.join("\n").trim());
+      cur = [];
+      inMoves = false;
+    } else if (!isHeader && line.trim()) {
+      inMoves = true;
+    }
+    if (!isHeader)
+      for (const ch of line) {
+        if (ch === "{") depth = 1;
+        else if (ch === "}") depth = 0;
+      }
+    cur.push(line);
+  }
+  games.push(cur.join("\n").trim());
+  return games.filter((g) => g.replace(/^\s*\[.*$/gm, "").replace(/\*|\s/g, ""));
 }

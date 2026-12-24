@@ -1,28 +1,31 @@
-import { get, set } from "idb-keyval";
+import { get, set, update } from "idb-keyval";
+import { mergeTrees, parsePgn, treeToPgn } from "./pgnTree";
+import { flushAllCaches } from "./persistentCache";
+import type { RealGame } from "./games";
+import { getSettings, replaceSettings } from "./settings";
+import type { ReviewEntry } from "./storage";
+import type { Line, Study } from "./types";
+import {
+  isObj,
+  sanitizeCache,
+  sanitizeGames,
+  sanitizeLog,
+  sanitizeStudies,
+} from "./validate";
+import { filtersSignature, migrateLichessV1, migrateMastersV2 } from "./weights";
 
-// Keys whose value is wholesale replaced by what the backup carries.
-const KEYS = [
-  "chessmemo.studies",
-  "chessmemo.reviewlog",
-  "chessmemo.lichessGames",
-  "chessmemo.manualGames",
-];
+// The user's whole dataset as one JSON object: the payload of file backups and
+// of the cloud profile. Never put credentials here — the GitHub token, the
+// Lichess token and the sync key live under separate, unexported keys.
 
-// Keys whose value is MERGED with the local copy on import rather than
-// replaced — used for the masters position cache, so a device that pulls a
-// shared cache from the gist keeps any extra positions it has fetched
-// itself, and a device that has just been linked picks up the existing
-// cache without any Lichess API access of its own.
-const MERGE_KEYS = [
-  "chessmemo.mastersCache.v2",
-  "chessmemo.lichessCache.v1",
-  "chessmemo.evalCache.v1",
-];
-
-// Settings fields that must NEVER leave the device. The gist sync would
-// otherwise republish them and Lichess / similar services scan public gists
-// and auto-revoke tokens they find.
-const SECRET_SETTING_KEYS = ["lichessToken"] as const;
+const STUDIES = "chessmemo.studies";
+const LOG = "chessmemo.reviewlog";
+const GAMES = "chessmemo.lichessGames";
+const MANUAL = "chessmemo.manualGames";
+const MASTERS = "chessmemo.mastersCache.v3";
+const LICHESS = "chessmemo.lichessCache.v2";
+const EVALS = "chessmemo.evalCache.v2";
+const CACHES = [MASTERS, LICHESS, EVALS];
 
 export interface Backup {
   v: 1;
@@ -31,66 +34,165 @@ export interface Backup {
   settings?: unknown;
 }
 
+export class InvalidBackupError extends Error {
+  constructor() {
+    super("invalid-backup");
+  }
+}
+
 export async function exportAll(): Promise<Backup> {
+  await flushAllCaches();
   const data: Record<string, unknown> = {};
-  for (const k of KEYS) data[k] = await get(k);
-  for (const k of MERGE_KEYS) data[k] = await get(k);
-  let settings: unknown;
-  try {
-    const raw = localStorage.getItem("chessmemo.settings");
-    if (raw) {
-      const obj = JSON.parse(raw) as Record<string, unknown>;
-      for (const k of SECRET_SETTING_KEYS) delete obj[k];
-      settings = obj;
-    }
-  } catch {
-    // ignore
+  for (const k of [STUDIES, LOG, GAMES, MANUAL, EVALS]) data[k] = await get(k);
+  // Explorer data for filters no longer in use would only bloat the payload.
+  for (const [key, source] of [[MASTERS, "gm"], [LICHESS, "lichess"]] as const) {
+    const prefix = `${filtersSignature(source)}::`;
+    data[key] = Object.fromEntries(
+      Object.entries((await get<Record<string, unknown>>(key)) ?? {}).filter(
+        ([k]) => k.startsWith(prefix),
+      ),
+    );
   }
-  return { v: 1, exportedAt: Date.now(), data, settings };
+  return { v: 1, exportedAt: Date.now(), data, settings: getSettings() };
 }
 
-export async function importAll(b: Backup): Promise<void> {
-  if (!b || b.v !== 1 || !b.data) throw new Error("Not a ChessMemo backup");
-  for (const k of KEYS) {
-    if (k in b.data) await set(k, b.data[k]);
-  }
-  for (const k of MERGE_KEYS) {
-    if (!(k in b.data)) continue;
-    const incoming = (b.data[k] ?? {}) as Record<string, unknown>;
-    const local =
-      ((await get<Record<string, unknown>>(k)) ?? {}) as Record<string, unknown>;
-    // Incoming wins on conflict — the gist's copy is the canonical shared
-    // dataset; values for the same FEN should be near-identical anyway.
-    const merged: Record<string, unknown> = { ...local, ...incoming };
-    await set(k, merged);
-  }
-  if (b.settings) {
-    // Preserve any device-local secrets the incoming payload doesn't carry —
-    // otherwise importing on a device that already has a Lichess token would
-    // wipe it out.
-    let local: Record<string, unknown> = {};
-    try {
-      const raw = localStorage.getItem("chessmemo.settings");
-      if (raw) local = JSON.parse(raw) as Record<string, unknown>;
-    } catch {
-      // ignore
-    }
-    const merged: Record<string, unknown> = {
-      ...(b.settings as Record<string, unknown>),
-    };
-    for (const k of SECRET_SETTING_KEYS) {
-      if (local[k] !== undefined) merged[k] = local[k];
-    }
-    localStorage.setItem("chessmemo.settings", JSON.stringify(merged));
-  }
+// Validate an untrusted payload and bring old cache formats up to date.
+export function readBackup(raw: unknown): Backup {
+  if (!isObj(raw) || raw.v !== 1 || !isObj(raw.data)) throw new InvalidBackupError();
+  const d = raw.data;
+  const settings = isObj(raw.settings) ? { ...raw.settings } : undefined;
+  if (settings) delete settings.lichessToken;
+  const old = <T,>(key: string, fn: (e: never) => T) =>
+    isObj(d[key]) ? fn(sanitizeCache(d[key]) as never) : {};
+  const gmYears = `y=${settings?.mastersSinceYear ?? ""}-${settings?.mastersUntilYear ?? ""}`;
+  return {
+    v: 1,
+    exportedAt: typeof raw.exportedAt === "number" ? raw.exportedAt : 0,
+    settings,
+    data: {
+      [STUDIES]: sanitizeStudies(d[STUDIES]),
+      [LOG]: sanitizeLog(d[LOG]),
+      [GAMES]: sanitizeGames(d[GAMES]),
+      [MANUAL]: sanitizeGames(d[MANUAL]),
+      [MASTERS]: {
+        ...old("chessmemo.mastersCache.v2", (e) => migrateMastersV2(e, gmYears)),
+        ...sanitizeCache(d[MASTERS]),
+      },
+      [LICHESS]: {
+        ...old("chessmemo.lichessCache.v1", (e) => migrateLichessV1(e)),
+        ...sanitizeCache(d[LICHESS]),
+      },
+      [EVALS]: sanitizeCache(d[EVALS]),
+    },
+  };
 }
 
-export function download(filename: string, content: string) {
-  const blob = new Blob([content], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
+// Replace this device's data. Caches are merged: they are shared lookups, not
+// user data, and re-fetching them is slow.
+export async function importAll(raw: unknown): Promise<void> {
+  const b = readBackup(raw);
+  await flushAllCaches();
+  for (const k of [STUDIES, LOG, GAMES, MANUAL]) await set(k, b.data[k]);
+  for (const k of CACHES)
+    await update<Record<string, unknown>>(k, (old) => ({
+      ...(old ?? {}),
+      ...(b.data[k] as object),
+    }));
+  if (b.settings) replaceSettings(b.settings);
+}
+
+// --- Merge ---------------------------------------------------------------------
+
+const lineSig = (l: Line) => l.moves.map((m) => m.san).join(" ");
+
+// Of two copies of a line keep the one practised last.
+function moreRecent(a: Line, b: Line): Line {
+  const at = a.sched.lastReview ?? 0;
+  const bt = b.sched.lastReview ?? 0;
+  return bt > at || (bt === at && b.attempts > a.attempts) ? b : a;
+}
+
+function mergeStudy(a: Study, b: Study): Study {
+  const chapters = a.chapters.map((c) => ({ ...c }));
+  // Where each of b's chapters ends up.
+  const target = b.chapters.map((bc) => {
+    let i = chapters.findIndex((c) => c.pgn === bc.pgn);
+    if (i < 0) i = chapters.findIndex((c) => c.name === bc.name);
+    if (i < 0) return chapters.push({ ...bc }) - 1;
+    if (chapters[i].pgn !== bc.pgn) {
+      try {
+        const tree = mergeTrees(parsePgn(chapters[i].pgn), parsePgn(bc.pgn));
+        chapters[i].pgn = treeToPgn(tree, chapters[i].name);
+      } catch {
+        // unreadable PGN on one side: keep ours, its lines are merged below
+      }
+    }
+    return i;
+  });
+  const key = (idx: number, l: Line) => `${idx}|${lineSig(l)}`;
+  const lines = new Map(a.lines.map((l) => [key(l.chapterIdx, l), l]));
+  for (const l of b.lines) {
+    const idx = target[l.chapterIdx] ?? 0;
+    const k = key(idx, l);
+    const mine = lines.get(k);
+    const pick = mine ? moreRecent(mine, l) : l;
+    lines.set(k, { ...pick, chapterIdx: idx, id: mine?.id ?? l.id });
+  }
+  return { ...b, ...a, chapters, lines: [...lines.values()] };
+}
+
+function union<T>(a: T[], b: T[], id: (x: T) => string): T[] {
+  const m = new Map(b.map((x) => [id(x), x]));
+  for (const x of a) m.set(id(x), x);
+  return [...m.values()];
+}
+
+// Combine two devices' datasets: every repertoire, line and game from both, and
+// for each line the most recently practised progress. Local settings win. A
+// repertoire deleted on only one side comes back.
+export function mergeBackups(localRaw: unknown, remoteRaw: unknown): Backup {
+  const a = readBackup(localRaw);
+  const b = readBackup(remoteRaw);
+  const mine = a.data[STUDIES] as Study[];
+  const theirs = b.data[STUDIES] as Study[];
+  const byId = new Map(theirs.map((s) => [s.id, s]));
+  return {
+    v: 1,
+    exportedAt: Date.now(),
+    settings: a.settings ?? b.settings,
+    data: {
+      [STUDIES]: [
+        ...mine.map((s) => {
+          const other = byId.get(s.id);
+          return other ? mergeStudy(s, other) : s;
+        }),
+        ...theirs.filter((s) => !mine.some((m) => m.id === s.id)),
+      ],
+      [LOG]: union(
+        a.data[LOG] as ReviewEntry[],
+        b.data[LOG] as ReviewEntry[],
+        (e) => `${e.ts}${e.correct}`,
+      ).sort((x, y) => x.ts - y.ts),
+      [GAMES]: union(a.data[GAMES] as RealGame[], b.data[GAMES] as RealGame[], (g) => g.id),
+      [MANUAL]: union(a.data[MANUAL] as RealGame[], b.data[MANUAL] as RealGame[], (g) => g.id),
+      ...Object.fromEntries(
+        CACHES.map((k) => [k, { ...(b.data[k] as object), ...(a.data[k] as object) }]),
+      ),
+    },
+  };
+}
+
+export function hasUserData(b: Backup): boolean {
+  return (b.data[STUDIES] as unknown[] | undefined)?.length ? true : false;
+}
+
+export function downloadJson(filename: string, value: unknown): void {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(value)], { type: "application/json" }),
+  );
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

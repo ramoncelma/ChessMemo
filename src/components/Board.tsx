@@ -1,167 +1,121 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Chessboard } from "react-chessboard";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Chessboard, type PieceRenderObject } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
+import { useT } from "../i18n";
+import { themeById, useSettings, type PieceSet } from "../settings";
 import type { Orientation } from "../types";
-import { themeById, type PieceSet } from "../settings";
 
-export type BoardArrow = [string, string, string?];
+export type BoardArrow = [from: string, to: string, color: string];
 
 interface Props {
   fen: string;
   orientation: Orientation;
-  draggable: boolean;
-  onDrop: (from: string, to: string) => boolean;
-  boardThemeId: string;
-  pieceSet: PieceSet;
+  // Omit for a read-only board. Return false to reject the move.
+  onMove?: (from: string, to: string) => boolean;
   hintSquare?: string;
   arrows?: BoardArrow[];
 }
 
-const PIECE_CODES = [
-  "wP", "wN", "wB", "wR", "wQ", "wK",
-  "bP", "bN", "bB", "bR", "bQ", "bK",
-] as const;
+// Lichess piece sets, pinned to a commit so the files can't change under us.
+// The service worker keeps the ones in use for offline play.
+const PIECES =
+  "https://cdn.jsdelivr.net/gh/lichess-org/lila@f3f61203e7843c2c7ede71f48a130f0caa808b3c/public/piece";
 
-function pieceUrl(set: PieceSet, code: string): string {
-  return `https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/${set}/${code}.svg`;
+export const pieceUrl = (set: PieceSet, code: string) => `${PIECES}/${set}/${code}.svg`;
+
+function renderers(set: PieceSet): PieceRenderObject {
+  const out: PieceRenderObject = {};
+  for (const color of ["w", "b"])
+    for (const type of ["P", "N", "B", "R", "Q", "K"]) {
+      const code = color + type;
+      out[code] = () => (
+        <img
+          src={pieceUrl(set, code)}
+          alt={code}
+          crossOrigin="anonymous"
+          draggable={false}
+          className="board-piece"
+        />
+      );
+    }
+  return out;
 }
 
-function buildPieces(set: PieceSet) {
-  const map: Record<string, (p: { squareWidth: number }) => JSX.Element> = {};
-  for (const code of PIECE_CODES) {
-    const url = pieceUrl(set, code);
-    map[code] = ({ squareWidth }) => (
-      <img
-        src={url}
-        alt={code}
-        draggable={false}
-        style={{ width: squareWidth, height: squareWidth }}
-      />
-    );
-  }
-  return map;
-}
-
-export function Board({
-  fen,
-  orientation,
-  draggable,
-  onDrop,
-  boardThemeId,
-  pieceSet,
-  hintSquare,
-  arrows,
-}: Props) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(320);
+export function Board({ fen, orientation, onMove, hintSquare, arrows }: Props) {
+  const t = useT();
+  const { boardThemeId, pieceSet } = useSettings();
   const [selected, setSelected] = useState<Square | null>(null);
+  const theme = themeById(boardThemeId);
+  const pieces = useMemo(() => renderers(pieceSet), [pieceSet]);
+  const chess = useMemo(() => new Chess(fen), [fen]);
 
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const update = () => setWidth(Math.min(el.clientWidth, 540));
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // Clear any selection when the position changes.
   useEffect(() => setSelected(null), [fen]);
 
-  const theme = themeById(boardThemeId);
-  const customPieces = useMemo(() => buildPieces(pieceSet), [pieceSet]);
+  const targets = useMemo(
+    () =>
+      selected ? chess.moves({ square: selected, verbose: true }).map((m) => m.to) : [],
+    [chess, selected],
+  );
 
-  // Which squares the selected piece can legally move to (for the dots).
-  const legalTargets = useMemo(() => {
-    if (!selected) return [] as string[];
-    try {
-      return new Chess(fen)
-        .moves({ square: selected, verbose: true })
-        .map((m) => m.to);
-    } catch {
-      return [] as string[];
-    }
-  }, [fen, selected]);
+  const movable = (square: string) =>
+    chess.get(square as Square)?.color === chess.turn();
 
-  function hasOwnPieceToMove(square: Square): boolean {
-    try {
-      const game = new Chess(fen);
-      const piece = game.get(square);
-      return !!piece && piece.color === game.turn();
-    } catch {
-      return false;
-    }
-  }
-
-  function handleSquareClick(square: Square) {
-    if (!draggable) return;
-
-    if (selected === null) {
-      if (hasOwnPieceToMove(square)) setSelected(square);
-      return;
-    }
-
-    if (square === selected) {
-      setSelected(null);
-      return;
-    }
-
-    // Try the move; if accepted the position changes and selection resets.
-    const accepted = onDrop(selected, square);
-    if (accepted) {
-      setSelected(null);
-    } else if (hasOwnPieceToMove(square)) {
-      // Clicked a different own piece — switch selection.
-      setSelected(square);
-    } else {
-      setSelected(null);
-    }
-  }
-
-  function handleDrop(from: string, to: string): boolean {
+  function play(from: string, to: string): boolean {
     setSelected(null);
-    return onDrop(from, to);
+    return onMove?.(from, to) ?? false;
   }
 
-  const squareStyles: Record<string, React.CSSProperties> = {};
-  if (hintSquare) {
+  function clickSquare(square: string) {
+    if (!onMove) return;
+    if (selected && selected !== square && play(selected, square)) return;
+    setSelected(movable(square) && square !== selected ? (square as Square) : null);
+  }
+
+  const squareStyles: Record<string, CSSProperties> = {};
+  if (hintSquare)
     squareStyles[hintSquare] = {
       boxShadow: "inset 0 0 0 4px rgba(240, 180, 0, 0.9)",
     };
-  }
-  if (selected) {
-    squareStyles[selected] = { background: "rgba(91,157,255,0.45)" };
-    for (const t of legalTargets) {
-      squareStyles[t] = {
-        background:
-          "radial-gradient(circle, rgba(91,157,255,0.7) 22%, transparent 24%)",
-      };
-    }
-  }
+  if (selected) squareStyles[selected] = { background: "rgba(91, 157, 255, 0.5)" };
+  for (const sq of targets)
+    squareStyles[sq] = {
+      background: chess.get(sq)
+        ? "radial-gradient(circle, transparent 58%, rgba(60, 120, 230, 0.6) 60%)"
+        : "radial-gradient(circle, rgba(60, 120, 230, 0.6) 20%, transparent 22%)",
+    };
 
   return (
-    <div ref={wrapRef} className="board-wrap">
+    <div
+      className="board-wrap"
+      role="group"
+      aria-label={t("board.label", {
+        side: t(chess.turn() === "w" ? "side.white" : "side.black"),
+      })}
+    >
       <Chessboard
-        position={fen}
-        boardOrientation={orientation}
-        boardWidth={width}
-        arePiecesDraggable={draggable}
-        onPieceDrop={handleDrop}
-        onSquareClick={handleSquareClick}
-        customPieces={customPieces}
-        customSquareStyles={squareStyles}
-        customArrows={
-          arrows && arrows.length > 0
-            ? (arrows as unknown as [Square, Square, string?][])
-            : undefined
-        }
-        customBoardStyle={{
-          borderRadius: "14px",
-          boxShadow: "0 12px 30px rgba(0,0,0,0.35)",
+        options={{
+          position: fen,
+          boardOrientation: orientation,
+          pieces,
+          allowDragging: !!onMove,
+          allowDrawingArrows: false,
+          canDragPiece: ({ square }) => !!square && movable(square),
+          onPieceDrop: ({ sourceSquare, targetSquare }) =>
+            targetSquare ? play(sourceSquare, targetSquare) : false,
+          onSquareClick: ({ square }) => clickSquare(square),
+          squareStyles,
+          arrows: (arrows ?? []).map(([startSquare, endSquare, color]) => ({
+            startSquare,
+            endSquare,
+            color,
+          })),
+          animationDurationInMs: 180,
+          darkSquareStyle: { backgroundColor: theme.dark },
+          lightSquareStyle: { backgroundColor: theme.light },
+          darkSquareNotationStyle: { color: theme.light },
+          lightSquareNotationStyle: { color: theme.dark },
+          boardStyle: { borderRadius: 10, overflow: "hidden" },
         }}
-        customDarkSquareStyle={{ backgroundColor: theme.dark }}
-        customLightSquareStyle={{ backgroundColor: theme.light }}
       />
     </div>
   );

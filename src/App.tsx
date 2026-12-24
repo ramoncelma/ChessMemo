@@ -1,477 +1,275 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Icon, type IconName } from "./components/Icon";
+import { SyncBanner, UpdateBanner } from "./components/Banners";
+import { Toasts } from "./components/ui";
+import { I18nContext, loadT, useT, type Key, type TFn } from "./i18n";
 import { Dashboard } from "./pages/Dashboard";
 import { Practice } from "./pages/Practice";
-import { ReadList } from "./pages/ReadList";
-import { ReadView } from "./pages/ReadView";
-import { Repertoire } from "./pages/Repertoire";
-import { LineDrill } from "./pages/LineDrill";
-import { PositionDrill } from "./pages/PositionDrill";
-import { RealGames } from "./pages/RealGames";
-import { Explorer } from "./pages/Explorer";
-import { Games } from "./pages/Games";
-import { Settings } from "./pages/Settings";
-import { useStudies, type LineItem, type PositionItem } from "./useStudies";
 import { useSettings } from "./settings";
-import { I18nContext, makeT } from "./i18n";
-import {
-  flushPendingPush,
-  getProfile,
-  pullFromCloud,
-  pushToCloud,
-  syncOnStart,
-  type SyncResult,
-} from "./sync";
-import { ensureMastersCacheLoaded } from "./weights";
+import { getProfile, startAutoSync, syncOnStart } from "./sync";
+import { useStudies, type LineItem, type PositionItem } from "./useStudies";
+import { TABS, useTab, type Tab } from "./useTab";
 
-type Tab =
-  | "dashboard"
-  | "practice"
-  | "read"
-  | "realgames"
-  | "repertoire"
-  | "explorer"
-  | "games"
-  | "settings"
-  | "drill";
+const ReadList = lazy(() => import("./pages/ReadList"));
+const ReadView = lazy(() => import("./pages/ReadView"));
+const Repertoire = lazy(() => import("./pages/Repertoire"));
+const LineDrill = lazy(() => import("./pages/LineDrill"));
+const PositionDrill = lazy(() => import("./pages/PositionDrill"));
+const RealGames = lazy(() => import("./pages/RealGames"));
+const Explorer = lazy(() => import("./pages/Explorer"));
+const Games = lazy(() => import("./pages/Games"));
+const Settings = lazy(() => import("./pages/settings/Settings"));
 
-type DrillState =
-  | { kind: "line"; items: LineItem[]; freeze: boolean }
-  | { kind: "position"; positions: PositionItem[] }
-  | null;
+type Drill =
+  | { kind: "line"; items: LineItem[] }
+  | { kind: "position"; positions: PositionItem[] };
 
+// Once per page load, outside React so StrictMode can't run it twice.
+const startup = syncOnStart().finally(startAutoSync);
+
+// Loads what every screen depends on — the language and the cloud copy — before
+// the app reads its data.
 export default function App() {
-  const [syncPhase, setSyncPhase] = useState<"pending" | "ready">(
-    getProfile() ? "pending" : "ready",
-  );
-  const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
+  const { lang, theme } = useSettings();
+  const [t, setT] = useState<TFn | null>(null);
+  const [synced, setSynced] = useState(() => !getProfile());
 
   useEffect(() => {
-    if (syncPhase !== "pending") return;
-    syncOnStart().then((r) => {
-      setSyncResult(r);
-      setSyncPhase("ready");
-    });
-  }, [syncPhase]);
-
-  useEffect(() => {
-    // Eagerly hydrate the masters cache from IDB so the per-line weight
-    // inspector can show real data the moment the user clicks it (otherwise
-    // every row reads as "no-cache" until the first compute runs).
-    void ensureMastersCacheLoaded();
-  }, []);
-
-  useEffect(() => {
-    // One-shot scrub: the earlier build sent the Lichess API token through
-    // the gist sync, and Lichess auto-revokes any token it finds in a
-    // public repo. The exporter now strips it, but the gist still has the
-    // old payload. Push once after upgrading so the cloud copy is
-    // overwritten with the cleaned-up export. localStorage marker keeps
-    // this from firing again on subsequent loads.
-    if (localStorage.getItem("chessmemo.secretScrubV1") === "done") return;
-    if (!getProfile()) {
-      localStorage.setItem("chessmemo.secretScrubV1", "done");
-      return;
-    }
-    void pushToCloud()
-      .then(() => localStorage.setItem("chessmemo.secretScrubV1", "done"))
-      .catch(() => {
-        /* try again next load */
-      });
-  }, []);
-
-  useEffect(() => {
-    const onUnload = () => {
-      void flushPendingPush();
+    let alive = true;
+    void loadT(lang).then((next) => alive && setT(() => next));
+    document.documentElement.lang = lang;
+    return () => {
+      alive = false;
     };
-    window.addEventListener("beforeunload", onUnload);
-    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [lang]);
+
+  useEffect(() => {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const mode = theme === "auto" ? (dark.matches ? "dark" : "light") : theme;
+      document.documentElement.dataset.theme = mode;
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", mode === "dark" ? "#0f141a" : "#f3f5f8");
+    };
+    apply();
+    dark.addEventListener("change", apply);
+    return () => dark.removeEventListener("change", apply);
+  }, [theme]);
+
+  useEffect(() => {
+    void startup.then(() => setSynced(true));
   }, []);
 
-  if (syncPhase === "pending") {
-    const profile = getProfile();
-    return (
-      <div className="page center muted">
-        Syncing {profile?.name ?? ""}…
-      </div>
-    );
-  }
-
+  if (!t) return null;
   return (
-    <AppInner
-      initialSyncResult={syncResult}
-      clearSyncResult={() => setSyncResult(null)}
-      reload={() => setSyncPhase("pending")}
-    />
+    <I18nContext.Provider value={t}>
+      {synced ? (
+        <Shell />
+      ) : (
+        <div className="page center muted" role="status">
+          {t("sync.starting", { name: getProfile()?.name ?? "" })}
+        </div>
+      )}
+      <Toasts />
+    </I18nContext.Provider>
   );
 }
 
-interface InnerProps {
-  initialSyncResult: SyncResult | null;
-  clearSyncResult: () => void;
-  reload: () => void;
-}
+const NAV: Record<(typeof TABS)[number], { icon: IconName; label: Key }> = {
+  dashboard: { icon: "dashboard", label: "nav.dashboard" },
+  practice: { icon: "practice", label: "nav.practice" },
+  read: { icon: "read", label: "nav.read" },
+  explorer: { icon: "explorer", label: "nav.explorer" },
+  realgames: { icon: "realgames", label: "nav.realGames" },
+  games: { icon: "games", label: "nav.games" },
+  repertoire: { icon: "repertoire", label: "nav.repertoire" },
+  settings: { icon: "settings", label: "nav.settings" },
+};
+// On phones only these fit in the bar; the rest sit behind "More".
+const MAIN: readonly Tab[] = ["dashboard", "practice", "read", "explorer"];
 
-function AppInner({ initialSyncResult, clearSyncResult, reload }: InnerProps) {
-  const [conflict, setConflict] = useState<SyncResult | null>(
-    initialSyncResult?.status === "conflict" ? initialSyncResult : null,
-  );
-  const [syncError, setSyncError] = useState<string | null>(
-    initialSyncResult?.status === "error"
-      ? initialSyncResult.message ?? "Sync error"
-      : null,
-  );
-
-  async function resolveConflict(side: "cloud" | "local") {
-    try {
-      if (side === "cloud") {
-        await pullFromCloud();
-        setConflict(null);
-        clearSyncResult();
-        reload();
-      } else {
-        await pushToCloud();
-        setConflict(null);
-        clearSyncResult();
-      }
-    } catch (err) {
-      setSyncError(err instanceof Error ? err.message : String(err));
-    }
-  }
-
-  const {
-    studies,
-    loaded,
-    addStudy,
-    removeStudy,
-    updateLine,
-    renameStudy,
-    renameChapter,
-    addChapter,
-    addToChapter,
-    setCategories,
-    setPaused,
-    pauseLowWeight,
-    resumeAllInChapter,
-    resetWeightsVersions,
-    resetEvalsAll,
-  } = useStudies();
-  const {
-    settings,
-    setBoardTheme,
-    setPieceSet,
-    setTheme,
-    setPositionMissResetsLine,
-    setLang,
-    setLichessUser,
-    setChesscomUser,
-    setImportSince,
-    setSpeed,
-    setOpponentDelayMs,
-    setEngineLines,
-    setEngineArrows,
-    setReplayFromStartOnMiss,
-    setVacation,
-    setChapterView,
-    setForgiveIfEngineEquivalent,
-    setForgiveCpTolerance,
-    setCoverageThreshold,
-    setMaxMemorizationDepth,
-    setMastersSinceYear,
-    setMastersUntilYear,
-    setLichessSpeed,
-    setLichessRating,
-    setLichessSinceYear,
-    setLichessUntilYear,
-    setWeightRankingSource,
-    setMemorizationMethod,
-    setSrsLevels,
-  } = useSettings();
-  const [tab, setTab] = useState<Tab>("dashboard");
-  const [readingId, setReadingId] = useState<string | null>(null);
-  const [readingLineId, setReadingLineId] = useState<string | null>(null);
-  const [drill, setDrill] = useState<DrillState>(null);
-  // Deep-link payload set by a Read -> Explorer jump. Consumed once by
-  // Explorer's mount effect, then cleared so subsequent tab visits start
-  // from the empty board.
-  const [explorerInit, setExplorerInit] = useState<{
+function Shell() {
+  const [tab, go] = useTab();
+  const { studies, actions } = useStudies();
+  const settings = useSettings();
+  const [reading, setReading] = useState<{ id: string; lineId?: string } | null>(null);
+  const [drill, setDrill] = useState<Drill | null>(null);
+  const [explorerStart, setExplorerStart] = useState<{
     studyId: string;
     sans: string[];
   } | null>(null);
 
-  const t = makeT(settings.lang);
+  // Leaving the drill screen by any route (including "back") ends the session.
+  useEffect(() => {
+    if (tab !== "drill") setDrill(null);
+    document.querySelector("main")?.scrollTo(0, 0);
+  }, [tab]);
 
-  if (!loaded) {
-    return <div className="page center muted">{t("common.loading")}</div>;
-  }
+  if (!studies) return null;
 
-  const readingStudy = studies.find((s) => s.id === readingId) ?? null;
-
-  function startLine(items: LineItem[], freeze = false) {
+  const startLines = (items: LineItem[]) => {
     if (items.length === 0) return;
-    setDrill({ kind: "line", items, freeze });
-    setTab("drill");
-  }
-
-  function startPosition(positions: PositionItem[]) {
+    setDrill({ kind: "line", items });
+    go("drill");
+  };
+  const startPositions = (positions: PositionItem[]) => {
     if (positions.length === 0) return;
     setDrill({ kind: "position", positions });
-    setTab("drill");
-  }
+    go("drill");
+  };
+  const openRead = (id: string, lineId?: string) => {
+    setReading({ id, lineId });
+    go("read");
+  };
+  const openExplorer = (studyId: string, sans: string[]) => {
+    setExplorerStart({ studyId, sans });
+    go("explorer");
+  };
+  const open = (next: Tab) => {
+    if (next === "read") setReading(null);
+    if (next === "explorer") setExplorerStart(null);
+    go(next);
+  };
 
-  function openRead(studyId: string, lineId: string | null) {
-    setReadingId(studyId);
-    setReadingLineId(lineId);
-    setDrill(null);
-    setTab("read");
-  }
+  const readingStudy = studies.find((s) => s.id === reading?.id);
+  const toImport = () => go("repertoire");
+  const inDrill = tab === "drill" && drill !== null;
+  const shown: Tab = tab === "drill" && !drill ? "dashboard" : tab;
 
-  function endDrill() {
-    setDrill(null);
-    setTab("dashboard");
-  }
-
-  const showTabbar = tab !== "drill";
+  const screen = () => {
+    if (inDrill)
+      return drill.kind === "line" ? (
+        <LineDrill
+          items={drill.items}
+          studies={studies}
+          updateLine={actions.updateLine}
+          onOpenRead={openRead}
+          onDone={() => go("dashboard")}
+        />
+      ) : (
+        <PositionDrill
+          positions={drill.positions}
+          studies={studies}
+          updateLine={actions.updateLine}
+          onDone={() => go("dashboard")}
+        />
+      );
+    switch (shown) {
+      case "practice":
+        return (
+          <Practice
+            studies={studies}
+            actions={actions}
+            onStartLines={startLines}
+            onStartPositions={startPositions}
+            onImport={toImport}
+          />
+        );
+      case "read":
+        return readingStudy ? (
+          <ReadView
+            key={readingStudy.id}
+            study={readingStudy}
+            initialLineId={reading?.lineId}
+            actions={actions}
+            onBack={() => setReading(null)}
+            onPractice={startLines}
+            onExplore={openExplorer}
+          />
+        ) : (
+          <ReadList
+            studies={studies}
+            onRead={(id) => openRead(id)}
+            onImport={toImport}
+            onExplore={openExplorer}
+          />
+        );
+      case "explorer":
+        return (
+          <Explorer
+            key={explorerStart ? explorerStart.studyId + explorerStart.sans.join() : ""}
+            studies={studies}
+            start={explorerStart}
+          />
+        );
+      case "realgames":
+        return <RealGames studies={studies} onSettings={() => go("settings")} />;
+      case "games":
+        return <Games studies={studies} onImport={toImport} />;
+      case "repertoire":
+        return (
+          <Repertoire studies={studies} actions={actions} onDone={() => go("practice")} />
+        );
+      case "settings":
+        return <Settings actions={actions} />;
+      default:
+        return (
+          <Dashboard
+            studies={studies}
+            onOpen={open}
+            onStartLines={startLines}
+            vacation={settings.vacationStartedAt !== null}
+          />
+        );
+    }
+  };
 
   return (
-    <I18nContext.Provider value={t}>
-      <div className="app">
-        {conflict && (
-          <div className="sync-banner conflict">
-            <span>
-              Sync conflict: this device and the cloud both have unsynced
-              changes. Keep which copy?
-            </span>
-            <div className="row">
-              <button className="small" onClick={() => resolveConflict("cloud")}>
-                Use cloud
-              </button>
-              <button
-                className="small primary"
-                onClick={() => resolveConflict("local")}
-              >
-                Keep this device
-              </button>
-            </div>
-          </div>
-        )}
-        {syncError && (
-          <div className="sync-banner error">
-            <span>Sync error: {syncError}</span>
-            <button className="small" onClick={() => setSyncError(null)}>
-              Dismiss
-            </button>
-          </div>
-        )}
-        <main>
-          {tab === "dashboard" && (
-            <Dashboard
-              studies={studies}
-              onPractice={() => setTab("practice")}
-              onRead={() => {
-                setReadingId(null);
-                setReadingLineId(null);
-                setTab("read");
-              }}
-              onImport={() => setTab("repertoire")}
-              onSettings={() => setTab("settings")}
-              onStartLine={startLine}
-            />
-          )}
-          {tab === "practice" && (
-            <Practice
-              studies={studies}
-              settings={settings}
-              onStartLine={startLine}
-              onStartPosition={startPosition}
-              onImport={() => setTab("repertoire")}
-              pauseLowWeight={pauseLowWeight}
-              resumeAllInChapter={resumeAllInChapter}
-            />
-          )}
-          {tab === "read" &&
-            (readingStudy ? (
-              <ReadView
-                study={readingStudy}
-                settings={settings}
-                initialLineId={readingLineId}
-                onBack={() => {
-                  setReadingId(null);
-                  setReadingLineId(null);
-                }}
-                onPractice={startLine}
-                setPaused={setPaused}
-                pauseLowWeight={pauseLowWeight}
-                resumeAllInChapter={resumeAllInChapter}
-                onOpenInExplorer={(studyId, sans) => {
-                  setExplorerInit({ studyId, sans });
-                  setTab("explorer");
-                }}
-              />
-            ) : (
-              <ReadList
-                studies={studies}
-                onRead={(id) => openRead(id, null)}
-                onImport={() => setTab("repertoire")}
-                onOpenInExplorer={(studyId, sans) => {
-                  setExplorerInit({ studyId, sans });
-                  setTab("explorer");
-                }}
-              />
-            ))}
-          {tab === "realgames" && (
-            <RealGames
-              studies={studies}
-              settings={settings}
-              onSettings={() => setTab("settings")}
-            />
-          )}
-          {tab === "games" && (
-            <Games studies={studies} settings={settings} />
-          )}
-          {tab === "explorer" && (
-            <Explorer
-              studies={studies}
-              settings={settings}
-              initial={explorerInit ?? undefined}
-              onInitialApplied={() => setExplorerInit(null)}
-            />
-          )}
-          {tab === "repertoire" && (
-            <Repertoire
-              studies={studies}
-              settings={settings}
-              addStudy={addStudy}
-              addChapter={addChapter}
-              addToChapter={addToChapter}
-              renameStudy={renameStudy}
-              renameChapter={renameChapter}
-              removeStudy={removeStudy}
-              setCategories={setCategories}
-              onDone={() => setTab("dashboard")}
-            />
-          )}
-          {tab === "settings" && (
-            <Settings
-              settings={settings}
-              setBoardTheme={setBoardTheme}
-              setPieceSet={setPieceSet}
-              setTheme={setTheme}
-              setPositionMissResetsLine={setPositionMissResetsLine}
-              setLang={setLang}
-              setLichessUser={setLichessUser}
-              setChesscomUser={setChesscomUser}
-              setImportSince={setImportSince}
-              setSpeed={setSpeed}
-              setOpponentDelayMs={setOpponentDelayMs}
-              setEngineLines={setEngineLines}
-              setEngineArrows={setEngineArrows}
-              setReplayFromStartOnMiss={setReplayFromStartOnMiss}
-              setVacation={setVacation}
-              setChapterView={setChapterView}
-              setForgiveIfEngineEquivalent={setForgiveIfEngineEquivalent}
-              setForgiveCpTolerance={setForgiveCpTolerance}
-              setCoverageThreshold={setCoverageThreshold}
-              setMaxMemorizationDepth={setMaxMemorizationDepth}
-              setMastersSinceYear={setMastersSinceYear}
-              setMastersUntilYear={setMastersUntilYear}
-              setLichessSpeed={setLichessSpeed}
-              setLichessRating={setLichessRating}
-              setLichessSinceYear={setLichessSinceYear}
-              setLichessUntilYear={setLichessUntilYear}
-              setWeightRankingSource={setWeightRankingSource}
-              setMemorizationMethod={setMemorizationMethod}
-              setSrsLevels={setSrsLevels}
-              resetWeightsVersions={resetWeightsVersions}
-              resetEvalsAll={resetEvalsAll}
-            />
-          )}
-          {tab === "drill" && drill?.kind === "line" && (
-            <LineDrill
-              items={drill.items}
-              studies={studies}
-              settings={settings}
-              updateLine={updateLine}
-              freezeOnSuccess={drill.freeze}
-              onOpenRead={openRead}
-              onDone={endDrill}
-            />
-          )}
-          {tab === "drill" && drill?.kind === "position" && (
-            <PositionDrill
-              positions={drill.positions}
-              studies={studies}
-              settings={settings}
-              updateLine={updateLine}
-              onDone={endDrill}
-            />
-          )}
-        </main>
+    <div className="app">
+      <main>
+        <UpdateBanner />
+        <SyncBanner onOpenSettings={() => go("settings")} />
+        <ErrorBoundary key={shown + String(inDrill)}>
+          <Suspense fallback={<div className="page center muted">…</div>}>
+            {screen()}
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+      {!inDrill && <Nav tab={shown} onOpen={open} />}
+    </div>
+  );
+}
 
-        {showTabbar && (
-          <nav className="tabbar">
-            <button
-              className={tab === "dashboard" ? "active" : ""}
-              onClick={() => setTab("dashboard")}
-            >
-              <span className="tab-ico">▦</span>
-              {t("nav.dashboard")}
-            </button>
-            <button
-              className={tab === "practice" ? "active" : ""}
-              onClick={() => setTab("practice")}
-            >
-              <span className="tab-ico">♟</span>
-              {t("nav.practice")}
-            </button>
-            <button
-              className={tab === "read" ? "active" : ""}
-              onClick={() => {
-                setReadingId(null);
-                setReadingLineId(null);
-                setTab("read");
-              }}
-            >
-              <span className="tab-ico">≣</span>
-              {t("nav.read")}
-            </button>
-            <button
-              className={tab === "realgames" ? "active" : ""}
-              onClick={() => setTab("realgames")}
-            >
-              <span className="tab-ico">♞</span>
-              {t("nav.realGames")}
-            </button>
-            <button
-              className={tab === "explorer" ? "active" : ""}
-              onClick={() => setTab("explorer")}
-            >
-              <span className="tab-ico">⌕</span>
-              Explorer
-            </button>
-            <button
-              className={tab === "games" ? "active" : ""}
-              onClick={() => setTab("games")}
-            >
-              <span className="tab-ico">🎮</span>
-              Games
-            </button>
-            <button
-              className={tab === "repertoire" ? "active" : ""}
-              onClick={() => setTab("repertoire")}
-            >
-              <span className="tab-ico">＋</span>
-              {t("nav.repertoire")}
-            </button>
-            <button
-              className={tab === "settings" ? "active" : ""}
-              onClick={() => setTab("settings")}
-            >
-              <span className="tab-ico">⚙</span>
-              {t("nav.settings")}
-            </button>
-          </nav>
-        )}
-      </div>
-    </I18nContext.Provider>
+function Nav({ tab, onOpen }: { tab: Tab; onOpen: (t: Tab) => void }) {
+  const t = useT();
+  const [more, setMore] = useState(false);
+  const item = (id: (typeof TABS)[number]) => (
+    <button
+      key={id}
+      className={`${tab === id ? "active" : ""} ${MAIN.includes(id) ? "" : "secondary"}`}
+      aria-current={tab === id ? "page" : undefined}
+      onClick={() => {
+        setMore(false);
+        onOpen(id);
+      }}
+    >
+      <Icon name={NAV[id].icon} />
+      <span>{t(NAV[id].label)}</span>
+    </button>
+  );
+  useEffect(() => {
+    if (!more) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMore(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [more]);
+
+  return (
+    <>
+      {more && <div className="nav-backdrop" onClick={() => setMore(false)} />}
+      <nav className={`tabbar ${more ? "open" : ""}`} aria-label={t("nav.label")}>
+        {TABS.map(item)}
+        <button
+          className={`more-btn ${more || !MAIN.includes(tab) ? "active" : ""}`}
+          aria-expanded={more}
+          onClick={() => setMore((v) => !v)}
+        >
+          <Icon name="more" />
+          <span>{t("nav.more")}</span>
+        </button>
+      </nav>
+    </>
   );
 }

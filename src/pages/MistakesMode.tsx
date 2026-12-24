@@ -1,204 +1,117 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Chess } from "chess.js";
+import { normSan, shuffled } from "../chessUtil";
 import { Board } from "../components/Board";
-import type { Settings } from "../settings";
-import type { Orientation } from "../types";
+import { BackButton, EmptyState } from "../components/ui";
 import type { RealGame } from "../games";
+import { useT } from "../i18n";
+import type { Orientation } from "../types";
 
 export interface DeviationRef {
-  studyId: string;
   studyName: string;
   orientation: Orientation;
   game: RealGame;
   fullmove: number;
-  played: string;
   expected: string[];
 }
 
-interface Props {
+function positionOf(d: DeviationRef): string | null {
+  const chess = new Chess();
+  const ply = (d.fullmove - 1) * 2 + (d.orientation === "black" ? 1 : 0);
+  try {
+    for (const san of d.game.moves.slice(0, ply)) chess.move(san);
+    return chess.fen();
+  } catch {
+    return null;
+  }
+}
+
+// Replays the positions where the user left their repertoire in real games. The
+// move they played then is never mentioned, so the same slip can happen again.
+export function MistakesMode({
+  deviations,
+  onBack,
+}: {
   deviations: DeviationRef[];
-  settings: Settings;
   onBack: () => void;
-}
-
-function shuffled<T>(arr: T[]): T[] {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function norm(san: string): string {
-  return san.replace(/[+#!?]/g, "");
-}
-
-// Replay the game up to the ply BEFORE the user's deviation, returning the
-// resulting FEN. Returns null if the position can't be reconstructed.
-function setupPosition(
-  game: RealGame,
-  fullmove: number,
-  orientation: Orientation,
-): string | null {
-  const userPly = (fullmove - 1) * 2 + (orientation === "black" ? 1 : 0);
-  const ch = new Chess();
-  for (let p = 0; p < userPly; p++) {
-    const m = game.moves[p];
-    if (!m) return null;
-    try {
-      ch.move(m);
-    } catch {
-      return null;
-    }
-  }
-  return ch.fen();
-}
-
-export function MistakesMode({ deviations, settings, onBack }: Props) {
-  const order = useMemo(() => shuffled(deviations), [deviations]);
+}) {
+  const t = useT();
+  const [order] = useState(() =>
+    shuffled(deviations).flatMap((d) => {
+      const fen = positionOf(d);
+      return fen ? [{ ...d, fen }] : [];
+    }),
+  );
   const [idx, setIdx] = useState(0);
-  const [verdict, setVerdict] = useState<"idle" | "correct" | "wrong">("idle");
-  // We track attempts per position so the user can see how many guesses
-  // they're up to — but we DON'T reveal which move they originally played
-  // in the real game (so they can rediscover the answer without being
-  // primed by their own previous mistake).
-  const [attempts, setAttempts] = useState(0);
-  const [revealed, setRevealed] = useState(false);
-
-  if (order.length === 0) {
-    return (
-      <div className="page center">
-        <h2>Nothing to fix</h2>
-        <p className="muted">
-          No deviations across your repertoires. Fetch some games first.
-        </p>
-        <button className="primary big" onClick={onBack}>
-          Back
-        </button>
-      </div>
-    );
-  }
-
-  if (idx >= order.length) {
-    return (
-      <div className="page center">
-        <div className="done-card">
-          <div className="done-emoji">✓</div>
-          <h2>Done</h2>
-          <p className="muted">You worked through every deviation.</p>
-          <button className="primary big" onClick={onBack}>
-            Back
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  const [phase, setPhase] = useState<"asking" | "wrong" | "right" | "shown">("asking");
+  const [after, setAfter] = useState<string | null>(null);
   const dev = order[idx];
-  const fen = setupPosition(dev.game, dev.fullmove, dev.orientation);
-  const expectedSet = new Set(dev.expected.map(norm));
 
-  function handleDrop(from: string, to: string): boolean {
-    if (verdict === "correct" || !fen) return false;
-    const ch = new Chess(fen);
-    let san: string | null = null;
+  if (!dev)
+    return (
+      <EmptyState
+        title={t(order.length ? "fix.done" : "fix.none")}
+        text={t(order.length ? "fix.doneText" : "fix.noneText")}
+        action={t("common.back")}
+        onAction={onBack}
+      />
+    );
+
+  function onMove(from: string, to: string): boolean {
+    const chess = new Chess(dev.fen);
+    let san: string;
     try {
-      san = ch.move({ from, to, promotion: "q" }).san;
+      san = chess.move({ from, to, promotion: "q" }).san;
     } catch {
       return false;
     }
-    setAttempts((a) => a + 1);
-    if (expectedSet.has(norm(san))) {
-      setVerdict("correct");
-      return true;
-    }
-    // Wrong — flash a brief "not yet" and reset to idle so the user can
-    // try again. We don't accept the move on the board (the position
-    // doesn't change), so dragging another piece works immediately.
-    setVerdict("wrong");
-    setTimeout(() => setVerdict("idle"), 600);
-    return false;
+    const ok = dev.expected.some((e) => normSan(e) === normSan(san));
+    setPhase(ok ? "right" : "wrong");
+    if (ok) setAfter(chess.fen());
+    return ok;
   }
 
-  function next() {
-    setVerdict("idle");
-    setAttempts(0);
-    setRevealed(false);
-    setIdx((i) => i + 1);
-  }
-
+  const open = phase === "asking" || phase === "wrong";
   return (
     <div className="page drill">
       <div className="row">
-        <button className="link" onClick={onBack}>
-          ← Back
-        </button>
+        <BackButton onClick={onBack} />
         <span className="muted small">
-          {idx + 1} / {order.length} · {dev.studyName}
+          {idx + 1}/{order.length} · {dev.studyName}
         </span>
       </div>
-
-      <p className="muted small">
-        You deviated from your repertoire here at move {dev.fullmove}. Play
-        the move your prep expects — your previous mistake stays hidden so
-        you can rediscover the answer cleanly.
-        {attempts > 0 && verdict !== "correct" && (
-          <>
-            {" "}
-            <strong>Attempts: {attempts}</strong>
-          </>
-        )}
+      <p className="muted center-text">
+        {t("fix.prompt", { opponent: dev.game.opponent, n: dev.fullmove })}
       </p>
-
-      {fen ? (
-        <Board
-          fen={fen}
-          orientation={dev.orientation}
-          draggable={verdict !== "correct"}
-          onDrop={handleDrop}
-          boardThemeId={settings.boardThemeId}
-          pieceSet={settings.pieceSet}
-        />
-      ) : (
-        <p className="result wrong">Could not reconstruct this position.</p>
-      )}
-
-      <div className="drill-status">
-        {verdict === "correct" && (
+      <Board
+        fen={after ?? dev.fen}
+        orientation={dev.orientation}
+        onMove={open ? onMove : undefined}
+      />
+      <div className="drill-status" aria-live="polite">
+        {phase === "asking" && <span className="turn-pill">{t("games.yourMove")}</span>}
+        {phase === "wrong" && (
           <div className="wrong-block">
-            <span className="result correct">
-              ✓ Correct — that's your repertoire's move.
-            </span>
-            <button className="primary big" onClick={next}>
-              Next
-            </button>
+            <span className="result wrong">✕ {t("games.tryAgain")}</span>
+            <button onClick={() => setPhase("shown")}>{t("drill.showAnswer")}</button>
           </div>
         )}
-        {verdict === "wrong" && (
+        {!open && (
           <div className="wrong-block">
-            <span className="result wrong">
-              ✕ Not the studied move. Try again.
+            <span className={`result ${phase === "right" ? "correct" : "wrong"}`}>
+              {phase === "right" ? "✓ " : `${t("drill.linePlays")} `}
+              {dev.expected.join(" / ")}
             </span>
-          </div>
-        )}
-        {verdict === "idle" && attempts >= 3 && !revealed && (
-          <div className="row" style={{ gap: 8 }}>
-            <button className="link small" onClick={() => setRevealed(true)}>
-              Show me
-            </button>
-            <button className="link small" onClick={next}>
-              Skip
-            </button>
-          </div>
-        )}
-        {revealed && (
-          <div className="wrong-block">
-            <span className="muted small">
-              Expected: <b>{dev.expected.join(", ")}</b>
-            </span>
-            <button className="primary big" onClick={next}>
-              Next
+            <button
+              className="primary big"
+              autoFocus
+              onClick={() => {
+                setIdx(idx + 1);
+                setAfter(null);
+                setPhase("asking");
+              }}
+            >
+              {t("common.next")}
             </button>
           </div>
         )}

@@ -1,32 +1,33 @@
 import type { Line } from "./types";
 
-// For each line within a chapter, returns the index of the first move (ply)
-// where the line becomes uniquely identifiable among its chapter siblings.
-// Plies before that index are shared with at least one other line; plies
-// from that index onward are unique to this line.
-//
-// If a line is a strict prefix of another, its divergence index is its own
-// length (everything it has is shared).
-export function chapterDivergence(
-  lines: Line[],
-  chapterIdx: number,
-): Map<string, number> {
-  const inCh = lines.filter((l) => l.chapterIdx === chapterIdx);
-  const out = new Map<string, number>();
-  for (const line of inCh) {
-    const others = inCh.filter((l) => l.id !== line.id);
-    let k = 0;
-    for (; k < line.moves.length; k++) {
-      const stillShared = others.some(
-        (o) =>
-          o.moves.length > k &&
-          o.moves
-            .slice(0, k + 1)
-            .every((m, i) => m.san === line.moves[i].san),
-      );
-      if (!stillShared) break;
+// Lines sorted so that siblings of the same variation sit together.
+export function sortBySan(lines: Line[]): Line[] {
+  return lines.slice().sort((a, b) => {
+    const n = Math.max(a.moves.length, b.moves.length);
+    for (let i = 0; i < n; i++) {
+      const x = a.moves[i]?.san ?? "";
+      const y = b.moves[i]?.san ?? "";
+      if (x !== y) return x < y ? -1 : 1;
     }
-    out.set(line.id, k);
-  }
-  return out;
+    return 0;
+  });
+}
+
+// For lines already in sortBySan order: how many leading plies each one shares
+// with another line. The closest relative is always a neighbour, so comparing
+// adjacent lines is enough.
+export function sharedPrefixes(sorted: Line[]): Map<string, number> {
+  const common = (a: Line | undefined, b: Line): number => {
+    if (!a) return 0;
+    let k = 0;
+    while (k < a.moves.length && k < b.moves.length && a.moves[k].san === b.moves[k].san)
+      k++;
+    return k;
+  };
+  return new Map(
+    sorted.map((l, i) => [
+      l.id,
+      Math.max(common(sorted[i - 1], l), common(sorted[i + 1], l)),
+    ]),
+  );
 }

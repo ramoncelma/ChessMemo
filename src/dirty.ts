@@ -1,0 +1,24 @@
+// Tiny "local data changed" bus. Persistence modules call markDirty() after
+// every write; the sync layer subscribes. It lives in its own module so that
+// storage/settings don't have to import sync (which would be a cycle).
+
+const LOCAL_CHANGE_KEY = "chessmemo.localLastChange";
+const listeners = new Set<() => void>();
+
+export function markDirty(): void {
+  localStorage.setItem(LOCAL_CHANGE_KEY, String(Date.now()));
+  for (const fn of listeners) fn();
+}
+
+export function onDirty(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function getLocalChange(): number {
+  return Number(localStorage.getItem(LOCAL_CHANGE_KEY) ?? 0) || 0;
+}
+
+export function clearLocalChange(): void {
+  localStorage.removeItem(LOCAL_CHANGE_KEY);
+}

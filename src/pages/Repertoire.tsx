@@ -1,82 +1,181 @@
 import { useState } from "react";
-import { Import } from "./Import";
-import { ManualBuilder } from "./ManualBuilder";
+import { addPgn } from "../addToRepertoire";
+import { SpeedChips, TargetPicker, useTarget } from "../components/TargetPicker";
+import { Segmented, toast } from "../components/ui";
 import { useT } from "../i18n";
-import type { Settings } from "../settings";
-import type { Chapter, Line, Study } from "../types";
-import type { Speed } from "../settings";
+import { PgnError } from "../pgnTree";
+import { SAMPLE_PGN } from "../sample";
+import type { Study } from "../types";
+import type { StudyActions } from "../useStudies";
+import { ManualBuilder } from "./ManualBuilder";
 
 interface Props {
   studies: Study[];
-  settings: Settings;
-  addStudy: (s: Study) => void;
-  addChapter: (id: string, chapter: Chapter, lines: Line[]) => void;
-  addToChapter: (studyId: string, chapterIdx: number, additionalPgn: string) => void;
-  renameStudy: (id: string, name: string) => void;
-  renameChapter: (id: string, idx: number, name: string) => void;
-  removeStudy: (id: string) => void;
-  setCategories: (id: string, categories: Speed[]) => void;
+  actions: StudyActions;
   onDone: () => void;
 }
 
-type Mode = "import" | "create";
-
-export function Repertoire({
-  studies,
-  settings,
-  addStudy,
-  addChapter,
-  addToChapter,
-  renameStudy,
-  renameChapter,
-  removeStudy,
-  setCategories,
-  onDone,
-}: Props) {
+export default function Repertoire({ studies, actions, onDone }: Props) {
   const t = useT();
-  const [mode, setMode] = useState<Mode>("import");
-
+  const [mode, setMode] = useState<"import" | "create" | "manage">("import");
   return (
     <div className="page">
       <h2>{t("repertoire.title")}</h2>
+      <div className="scroll-x">
+      <Segmented
+        value={mode}
+        options={[
+          { value: "import", label: t("repertoire.importTab") },
+          { value: "create", label: t("repertoire.createTab") },
+          { value: "manage", label: t("repertoire.manageTab") },
+        ]}
+        onChange={setMode}
+      />
+      </div>
+      {mode === "import" && <Import {...{ studies, actions, onDone }} />}
+      {mode === "create" && <ManualBuilder {...{ studies, actions, onDone }} />}
+      {mode === "manage" && <Manage {...{ studies, actions }} />}
+    </div>
+  );
+}
 
-      <div className="seg">
-        <button
-          className={mode === "import" ? "active" : ""}
-          onClick={() => setMode("import")}
-        >
-          {t("repertoire.importTab")}
-        </button>
-        <button
-          className={mode === "create" ? "active" : ""}
-          onClick={() => setMode("create")}
-        >
-          {t("repertoire.createTab")}
+function Import({ studies, actions, onDone }: Props) {
+  const t = useT();
+  const target = useTarget(studies);
+  const [pgn, setPgn] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  function submit() {
+    setError(null);
+    try {
+      const added = addPgn(pgn, target, actions, {
+        study: t("import.untitled"),
+        chapter: (n) => t("import.chapterN", { n }),
+      });
+      if (added.lines === 0) return setError(t("import.errNoLines"));
+      toast(t("import.added", { n: added.lines }));
+      onDone();
+    } catch (e) {
+      setError(
+        e instanceof PgnError && e.code === "illegal"
+          ? t("import.errMove", { move: e.detail })
+          : e instanceof PgnError
+            ? t("import.errStart")
+            : t("import.errInvalid"),
+      );
+    }
+  }
+
+  return (
+    <>
+      <p className="muted small">{t("import.intro")}</p>
+      <textarea
+        className="pgn-input"
+        aria-label="PGN"
+        placeholder="1. e4 e5 2. Nf3 …"
+        rows={8}
+        value={pgn}
+        onChange={(e) => setPgn(e.target.value)}
+      />
+      <div className="row wrap">
+        <label className="file-btn">
+          {t("import.file")}
+          <input
+            type="file"
+            accept=".pgn,.txt,text/plain,application/x-chess-pgn"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) setPgn(await file.text());
+            }}
+          />
+        </label>
+        <button className="link small" onClick={() => setPgn(SAMPLE_PGN)}>
+          {t("import.useSample")}
         </button>
       </div>
-
-      {mode === "import" ? (
-        <Import
-          studies={studies}
-          addStudy={addStudy}
-          addChapter={addChapter}
-          addToChapter={addToChapter}
-          renameStudy={renameStudy}
-          renameChapter={renameChapter}
-          removeStudy={removeStudy}
-          setCategories={setCategories}
-          onDone={onDone}
-        />
-      ) : (
-        <ManualBuilder
-          studies={studies}
-          settings={settings}
-          addStudy={addStudy}
-          addChapter={addChapter}
-          addToChapter={addToChapter}
-          onDone={onDone}
-        />
+      <TargetPicker studies={studies} target={target} />
+      {error && (
+        <p className="result wrong" role="alert">
+          {error}
+        </p>
       )}
-    </div>
+      <button className="primary big" disabled={!pgn.trim()} onClick={submit}>
+        {target.existing ? t("import.addToOpening") : t("import.create")}
+      </button>
+    </>
+  );
+}
+
+function Manage({ studies, actions }: Omit<Props, "onDone">) {
+  const t = useT();
+  if (studies.length === 0) return <p className="muted">{t("practice.nothingSub")}</p>;
+  const rename = (key: "import.renamePrompt" | "import.renameChapterPrompt", old: string, fn: (s: string) => void) => {
+    const next = prompt(t(key), old)?.trim();
+    if (next) fn(next);
+  };
+  return (
+    <ul className="list">
+      {studies.map((s) => (
+        <li key={s.id} className="study-card">
+          <div className="row">
+            <h3 className="list-title">{s.name}</h3>
+            <span>
+              <button
+                className="link small"
+                onClick={() =>
+                  rename("import.renamePrompt", s.name, (n) => actions.renameStudy(s.id, n))
+                }
+              >
+                {t("common.rename")}
+              </button>
+              <button
+                className="link danger small"
+                onClick={() =>
+                  confirm(t("import.deleteConfirm", { name: s.name })) &&
+                  actions.removeStudy(s.id)
+                }
+              >
+                {t("common.delete")}
+              </button>
+            </span>
+          </div>
+          <SpeedChips
+            value={s.categories}
+            onChange={(c) => actions.setCategories(s.id, c)}
+          />
+          <ul className="chapter-list">
+            {s.chapters.map((ch, i) => (
+              <li key={i} className="chapter-row">
+                <span>{ch.name}</span>
+                <span className="nowrap">
+                  <button
+                    className="link small"
+                    onClick={() =>
+                      rename("import.renameChapterPrompt", ch.name, (n) =>
+                        actions.renameChapter(s.id, i, n),
+                      )
+                    }
+                  >
+                    {t("common.rename")}
+                  </button>
+                  {s.chapters.length > 1 && (
+                    <button
+                      className="link danger small"
+                      onClick={() =>
+                        confirm(t("import.deleteConfirm", { name: ch.name })) &&
+                        actions.removeChapter(s.id, i)
+                      }
+                    >
+                      {t("common.delete")}
+                    </button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -1,61 +1,48 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Board } from "../components/Board";
-import { resetLevel } from "../srs";
+import { Icon } from "../components/Icon";
 import { useT } from "../i18n";
-import { type PositionItem } from "../useStudies";
+import { getSettings } from "../settings";
+import { grade } from "../srs";
 import type { Line, Study } from "../types";
-import type { Settings } from "../settings";
+import type { PositionItem } from "../useStudies";
 
-interface Props {
-  positions: PositionItem[];
-  studies: Study[];
-  settings: Settings;
-  updateLine: (studyId: string, line: Line) => void;
-  onDone: () => void;
-}
-
-type Phase = "awaiting" | "correct" | "wrong";
-
-export function PositionDrill({
+// Recognition practice: one random position at a time. It only touches the
+// schedule if the user asked for misses to reset their line.
+export default function PositionDrill({
   positions,
   studies,
-  settings,
   updateLine,
   onDone,
-}: Props) {
+}: {
+  positions: PositionItem[];
+  studies: Study[];
+  updateLine: (studyId: string, line: Line) => void;
+  onDone: () => void;
+}) {
   const t = useT();
-  const [queue] = useState<PositionItem[]>(() => positions);
+  const [queue] = useState(positions);
   const [index, setIndex] = useState(0);
   const [backlog, setBacklog] = useState<PositionItem[]>([]);
-  const [phase, setPhase] = useState<Phase>("awaiting");
+  const [answer, setAnswer] = useState<{ fen: string; san: string; ok: boolean } | null>(null);
   const [hinted, setHinted] = useState(false);
-  const [answered, setAnswered] = useState(0);
-  const [cleanCount, setCleanCount] = useState(0);
+  const [clean, setClean] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const inMain = index < queue.length;
-  const current = inMain ? queue[index] : (backlog[0] ?? null);
-
-  useEffect(() => {
-    if (phase !== "correct") return;
-    const t = setTimeout(() => resolve(true), 600);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, index, backlog]);
+  const current = inMain ? queue[index] : backlog[0];
 
   if (!current) {
-    const pct = answered ? Math.round((cleanCount / answered) * 100) : 0;
+    const pct = queue.length ? Math.round((clean / queue.length) * 100) : 0;
     return (
       <div className="page center">
         <div className="done-card">
           <div className="done-emoji">🎯</div>
           <h2>{t("drill.sessionComplete")}</h2>
-          <p className="muted">
-            {answered
-              ? t("drill.posSummary", { n: answered, pct })
-              : t("drill.posSummary0", { n: answered })}
-          </p>
-          <button className="primary big" onClick={onDone}>
+          <p className="muted">{t("drill.posSummary", { n: queue.length, pct })}</p>
+          <button className="primary big" autoFocus onClick={onDone}>
             {t("common.backHome")}
           </button>
         </div>
@@ -63,115 +50,86 @@ export function PositionDrill({
     );
   }
 
-  const fen =
-    phase === "awaiting"
-      ? current.fenBefore
-      : (() => {
-          const p = new Chess(current.fenBefore);
-          p.move({ from: current.from, to: current.to, promotion: "q" });
-          return p.fen();
-        })();
-
-  function resolve(success: boolean) {
-    const clean = success && !hinted;
-    const item = current!;
-
+  function next(good: boolean) {
     if (inMain) {
-      // No scheduling effect by default. Optionally a miss resets the whole
-      // line to the start of the cycle.
-      if (!clean && settings.positionMissResetsLine) {
-        const study = studies.find((s) => s.id === item.studyId);
-        const line = study?.lines.find((l) => l.id === item.lineId);
-        if (study && line) {
-          updateLine(study.id, {
+      if (good) setClean((n) => n + 1);
+      else {
+        setBacklog((b) => [...b, current]);
+        const line = studies
+          .find((s) => s.id === current.studyId)
+          ?.lines.find((l) => l.id === current.lineId);
+        if (line && getSettings().positionMissResetsLine)
+          updateLine(current.studyId, {
             ...line,
             attempts: line.attempts + 1,
             misses: line.misses + 1,
-            sched: resetLevel(),
+            sched: grade(line.sched, "again"),
           });
-        }
       }
-      if (!clean) setBacklog((b) => [...b, item]);
       setIndex((i) => i + 1);
-      setAnswered((n) => n + 1);
-      if (clean) setCleanCount((n) => n + 1);
     } else {
-      setBacklog((b) => (clean ? b.slice(1) : [...b.slice(1), b[0]]));
+      setBacklog(([head, ...rest]) => (good ? rest : [...rest, head]));
     }
     setHinted(false);
-    setPhase("awaiting");
+    setAnswer(null);
   }
 
-  function handleDrop(from: string, to: string): boolean {
-    if (phase !== "awaiting") return false;
-    const probe = new Chess(current!.fenBefore);
-    try {
-      probe.move({ from, to, promotion: "q" });
-    } catch {
-      return false;
-    }
-    setPhase(from === current!.from && to === current!.to ? "correct" : "wrong");
-    return true;
+  function onMove(from: string, to: string): boolean {
+    const legal = new Chess(current.fenBefore)
+      .moves({ verbose: true })
+      .some((m) => m.from === from && m.to === to);
+    if (!legal) return false;
+    const right = current.answers.find((a) => a.from === from && a.to === to);
+    const shown = right ?? current.answers[0];
+    const after = new Chess(current.fenBefore);
+    after.move(shown.san);
+    setAnswer({ fen: after.fen(), san: shown.san, ok: !!right });
+    if (right) timer.current = setTimeout(() => next(!hinted), 650);
+    return !!right;
   }
 
-  const total = queue.length;
-  const progress = inMain ? (index / total) * 100 : 100;
-
+  const first = current.answers[0];
   return (
     <div className="page drill">
       <div className="drill-top">
-        <button className="icon-btn" onClick={onDone} aria-label="End session">
-          ✕
+        <button className="icon-btn" onClick={onDone} aria-label={t("drill.end")}>
+          <Icon name="close" size={20} />
         </button>
-        <div className="progress-track">
-          <div className="progress-fill" style={{ width: `${progress}%` }} />
-        </div>
+        <progress max={queue.length} value={inMain ? index : queue.length} />
         <span className="counter">
-          {inMain ? `${index + 1}/${total}` : `↻${backlog.length}`}
+          {inMain ? `${index + 1}/${queue.length}` : `↻ ${backlog.length}`}
         </span>
       </div>
-
-      <div className="line-context">{t("drill.guessMove")}</div>
-
+      <p className="line-context">{t("drill.guessMove")}</p>
       <Board
-        fen={fen}
+        fen={answer?.fen ?? current.fenBefore}
         orientation={current.orientation}
-        draggable={phase === "awaiting"}
-        onDrop={handleDrop}
-        boardThemeId={settings.boardThemeId}
-        pieceSet={settings.pieceSet}
-        hintSquare={hinted && phase === "awaiting" ? current.from : undefined}
+        onMove={answer ? undefined : onMove}
+        hintSquare={hinted && !answer ? first.from : undefined}
+        arrows={
+          answer && !answer.ok ? [[first.from, first.to, "rgba(46, 130, 60, 0.85)"]] : []
+        }
       />
-
-      <div className="drill-status">
-        {phase === "awaiting" && (
+      <div className="drill-status" aria-live="polite">
+        {!answer && (
           <div className="awaiting-row">
             <span className="turn-pill">
-              {t("drill.toMove", {
-                side: current.orientation === "white" ? t("common.white") : t("common.black"),
-              })}
+              {t("drill.toMove", { side: t(`side.${current.orientation}`) })}
             </span>
-            <button
-              className="hint-btn"
-              disabled={hinted}
-              onClick={() => setHinted(true)}
-            >
-              {hinted ? t("drill.hintShown") : t("drill.hint")}
+            <button className="hint-btn" disabled={hinted} onClick={() => setHinted(true)}>
+              {t("drill.hint")}
             </button>
           </div>
         )}
-        {phase === "correct" && (
-          <span className={`result ${hinted ? "wrong" : "correct"}`}>
-            {hinted ? "•" : "✓"} {current.san}
-          </span>
-        )}
-        {phase === "wrong" && (
+        {answer?.ok && <span className="result correct">✓ {answer.san}</span>}
+        {answer && !answer.ok && (
           <div className="wrong-block">
             <span className="result wrong">
-              ✕ {t("drill.bestMove")} <b>{current.san}</b>
+              ✕ {t("drill.linePlays")}{" "}
+              <b>{current.answers.map((a) => a.san).join(" / ")}</b>
             </span>
-            <button className="primary big" onClick={() => resolve(false)}>
-              {t("drill.next")}
+            <button className="primary big" autoFocus onClick={() => next(false)}>
+              {t("common.next")}
             </button>
           </div>
         )}

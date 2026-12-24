@@ -19,23 +19,36 @@ export interface PgnTree {
 }
 
 const TOKEN =
-  /(\{[^}]*\})|([()])|(\$\d+)|(1-0|0-1|1\/2-1\/2|\*)|(\d+\.(?:\.\.)?)|([^\s()]+)/g;
+  /(\{[^}]*\}?)|([()])|(\$\d+)|(1-0|0-1|1\/2-1\/2|\*)|(\d+\s*(?:\.+|…))|([^\s(){}]+)/g;
+
+export class PgnError extends Error {
+  constructor(
+    readonly code: "illegal" | "custom-start",
+    readonly detail = "",
+  ) {
+    super(`PGN ${code} ${detail}`.trim());
+  }
+}
 
 function stripHeaders(pgn: string): string {
-  return pgn.replace(/^\s*\[[^\]]*\]\s*$/gm, "");
+  return pgn
+    .split("\n")
+    .filter((l) => !/^\s*\[\w+\s+"/.test(l))
+    .map((l) => l.replace(/^%.*$/, "").replace(/;[^}]*$/, (c) => (l.includes("{") ? c : "")))
+    .join("\n");
 }
 
 function cleanComment(raw: string): string {
   // Drop the braces and Lichess "[%csl ...]" / "[%cal ...]" drawing annotations.
   return raw
-    .slice(1, -1)
+    .replace(/^\{|\}$/g, "")
     .replace(/\[%[^\]]*\]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function sanitizeSan(token: string): string {
-  return token.replace(/[!?]+/g, "");
+  return token.replace(/[!?]+/g, "").replace(/^0-0-0/, "O-O-O").replace(/^0-0/, "O-O");
 }
 
 interface Cursor {
@@ -43,6 +56,9 @@ interface Cursor {
 }
 
 export function parsePgn(pgn: string): PgnTree {
+  const start = /^\s*\[FEN\s+"([^"]+)"\]/im.exec(pgn)?.[1];
+  if (start && !start.startsWith("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w"))
+    throw new PgnError("custom-start");
   const movetext = stripHeaders(pgn);
   const tokens = [...movetext.matchAll(TOKEN)];
   const chess = new Chess();
@@ -143,7 +159,7 @@ function parseLevel(
 
   while (cur.i < tokens.length) {
     const m = tokens[cur.i];
-    const [, comment, paren, _nag, _result, _num, move] = m;
+    const [, comment, paren, , , , move] = m;
 
     if (paren === ")") {
       cur.i++;
@@ -161,14 +177,14 @@ function parseLevel(
       cur.i++;
       continue;
     }
-    if (move) {
-      const san = sanitizeSan(move);
+    const san = move ? sanitizeSan(move) : "";
+    if (san && san !== "e.p.") {
       const fenBefore = chess.fen();
       let mv;
       try {
         mv = chess.move(san);
       } catch {
-        throw new Error(`Unexpected move "${move}" in PGN.`);
+        throw new PgnError("illegal", move);
       }
       const node: PgnNode = {
         san: mv.san,

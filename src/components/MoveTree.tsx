@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { PgnNode } from "../pgnTree";
 
 interface Props {
@@ -22,7 +23,7 @@ export function MoveTree({ children, current, onSelect }: Props) {
     nodes: PgnNode[],
     path: PgnNode[],
     startOfLine: boolean,
-  ): JSX.Element | null {
+  ): ReactNode {
     if (nodes.length === 0) return null;
     const main = nodes[0];
     const mainPath = [...path, main];

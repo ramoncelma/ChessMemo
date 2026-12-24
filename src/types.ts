@@ -67,8 +67,7 @@ export interface Study {
   // Bumped whenever the weight algorithm or data source changes, so older
   // computed weights can be detected and refreshed automatically.
   weightsVersion?: number;
-  // Signature of the Lichess explorer filters under which the current
-  // weightLichess / lichessWdb values were computed. Triggers a recompute
-  // when the user's filter selection changes.
+  // weightsSignature() (GM + Lichess filters) the stored weights were computed
+  // under; a mismatch triggers a recompute. The name predates the GM filters.
   lichessFiltersSignature?: string;
 }

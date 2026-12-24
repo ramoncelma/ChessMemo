@@ -1,85 +1,37 @@
-// Memorization scheduling.
-// Two methods are supported, chosen by settings.memorizationMethod:
-//   - "sr"   — custom fixed-interval levels (the original system). Lines
-//              promote one level on a clean pass and reset to level 1 on a
-//              miss. Level intervals and names are user-editable.
-//   - "fsrs" — delegates to ts-fsrs. Each line carries an FSRS card state
-//              that the algorithm advances on each grade. The `level`
-//              field is still maintained for UI parity (level distribution,
-//              the "L3" badge) by mapping the next scheduled interval to
-//              the closest custom SR level.
+// Memorization scheduling. The unit is always a whole line. Two methods, chosen
+// in Settings → Method:
+//   - "sr"   — fixed-interval levels (user-editable). Clean run = up one level,
+//              miss = back to level 1.
+//   - "fsrs" — ts-fsrs with its default parameters. `level` is still filled in
+//              (closest configured level by interval) so badges and charts work.
 
-import { fsrs as makeFsrs, createEmptyCard, Rating, type Card } from "ts-fsrs";
+import {
+  State,
+  createEmptyCard,
+  fsrs as makeFsrs,
+  Rating,
+  type Card,
+} from "ts-fsrs";
 import { nowSrs } from "./clock";
-import { DEFAULT_SRS_LEVELS, type SrsLevelConfig } from "./settings";
+import { getSettings } from "./settings";
 
 const HOUR = 3600_000;
-const SETTINGS_KEY = "chessmemo.settings";
-
-// ---------------------------------------------------------------------------
-// Settings access
-// ---------------------------------------------------------------------------
-
-function readSettings(): Record<string, unknown> {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
-export function getCurrentSrsLevels(): SrsLevelConfig[] {
-  const s = readSettings();
-  const v = s.srsLevels;
-  if (Array.isArray(v) && v.length >= 2) return v as SrsLevelConfig[];
-  return DEFAULT_SRS_LEVELS;
-}
-
-export function getMemorizationMethod(): "sr" | "fsrs" {
-  const s = readSettings();
-  return s.memorizationMethod === "fsrs" ? "fsrs" : "sr";
-}
-
-// Live getters. The previous implementation wrapped these in Proxy objects
-// so existing call sites that did `LEVEL_NAMES.length` etc. would still
-// work — but JS engine ToPrimitive on a Proxy that returns numbers for
-// every property access throws "X is not a function", which crashed the
-// app on first level comparison. Plain functions instead; callers updated.
-export function getLevelIntervals(): readonly number[] {
-  return getCurrentSrsLevels().map((l) => l.intervalMs);
-}
-export function getLevelNames(): readonly string[] {
-  return getCurrentSrsLevels().map((l) => l.name);
-}
-export function getMaxLevel(): number {
-  return getCurrentSrsLevels().length - 1;
-}
-// "retained" = scheduled at least a month out. Derived from the user's
-// level config rather than hardcoded.
-export function getRetainedLevel(): number {
-  const levels = getCurrentSrsLevels();
-  for (let i = 0; i < levels.length; i++) {
-    if (levels[i].intervalMs >= 30 * 24 * HOUR) return i;
-  }
-  // Fall back to the second-half levels if nothing crosses a month.
-  return Math.max(1, Math.floor(levels.length / 2));
-}
-
-function maxLevel(): number {
-  return getMaxLevel();
-}
+const DAY = 24 * HOUR;
 
 export const RESPONSE_TIMEOUT_MS = 30_000;
 
-// ---------------------------------------------------------------------------
-// Schedule type
-// ---------------------------------------------------------------------------
+export function getMaxLevel(): number {
+  return getSettings().srsLevels.length - 1;
+}
 
-// FSRS card state we persist on every Line when the FSRS method is active.
-// The ts-fsrs Card uses Date objects on the wire; we store them as ISO
-// strings to keep JSON round-trips lossless.
+// "Retained" = next review at least a month away.
+export function getRetainedLevel(): number {
+  const levels = getSettings().srsLevels;
+  const i = levels.findIndex((l) => l.intervalMs >= 30 * DAY);
+  return i > 0 ? i : Math.max(1, Math.floor(levels.length / 2));
+}
+
+// FSRS card as persisted (dates as ISO strings so JSON round-trips).
 export interface FsrsCardState {
   due: string;
   stability: number;
@@ -94,98 +46,110 @@ export interface FsrsCardState {
 
 export interface Schedule {
   level: number;
-  due: number;
+  due: number; // ms timestamp
   lastReview?: number;
   fsrs?: FsrsCardState;
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+export type Grade = "again" | "hard" | "good" | "easy";
+
+const RATINGS = {
+  again: Rating.Again,
+  hard: Rating.Hard,
+  good: Rating.Good,
+  easy: Rating.Easy,
+} as const;
 
 function intervalForLevel(level: number): number {
-  const levels = getCurrentSrsLevels();
-  const clamped = Math.max(0, Math.min(level, levels.length - 1));
-  return levels[clamped].intervalMs;
+  const levels = getSettings().srsLevels;
+  return levels[Math.max(0, Math.min(level, levels.length - 1))].intervalMs;
 }
 
-// Map an arbitrary interval (ms) to the SR display level whose configured
-// interval is closest. Used in FSRS mode so the existing level badges /
-// stats keep working even though FSRS itself doesn't have discrete levels.
+// Closest reviewed level (never 0 = "new") for an interval.
 function levelForInterval(intervalMs: number): number {
-  const levels = getCurrentSrsLevels();
-  let best = 0;
-  let bestDiff = Infinity;
-  for (let i = 0; i < levels.length; i++) {
+  const levels = getSettings().srsLevels;
+  let best = 1;
+  for (let i = 2; i < levels.length; i++) {
     const d = Math.abs(levels[i].intervalMs - intervalMs);
-    if (d < bestDiff) {
-      bestDiff = d;
-      best = i;
-    }
+    if (d < Math.abs(levels[best].intervalMs - intervalMs)) best = i;
   }
   return best;
 }
 
-function cardFromState(s: FsrsCardState): Card {
+// The FSRS card for a schedule. A line learned under fixed intervals has no
+// card yet; seed one from its current interval so switching method doesn't
+// throw its history away and send it back to "new".
+function cardFor(s: Schedule, now: number): Card {
+  if (s.fsrs) {
+    return {
+      ...s.fsrs,
+      due: new Date(s.fsrs.due),
+      last_review: s.fsrs.last_review
+        ? new Date(s.fsrs.last_review)
+        : undefined,
+    } as Card;
+  }
+  if (s.level === 0 || !s.lastReview) return createEmptyCard(new Date(now));
+  const days = Math.max(0.3, (s.due - s.lastReview) / DAY);
   return {
+    ...createEmptyCard(new Date(now)),
     due: new Date(s.due),
-    stability: s.stability,
-    difficulty: s.difficulty,
-    elapsed_days: s.elapsed_days,
-    scheduled_days: s.scheduled_days,
-    reps: s.reps,
-    lapses: s.lapses,
-    state: s.state,
-    last_review: s.last_review ? new Date(s.last_review) : undefined,
-  } as Card;
-}
-
-function stateFromCard(c: Card): FsrsCardState {
-  return {
-    due: (c.due as Date).toISOString(),
-    stability: c.stability,
-    difficulty: c.difficulty,
-    elapsed_days: c.elapsed_days,
-    scheduled_days: c.scheduled_days,
-    reps: c.reps,
-    lapses: c.lapses,
-    state: c.state as number,
-    last_review: c.last_review ? (c.last_review as Date).toISOString() : undefined,
+    stability: days,
+    difficulty: 5,
+    scheduled_days: Math.round(days),
+    reps: s.level,
+    state: State.Review,
+    last_review: new Date(s.lastReview),
   };
 }
 
-// Singleton FSRS scheduler. ts-fsrs has no per-call state worth caching but
-// instantiating it for every grade is wasteful.
-const fsrsInst = makeFsrs();
+const scheduler = makeFsrs();
 
-function fsrsGrade(
-  s: Schedule,
-  kind: Grade,
-  now: number,
-): Schedule {
-  const card = s.fsrs ? cardFromState(s.fsrs) : createEmptyCard(new Date(now));
-  const rating =
-    kind === "again"
-      ? Rating.Again
-      : kind === "hard"
-        ? Rating.Hard
-        : kind === "good"
-          ? Rating.Good
-          : Rating.Easy;
-  const result = fsrsInst.next(card, new Date(now), rating);
-  const nextCard = result.card;
-  const dueMs = (nextCard.due as Date).getTime();
+function gradeFsrs(s: Schedule, kind: Grade, now: number): Schedule {
+  const card = cardFor(s, now);
+  // The clock can run "backwards" across devices; ts-fsrs rejects that.
+  const at = Math.max(now, card.last_review?.getTime() ?? 0);
+  const next = scheduler.next(card, new Date(at), RATINGS[kind]).card;
+  const due = next.due.getTime();
   return {
-    level: levelForInterval(dueMs - now),
-    due: dueMs,
+    level: levelForInterval(due - now),
+    due,
     lastReview: now,
-    fsrs: stateFromCard(nextCard),
+    fsrs: {
+      due: next.due.toISOString(),
+      stability: next.stability,
+      difficulty: next.difficulty,
+      elapsed_days: next.elapsed_days,
+      scheduled_days: next.scheduled_days,
+      reps: next.reps,
+      lapses: next.lapses,
+      state: next.state,
+      last_review: next.last_review?.toISOString(),
+    },
   };
 }
 
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
+function gradeLevels(s: Schedule, kind: Grade, now: number): Schedule {
+  const at = (level: number, interval = intervalForLevel(level)): Schedule => ({
+    level,
+    due: now + interval,
+    lastReview: now,
+  });
+  const max = getMaxLevel();
+  const cur = Math.min(s.level, max);
+  switch (kind) {
+    case "again":
+      return at(1);
+    case "good":
+      return at(Math.min(cur + 1, max));
+    case "easy":
+      return at(Math.min(cur + 2, max));
+    case "hard": {
+      const level = Math.max(1, cur);
+      return at(level, Math.max(HOUR, intervalForLevel(level) / 2));
+    }
+  }
+}
 
 export function newSchedule(now = Date.now()): Schedule {
   return { level: 0, due: now };
@@ -195,33 +159,8 @@ export function isDue(s: Schedule, now: number = nowSrs()): boolean {
   return s.due <= now;
 }
 
-export function promote(s: Schedule, now = Date.now()): Schedule {
-  if (getMemorizationMethod() === "fsrs") return fsrsGrade(s, "good", now);
-  const level = Math.min(s.level + 1, maxLevel());
-  return { level, due: now + intervalForLevel(level), lastReview: now };
-}
-
-export function resetLevel(now = Date.now()): Schedule {
-  if (getMemorizationMethod() === "fsrs")
-    return fsrsGrade({ level: 0, due: now }, "again", now);
-  return { level: 1, due: now + intervalForLevel(1), lastReview: now };
-}
-
-export type Grade = "again" | "hard" | "good" | "easy";
-
 export function grade(s: Schedule, kind: Grade, now = Date.now()): Schedule {
-  if (getMemorizationMethod() === "fsrs") return fsrsGrade(s, kind, now);
-  switch (kind) {
-    case "again":
-      return resetLevel(now);
-    case "good":
-      return promote(s, now);
-    case "easy":
-      return promote(promote(s, now), now);
-    case "hard": {
-      const lvl = Math.max(1, s.level);
-      const half = Math.max(HOUR, Math.floor(intervalForLevel(lvl) / 2));
-      return { level: lvl, due: now + half, lastReview: now };
-    }
-  }
+  return getSettings().memorizationMethod === "fsrs"
+    ? gradeFsrs(s, kind, now)
+    : gradeLevels(s, kind, now);
 }

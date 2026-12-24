@@ -1,7 +1,10 @@
 import { get, set } from "idb-keyval";
 import { Chess } from "chess.js";
+import { normSan, safeGameUrl, uuid } from "./chessUtil";
+import { markDirty } from "./dirty";
 import type { Speed } from "./settings";
 import type { Study } from "./types";
+
 export interface RealGame {
   id: string;
   url: string;
@@ -21,6 +24,7 @@ export async function loadGames(): Promise<RealGame[]> {
 
 export async function saveGames(games: RealGame[]): Promise<void> {
   await set(GAMES_KEY, games);
+  markDirty();
 }
 
 export async function loadManualGames(): Promise<RealGame[]> {
@@ -29,10 +33,7 @@ export async function loadManualGames(): Promise<RealGame[]> {
 
 export async function saveManualGames(games: RealGame[]): Promise<void> {
   await set(MANUAL_GAMES_KEY, games);
-}
-
-function genId(): string {
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+  markDirty();
 }
 
 // Parse a single PGN into the shape we use for analysis. Returns null on
@@ -47,14 +48,14 @@ export function parseManualPgn(
     ch.loadPgn(pgn);
     const moves = ch.history();
     if (moves.length === 0) return null;
-    const id = `manual-${genId()}`;
+    const id = `manual-${uuid()}`;
     return {
       id,
       url: "",
       color,
       speed: "manual",
       createdAt: Date.now(),
-      opponent: name || "Manual game",
+      opponent: name,
       moves,
     };
   } catch {
@@ -79,7 +80,7 @@ export async function fetchLichessGames(
 
   const res = await fetch(
     `https://lichess.org/api/games/user/${encodeURIComponent(user)}?${params}`,
-    { headers: { Accept: "application/x-ndjson" } },
+    { credentials: "omit", headers: { Accept: "application/x-ndjson" } },
   );
   if (!res.ok) throw new Error(`Lichess returned ${res.status}`);
   const text = await res.text();
@@ -101,7 +102,7 @@ export async function fetchLichessGames(
         : g.players?.white?.user?.name) ?? "?";
     games.push({
       id: g.id,
-      url: `https://lichess.org/${g.id}`,
+      url: safeGameUrl(`https://lichess.org/${g.id}`),
       color,
       speed: g.speed ?? "",
       createdAt: g.createdAt ?? 0,
@@ -128,6 +129,7 @@ export async function fetchChessComGames(
 
   const arcRes = await fetch(
     `https://api.chess.com/pub/player/${encodeURIComponent(user)}/games/archives`,
+    { credentials: "omit" },
   );
   if (!arcRes.ok) throw new Error(`Chess.com ${arcRes.status}`);
   const archives: string[] = (await arcRes.json()).archives ?? [];
@@ -136,12 +138,13 @@ export async function fetchChessComGames(
   const sinceYM = since.getFullYear() * 12 + since.getMonth();
 
   for (const url of archives) {
+    if (!url.startsWith("https://api.chess.com/")) continue;
     const m = url.match(/(\d{4})\/(\d{2})$/);
     if (!m) continue;
     const ym = parseInt(m[1], 10) * 12 + parseInt(m[2], 10) - 1;
     if (ym < sinceYM) continue;
 
-    const monthRes = await fetch(url);
+    const monthRes = await fetch(url, { credentials: "omit" });
     if (!monthRes.ok) continue;
     const games: unknown[] = (await monthRes.json()).games ?? [];
 
@@ -178,7 +181,7 @@ export async function fetchChessComGames(
 
       out.push({
         id: (g.url as string) ?? `cc-${endTime}`,
-        url: (g.url as string) ?? "",
+        url: safeGameUrl(g.url),
         color,
         speed: tc === "daily" ? "correspondence" : tc,
         createdAt: endTime,
@@ -196,17 +199,12 @@ interface TrieNode {
   children: Map<string, TrieNode>;
 }
 
-// Normalize SAN so Lichess and chess.js notation match (drop check/annotation).
-function norm(san: string): string {
-  return san.replace(/[+#!?]/g, "");
-}
-
 function buildTrie(study: Study): TrieNode {
   const root: TrieNode = { children: new Map() };
   for (const line of study.lines) {
     let node = root;
     for (const m of line.moves) {
-      const key = norm(m.san);
+      const key = normSan(m.san);
       let child = node.children.get(key);
       if (!child) {
         child = { children: new Map() };
@@ -223,17 +221,22 @@ export type GameVerdict =
   | { kind: "followed" }
   | { kind: "deviation"; fullmove: number; played: string; expected: string[] };
 
+const OFF: GameVerdict = { kind: "off" };
+
 // Compare one game to one repertoire. Deviations before move 3 mean it is a
 // different game (off); from move 3 a user mismatch is a real deviation.
-export function analyzeGame(study: Study, game: RealGame): GameVerdict {
-  if (game.color !== study.orientation) return { kind: "off" };
+export function analyzeGame(
+  study: Study,
+  game: RealGame,
+  root: TrieNode = buildTrie(study),
+): GameVerdict {
+  if (game.color !== study.orientation || root.children.size === 0) return OFF;
   const want = study.orientation === "white" ? 0 : 1; // parity of user plies
-  const root = buildTrie(study);
   let node = root;
 
   for (let p = 0; p < game.moves.length; p++) {
     const san = game.moves[p];
-    const child = node.children.get(norm(san));
+    const child = node.children.get(normSan(san));
     if (child) {
       node = child;
       if (node.children.size === 0) return { kind: "followed" }; // end of prep
@@ -241,7 +244,7 @@ export function analyzeGame(study: Study, game: RealGame): GameVerdict {
     }
     const fullmove = Math.floor(p / 2) + 1;
     const isUser = p % 2 === want;
-    if (fullmove < 3) return { kind: "off" };
+    if (fullmove < 3) return OFF;
     if (isUser) {
       return {
         kind: "deviation",
@@ -264,6 +267,7 @@ export interface StudyReport {
 export function analyzeAll(studies: Study[], games: RealGame[]): StudyReport[] {
   return studies.map((study) => {
     const report: StudyReport = { study, followed: [], deviations: [] };
+    const root = buildTrie(study);
     for (const game of games) {
       // A repertoire only applies to game modes it is tagged for. Manual
       // games (user-imported PGNs) bypass this filter — they were imported
@@ -273,7 +277,7 @@ export function analyzeAll(studies: Study[], games: RealGame[]): StudyReport[] {
         !study.categories.includes(game.speed as Speed)
       )
         continue;
-      const v = analyzeGame(study, game);
+      const v = analyzeGame(study, game, root);
       if (v.kind === "followed") report.followed.push(game);
       else if (v.kind === "deviation")
         report.deviations.push({

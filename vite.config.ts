@@ -1,36 +1,93 @@
-import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { defineConfig } from "vitest/config";
 
-// `base` is the sub-path the site is served from. On GitHub Pages a project
-// site lives at /<repo>/, so the deploy workflow passes VITE_BASE. Locally it
-// defaults to "/".
+// Sub-path the site is served from. GitHub Pages serves project sites under
+// /<repo>/, so the deploy workflow sets VITE_BASE; locally it's "/".
 const base = process.env.VITE_BASE || "/";
+
+// GitHub Pages can't send headers, so the policy goes in a <meta> tag. Adding a
+// new API or image host means adding it here, or the browser will block it.
+const CSP = {
+  "default-src": ["'none'"],
+  "script-src": ["'self'"],
+  "style-src": ["'self'", "'unsafe-inline'"], // the board library sets inline styles
+  "img-src": ["'self'", "data:", "https://cdn.jsdelivr.net"],
+  "connect-src": [
+    "'self'",
+    "https://lichess.org",
+    "https://explorer.lichess.org",
+    "https://explorer.lichess.ovh",
+    "https://api.chess.com",
+    "https://api.github.com",
+    "https://gist.githubusercontent.com",
+  ],
+  "manifest-src": ["'self'"],
+  "worker-src": ["'self'"],
+  "base-uri": ["'none'"],
+  "form-action": ["'none'"],
+};
+
+function contentSecurityPolicy(): Plugin {
+  const content = Object.entries(CSP)
+    .map(([k, v]) => `${k} ${v.join(" ")}`)
+    .join("; ");
+  return {
+    name: "csp",
+    apply: "build", // the dev server needs inline scripts for hot reload
+    transformIndexHtml: () => [
+      {
+        tag: "meta",
+        attrs: { "http-equiv": "Content-Security-Policy", content },
+        injectTo: "head-prepend",
+      },
+    ],
+  };
+}
 
 export default defineConfig({
   base,
   plugins: [
     react(),
+    contentSecurityPolicy(),
     VitePWA({
-      registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "icon.svg", "logo-dark.png"],
+      registerType: "prompt", // never reload under someone who is practising
+      includeAssets: ["logo-dark.png", "logo-light.png"],
       manifest: {
         name: "ChessMemo",
         short_name: "ChessMemo",
-        description: "Spaced-repetition trainer for chess openings and tactics",
+        description: "Memorise your chess openings with spaced repetition",
         theme_color: "#1f2933",
         background_color: "#1f2933",
         display: "standalone",
-        orientation: "portrait",
         icons: [
+          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
           {
-            src: "logo-dark.png",
-            sizes: "497x502",
+            src: "icon-maskable-512.png",
+            sizes: "512x512",
             type: "image/png",
-            purpose: "any maskable",
+            purpose: "maskable",
+          },
+        ],
+      },
+      workbox: {
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            // Piece images are pinned to a commit, so they never change.
+            urlPattern: ({ url }) => url.origin === "https://cdn.jsdelivr.net",
+            handler: "CacheFirst",
+            options: {
+              cacheName: "pieces",
+              expiration: { maxEntries: 120 },
+              cacheableResponse: { statuses: [200] },
+            },
           },
         ],
       },
     }),
   ],
+  test: { environment: "node", setupFiles: "./test/setup.ts", include: ["test/**/*.test.ts"] },
 });

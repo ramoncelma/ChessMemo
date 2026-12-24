@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { setVacationStart } from "./clock";
-import { markDirty } from "./sync";
-import type { Lang } from "./i18n";
+import { markDirty } from "./dirty";
+import { LANG_IDS, detectLang, type Lang } from "./i18n/langs";
 
 export interface BoardTheme {
   id: string;
@@ -32,7 +32,7 @@ export const PIECE_SETS = [
 
 export type PieceSet = (typeof PIECE_SETS)[number];
 
-export type Theme = "light" | "dark";
+export type Theme = "auto" | "light" | "dark";
 
 export type Speed =
   | "bullet"
@@ -54,19 +54,21 @@ export const SPEEDS: Speed[] = [
 // time-pressure noise rather than considered preparation.
 export const LICHESS_SPEEDS: Speed[] = ["bullet", "blitz", "rapid", "classical"];
 
-// Lichess explorer rating buckets. Each value is the LOWER BOUND of a band
-// the API understands; the bands are 200 ELO wide except the top one which
-// is open-ended. The "0" bucket covers everyone below 1000.
+// Lichess explorer rating groups. Each value is the lower bound; the group runs
+// up to the next value in the list (so "2200" is 2200–2499) and 2500 is open.
 export const LICHESS_RATINGS = [
   0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500,
 ] as const;
 export type LichessRating = (typeof LICHESS_RATINGS)[number];
 
 export function lichessRatingLabel(r: LichessRating): string {
-  if (r === 0) return "0–999";
-  if (r === 2500) return "2500+";
-  return `${r}–${r + 199}`;
+  const next = LICHESS_RATINGS[LICHESS_RATINGS.indexOf(r) + 1];
+  return next === undefined ? `${r}+` : `${r}–${next - 1}`;
 }
+
+// First years for which each explorer has games.
+export const MASTERS_FIRST_YEAR = 1952;
+export const LICHESS_FIRST_YEAR = 2010;
 
 // Which weight source drives line ordering, the "Exclude rarer" filter, and
 // the percentage column in line lists. The other source is still shown next
@@ -86,16 +88,26 @@ export interface SrsLevelConfig {
   intervalMs: number;
 }
 
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+
+// An empty name means "use the built-in, translated one".
 export const DEFAULT_SRS_LEVELS: SrsLevelConfig[] = [
-  { name: "New", intervalMs: 0 },
-  { name: "8 hours", intervalMs: 8 * 3600_000 },
-  { name: "2 days", intervalMs: 2 * 24 * 3600_000 },
-  { name: "5 days", intervalMs: 5 * 24 * 3600_000 },
-  { name: "2 weeks", intervalMs: 14 * 24 * 3600_000 },
-  { name: "1 month", intervalMs: 30 * 24 * 3600_000 },
-  { name: "2 months", intervalMs: 60 * 24 * 3600_000 },
-  { name: "3 months", intervalMs: 90 * 24 * 3600_000 },
-  { name: "6 months", intervalMs: 180 * 24 * 3600_000 },
+  0,
+  8 * HOUR,
+  2 * DAY,
+  5 * DAY,
+  14 * DAY,
+  30 * DAY,
+  60 * DAY,
+  90 * DAY,
+  180 * DAY,
+].map((intervalMs) => ({ name: "", intervalMs }));
+
+// Names earlier versions stored by default; they were never shown.
+const OLD_DEFAULT_NAMES = [
+  "New", "8 hours", "2 days", "5 days", "2 weeks", "1 month", "2 months",
+  "3 months", "6 months",
 ];
 
 export interface Settings {
@@ -137,7 +149,7 @@ export interface Settings {
 const DEFAULTS: Settings = {
   boardThemeId: "green",
   pieceSet: "cburnett",
-  theme: "light",
+  theme: "auto",
   positionMissResetsLine: false,
   lang: "en",
   lichessUser: "",
@@ -169,152 +181,193 @@ const DEFAULTS: Settings = {
     classical: true,
     correspondence: false,
   },
-  lichessRatings: Object.fromEntries(LICHESS_RATINGS.map((r) => [r, true])) as Record<
-    number,
-    boolean
-  >,
+  lichessRatings: Object.fromEntries(
+    LICHESS_RATINGS.map((r) => [r, true]),
+  ) as Record<number, boolean>,
   lichessSinceYear: null,
   lichessUntilYear: null,
   weightRankingSource: "gm",
   memorizationMethod: "sr",
   srsLevels: DEFAULT_SRS_LEVELS,
 };
+
 const KEY = "chessmemo.settings";
 const LICHESS_TOKEN_KEY = "chessmemo.lichessToken";
 
+// --- Lichess token -----------------------------------------------------------
+// Device-local on purpose: it must never enter the settings object, a backup or
+// the synced gist (Lichess revokes tokens it finds on GitHub).
+
 export function getLichessToken(): string {
   try {
-    return localStorage.getItem(LICHESS_TOKEN_KEY) ?? "";
+    return (localStorage.getItem(LICHESS_TOKEN_KEY) ?? "").trim();
   } catch {
     return "";
   }
 }
 
-export function setLichessToken(token: string) {
-  try {
-    if (token) localStorage.setItem(LICHESS_TOKEN_KEY, token);
-    else localStorage.removeItem(LICHESS_TOKEN_KEY);
-  } catch {
-    // ignore
-  }
+export function setLichessToken(token: string): void {
+  if (token.trim()) localStorage.setItem(LICHESS_TOKEN_KEY, token.trim());
+  else localStorage.removeItem(LICHESS_TOKEN_KEY);
 }
 
-function read(): Settings {
-  // One-shot migration: previous builds kept the Lichess token inside
-  // chessmemo.settings, which is part of the gist sync payload. The token
-  // is now stored under a separate, never-synced key. Anything we find
-  // under the old name is moved over and removed from settings before we
-  // ever return — so no subsequent push can carry it.
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      if (typeof parsed.lichessToken === "string" && parsed.lichessToken) {
-        try {
-          if (!localStorage.getItem(LICHESS_TOKEN_KEY)) {
-            localStorage.setItem(LICHESS_TOKEN_KEY, parsed.lichessToken);
-          }
-        } catch {
-          // ignore
-        }
-        delete parsed.lichessToken;
-        try {
-          localStorage.setItem(KEY, JSON.stringify(parsed));
-        } catch {
-          // ignore
-        }
-      }
-      const merged = { ...DEFAULTS, ...parsed } as Settings;
-      setVacationStart(merged.vacationStartedAt ?? null);
-      return merged;
-    }
-  } catch {
-    // ignore malformed settings
-  }
-  return DEFAULTS;
+// --- Validation --------------------------------------------------------------
+
+type Raw = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Raw =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const oneOf = <T,>(v: unknown, allowed: readonly T[], fallback: T): T =>
+  allowed.includes(v as T) ? (v as T) : fallback;
+const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
+const num = (v: unknown, d: number, min: number, max: number) =>
+  typeof v === "number" && Number.isFinite(v)
+    ? Math.min(max, Math.max(min, v))
+    : d;
+const text = (v: unknown, d: string, max = 80) =>
+  typeof v === "string" ? v.slice(0, max) : d;
+const year = (v: unknown, min: number) =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= 2200
+    ? v
+    : null;
+const flags = <K extends string | number>(
+  v: unknown,
+  keys: readonly K[],
+  d: Record<K, boolean>,
+) =>
+  Object.fromEntries(
+    keys.map((k) => [k, bool(isObj(v) ? v[String(k)] : undefined, d[k])]),
+  ) as Record<K, boolean>;
+
+function levels(v: unknown): SrsLevelConfig[] {
+  if (!Array.isArray(v) || v.length < 2 || v.length > 30)
+    return DEFAULT_SRS_LEVELS;
+  const name = (l: unknown) => text(isObj(l) ? l.name : undefined, "", 40);
+  return v.map((l, i) => ({
+    name: name(l) === OLD_DEFAULT_NAMES[i] ? "" : name(l),
+    intervalMs:
+      i === 0
+        ? 0
+        : num(isObj(l) ? l.intervalMs : undefined, 86_400_000, 60_000, 3.2e11),
+  }));
 }
 
-export function useSettings() {
-  const [settings, setSettings] = useState<Settings>(read);
-  const firstRun = useRef(true);
-
-  useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(settings));
-    document.documentElement.dataset.theme = settings.theme;
-    setVacationStart(settings.vacationStartedAt);
-    if (firstRun.current) {
-      firstRun.current = false;
-    } else {
-      markDirty();
-    }
-  }, [settings]);
-
+// Settings arrive from localStorage, backup files and the cloud, so rebuild the
+// object field by field: unknown keys are dropped (that is also what keeps
+// stray secrets out) and anything malformed falls back to its default.
+export function sanitizeSettings(raw: unknown): Settings {
+  const r: Raw = isObj(raw) ? raw : {};
+  const d = DEFAULTS;
   return {
-    settings,
-    setBoardTheme: (boardThemeId: string) =>
-      setSettings((s) => ({ ...s, boardThemeId })),
-    setPieceSet: (pieceSet: PieceSet) =>
-      setSettings((s) => ({ ...s, pieceSet })),
-    setTheme: (theme: Theme) => setSettings((s) => ({ ...s, theme })),
-    setPositionMissResetsLine: (positionMissResetsLine: boolean) =>
-      setSettings((s) => ({ ...s, positionMissResetsLine })),
-    setLang: (lang: Lang) => setSettings((s) => ({ ...s, lang })),
-    setLichessUser: (lichessUser: string) =>
-      setSettings((s) => ({ ...s, lichessUser })),
-    setChesscomUser: (chesscomUser: string) =>
-      setSettings((s) => ({ ...s, chesscomUser })),
-    setImportSince: (importSince: string) =>
-      setSettings((s) => ({ ...s, importSince })),
-    setSpeed: (speed: Speed, on: boolean) =>
-      setSettings((s) => ({ ...s, speeds: { ...s.speeds, [speed]: on } })),
-    setOpponentDelayMs: (opponentDelayMs: number) =>
-      setSettings((s) => ({ ...s, opponentDelayMs })),
-    setEngineLines: (engineLines: 1 | 2 | 3) =>
-      setSettings((s) => ({ ...s, engineLines })),
-    setEngineArrows: (engineArrows: boolean) =>
-      setSettings((s) => ({ ...s, engineArrows })),
-    setReplayFromStartOnMiss: (replayFromStartOnMiss: boolean) =>
-      setSettings((s) => ({ ...s, replayFromStartOnMiss })),
-    setVacation: (on: boolean) =>
-      setSettings((s) => ({
-        ...s,
-        vacationStartedAt: on ? Date.now() : null,
-      })),
-    setChapterView: (chapterView: "list" | "grid") =>
-      setSettings((s) => ({ ...s, chapterView })),
-    setForgiveIfEngineEquivalent: (forgiveIfEngineEquivalent: boolean) =>
-      setSettings((s) => ({ ...s, forgiveIfEngineEquivalent })),
-    setForgiveCpTolerance: (forgiveCpTolerance: number) =>
-      setSettings((s) => ({ ...s, forgiveCpTolerance })),
-    setCoverageThreshold: (coverageThreshold: number) =>
-      setSettings((s) => ({ ...s, coverageThreshold })),
-    setMaxMemorizationDepth: (maxMemorizationDepth: number) =>
-      setSettings((s) => ({ ...s, maxMemorizationDepth })),
-    setMastersSinceYear: (mastersSinceYear: number | null) =>
-      setSettings((s) => ({ ...s, mastersSinceYear })),
-    setMastersUntilYear: (mastersUntilYear: number | null) =>
-      setSettings((s) => ({ ...s, mastersUntilYear })),
-    setLichessSpeed: (speed: Speed, on: boolean) =>
-      setSettings((s) => ({
-        ...s,
-        lichessSpeeds: { ...s.lichessSpeeds, [speed]: on },
-      })),
-    setLichessRating: (rating: number, on: boolean) =>
-      setSettings((s) => ({
-        ...s,
-        lichessRatings: { ...s.lichessRatings, [rating]: on },
-      })),
-    setLichessSinceYear: (lichessSinceYear: number | null) =>
-      setSettings((s) => ({ ...s, lichessSinceYear })),
-    setLichessUntilYear: (lichessUntilYear: number | null) =>
-      setSettings((s) => ({ ...s, lichessUntilYear })),
-    setWeightRankingSource: (weightRankingSource: WeightRankingSource) =>
-      setSettings((s) => ({ ...s, weightRankingSource })),
-    setMemorizationMethod: (memorizationMethod: MemorizationMethod) =>
-      setSettings((s) => ({ ...s, memorizationMethod })),
-    setSrsLevels: (srsLevels: SrsLevelConfig[]) =>
-      setSettings((s) => ({ ...s, srsLevels })),
+    boardThemeId: oneOf(
+      r.boardThemeId,
+      BOARD_THEMES.map((b) => b.id),
+      d.boardThemeId,
+    ),
+    pieceSet: oneOf(r.pieceSet, PIECE_SETS, d.pieceSet),
+    theme: oneOf<Theme>(r.theme, ["auto", "light", "dark"], d.theme),
+    positionMissResetsLine: bool(r.positionMissResetsLine, false),
+    lang: oneOf<Lang>(r.lang, LANG_IDS, detectLang()),
+    lichessUser: text(r.lichessUser, ""),
+    chesscomUser: text(r.chesscomUser, ""),
+    importSince:
+      typeof r.importSince === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(r.importSince)
+        ? r.importSince
+        : "",
+    speeds: flags(r.speeds, SPEEDS, d.speeds),
+    opponentDelayMs: num(r.opponentDelayMs, d.opponentDelayMs, 0, 5000),
+    engineLines: oneOf<1 | 2 | 3>(r.engineLines, [1, 2, 3], d.engineLines),
+    engineArrows: bool(r.engineArrows, d.engineArrows),
+    replayFromStartOnMiss: bool(r.replayFromStartOnMiss, false),
+    vacationStartedAt:
+      typeof r.vacationStartedAt === "number" ? r.vacationStartedAt : null,
+    chapterView: oneOf<"list" | "grid">(r.chapterView, ["list", "grid"], "list"),
+    forgiveIfEngineEquivalent: bool(r.forgiveIfEngineEquivalent, false),
+    forgiveCpTolerance: num(r.forgiveCpTolerance, d.forgiveCpTolerance, 1, 500),
+    coverageThreshold: num(r.coverageThreshold, d.coverageThreshold, 2, 100_000),
+    maxMemorizationDepth: num(
+      r.maxMemorizationDepth,
+      d.maxMemorizationDepth,
+      1,
+      200,
+    ),
+    mastersSinceYear: year(r.mastersSinceYear, MASTERS_FIRST_YEAR),
+    mastersUntilYear: year(r.mastersUntilYear, MASTERS_FIRST_YEAR),
+    lichessSpeeds: flags(r.lichessSpeeds, SPEEDS, d.lichessSpeeds),
+    lichessRatings: flags(
+      r.lichessRatings,
+      LICHESS_RATINGS as readonly number[],
+      d.lichessRatings,
+    ),
+    lichessSinceYear: year(r.lichessSinceYear, LICHESS_FIRST_YEAR),
+    lichessUntilYear: year(r.lichessUntilYear, LICHESS_FIRST_YEAR),
+    weightRankingSource: oneOf<WeightRankingSource>(
+      r.weightRankingSource,
+      ["gm", "lichess"],
+      "gm",
+    ),
+    memorizationMethod: oneOf<MemorizationMethod>(
+      r.memorizationMethod,
+      ["sr", "fsrs"],
+      "sr",
+    ),
+    srsLevels: levels(r.srsLevels),
   };
+}
+
+// --- Store -------------------------------------------------------------------
+// One in-memory copy, written through to localStorage synchronously, so that
+// non-React modules (scheduler, explorer client) always see the latest values.
+
+function load(): Settings {
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
+  } catch {
+    // malformed — start from defaults
+  }
+  // Very old builds kept the Lichess token inside the settings object.
+  if (isObj(raw) && typeof raw.lichessToken === "string" && raw.lichessToken) {
+    if (!getLichessToken()) setLichessToken(raw.lichessToken);
+    delete raw.lichessToken;
+    localStorage.setItem(KEY, JSON.stringify(raw));
+  }
+  return sanitizeSettings(raw);
+}
+
+let current = load();
+const listeners = new Set<() => void>();
+setVacationStart(current.vacationStartedAt);
+
+export function getSettings(): Settings {
+  return current;
+}
+
+function commit(next: Settings): void {
+  current = next;
+  localStorage.setItem(KEY, JSON.stringify(next));
+  setVacationStart(next.vacationStartedAt);
+  for (const fn of listeners) fn();
+}
+
+export function updateSettings(patch: Partial<Settings>): void {
+  commit({ ...current, ...patch });
+  markDirty();
+}
+
+// Used by restore / sync: replaces everything without marking it as a new edit.
+export function replaceSettings(raw: unknown): void {
+  commit(sanitizeSettings(raw));
+}
+
+function subscribe(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function useSettings(): Settings {
+  return useSyncExternalStore(subscribe, getSettings);
 }
 
 export function themeById(id: string): BoardTheme {

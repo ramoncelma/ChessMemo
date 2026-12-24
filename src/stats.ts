@@ -1,4 +1,4 @@
-import { isDue, getLevelNames, getRetainedLevel } from "./srs";
+import { getMaxLevel, getRetainedLevel, isDue } from "./srs";
 import { nowSrs } from "./clock";
 import type { ReviewEntry } from "./storage";
 import type { Line, Study } from "./types";
@@ -10,12 +10,12 @@ export interface Retention {
 }
 
 export function retention(lines: Line[]): Retention {
-  const names = getLevelNames();
+  const max = getMaxLevel();
   const retainedLvl = getRetainedLevel();
-  const levels = new Array(names.length).fill(0);
+  const levels = new Array<number>(max + 1).fill(0);
   let retained = 0;
   for (const l of lines) {
-    const lvl = Math.min(l.sched.level, names.length - 1);
+    const lvl = Math.min(l.sched.level, max);
     levels[lvl]++;
     if (lvl >= retainedLvl) retained++;
   }
@@ -55,30 +55,6 @@ export function dueCount(studies: Study[], now: number = nowSrs()): number {
   return n;
 }
 
-export function nextReviewAt(studies: Study[], now: number = nowSrs()): Date | null {
-  let soonest: number | null = null;
-  for (const s of studies) {
-    for (const l of s.lines) {
-      if (l.paused) continue;
-      const due = l.sched.due;
-      if (due > now && (soonest === null || due < soonest)) soonest = due;
-    }
-  }
-  return soonest === null ? null : new Date(soonest);
-}
-
-export function formatCountdown(target: Date, now = new Date()): string {
-  const ms = target.getTime() - now.getTime();
-  if (ms <= 0) return "now";
-  const mins = Math.round(ms / 60000);
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d`;
-  return `${Math.round(days / 30)}mo`;
-}
-
 export function accuracy(lines: Line[]): number | null {
   let attempts = 0;
   let misses = 0;
@@ -108,13 +84,8 @@ export function currentStreak(log: ReviewEntry[], now = new Date()): number {
   return streak;
 }
 
-export function totalReviews(log: ReviewEntry[]): number {
-  return log.length;
-}
-
 export interface ForecastDay {
-  label: string;
-  date: number;
+  date: Date;
   count: number;
   today: boolean;
 }
@@ -129,7 +100,7 @@ export interface DueLineRef {
 export function linesDueOnDay(
   studies: Study[],
   dayIndex: number,
-  now = Date.now(),
+  now = nowSrs(),
 ): DueLineRef[] {
   const dayMs = 86400000;
   const todayMid = new Date(now);
@@ -138,10 +109,10 @@ export function linesDueOnDay(
   const out: DueLineRef[] = [];
   for (const s of studies) {
     for (const l of s.lines) {
+      if (l.paused) continue;
       const dm = new Date(l.sched.due);
       dm.setHours(0, 0, 0, 0);
-      let idx = Math.round((dm.getTime() - base) / dayMs);
-      if (idx < 0) idx = 0;
+      const idx = Math.max(0, Math.round((dm.getTime() - base) / dayMs));
       if (idx === dayIndex) out.push({ studyId: s.id, studyName: s.name, line: l });
     }
   }
@@ -149,7 +120,7 @@ export function linesDueOnDay(
 }
 
 // How many lines come due on each of the next `days` days.
-export function forecast(studies: Study[], days = 14, now = new Date()): ForecastDay[] {
+export function forecast(studies: Study[], days = 14, now = new Date(nowSrs())): ForecastDay[] {
   const dayMs = 86400000;
   const todayMid = new Date(now);
   todayMid.setHours(0, 0, 0, 0);
@@ -167,14 +138,9 @@ export function forecast(studies: Study[], days = 14, now = new Date()): Forecas
     }
   }
 
-  const labels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return buckets.map((count, i) => {
-    const d = new Date(base + i * dayMs);
-    return {
-      label: i === 0 ? "Today" : labels[d.getDay()],
-      date: d.getDate(),
-      count,
-      today: i === 0,
-    };
+    const date = new Date(base);
+    date.setDate(date.getDate() + i);
+    return { date, count, today: i === 0 };
   });
 }

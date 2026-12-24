@@ -1,55 +1,70 @@
-import type { EvalResult, PvLine } from "../engine";
+import { useEffect, useState } from "react";
+import { formatScore } from "../chessUtil";
+import { arrowsFromEval, fetchEval, type EvalOutcome } from "../engine";
+import { useT } from "../i18n";
+import { useSettings } from "../settings";
+import type { BoardArrow } from "./Board";
 
-interface Props {
-  evalResult: EvalResult | null | "loading" | "none";
-  onAnalyze: () => void;
+type State = EvalOutcome | { status: "idle" } | { status: "loading" };
+
+// Engine lines on demand for one position, plus the arrows to draw for them.
+export function useEngine(fen: string) {
+  const { engineLines, engineArrows } = useSettings();
+  const [state, setState] = useState<{ fen: string; value: State }>({
+    fen,
+    value: { status: "idle" },
+  });
+  const value: State = state.fen === fen ? state.value : { status: "idle" };
+
+  // Drop the previous position's answer as soon as the board moves on.
+  useEffect(() => setState({ fen, value: { status: "idle" } }), [fen]);
+
+  async function analyse() {
+    setState({ fen, value: { status: "loading" } });
+    const outcome = await fetchEval(fen, engineLines);
+    setState((s) => (s.fen === fen ? { fen, value: outcome } : s));
+  }
+
+  const arrows: BoardArrow[] =
+    engineArrows && value.status === "ok" ? arrowsFromEval(value.result, fen) : [];
+  return { value, analyse, arrows };
 }
 
-function formatScore(l: PvLine): string {
-  if (l.mate !== undefined) {
-    return l.mate >= 0 ? `#${l.mate}` : `#-${Math.abs(l.mate)}`;
-  }
-  if (l.cp !== undefined) {
-    const sign = l.cp >= 0 ? "+" : "";
-    return `${sign}${(l.cp / 100).toFixed(2)}`;
-  }
-  return "?";
-}
-
-export function EnginePanel({ evalResult, onAnalyze }: Props) {
+export function EnginePanel({ value, analyse }: { value: State; analyse: () => void }) {
+  const t = useT();
   return (
     <div className="engine-panel">
       <div className="engine-head">
-        <span className="muted small">Engine</span>
-        {evalResult &&
-          typeof evalResult !== "string" &&
-          evalResult.depth !== undefined && (
-            <span className="engine-depth">Depth {evalResult.depth}</span>
+        <span className="muted small">
+          {t("engine.title")}
+          {value.status === "ok" && value.result.depth !== undefined && (
+            <> · {t("engine.depth", { d: value.result.depth })}</>
           )}
-        <button className="link small" onClick={onAnalyze}>
-          Analyze
+        </span>
+        <button
+          className="link small"
+          disabled={value.status === "loading"}
+          onClick={analyse}
+        >
+          {t("engine.analyse")}
         </button>
       </div>
-      {evalResult === "loading" && (
-        <span className="muted small">Analyzing…</span>
+      {value.status === "loading" && (
+        <span className="muted small">{t("load.loading")}</span>
       )}
-      {evalResult === "none" && (
-        <span className="muted small">Position not in cloud cache.</span>
+      {value.status === "miss" && (
+        <span className="muted small">{t("engine.miss")}</span>
       )}
-      {evalResult && typeof evalResult !== "string" && (
-        <div className="engine-lines">
-          {evalResult.lines.map((line, i) => (
-            <div className="engine-line" key={i}>
-              <span className={`engine-score line-${i}`}>
-                {formatScore(line)}
-              </span>
-              <span className="engine-pv">
-                {line.pv.slice(0, 8).join(" ")}
-              </span>
-            </div>
-          ))}
-        </div>
+      {value.status === "error" && (
+        <span className="muted small">{t("load.error")}</span>
       )}
+      {value.status === "ok" &&
+        value.result.lines.map((l, i) => (
+          <div className="engine-line" key={i}>
+            <span className={`engine-score line-${i}`}>{formatScore(l)}</span>
+            <span className="engine-pv">{l.pv.slice(0, 8).join(" ")}</span>
+          </div>
+        ))}
     </div>
   );
 }

@@ -1,429 +1,310 @@
-import { useCallback, useEffect, useState } from "react";
-import { loadStudies, saveStudies } from "./storage";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { nowSrs } from "./clock";
+import type { CachedEval } from "./engineCache";
 import { buildLines } from "./pgn";
 import { mergeTrees, parsePgn, treeToPgn } from "./pgnTree";
+import { useSettings, type Speed } from "./settings";
+import { shuffled, positionKey } from "./chessUtil";
 import { isDue } from "./srs";
-import { nowSrs } from "./clock";
-import { scheduleWeightCompute, type WeightApplyPayload } from "./weightsScheduler";
-import { scheduleEvalCompute, type EvalApplyPayload } from "./evalScheduler";
-import { WEIGHTS_VERSION, lichessFiltersSignature } from "./weights";
+import { loadStudies, saveStudies } from "./storage";
+import { scheduleEvals, scheduleWeights, subscribeJobs } from "./studyJobs";
 import type { Chapter, Line, Orientation, Study } from "./types";
-import type { Speed } from "./settings";
+import { weightOf } from "./coverage";
+import { WEIGHTS_VERSION, type Source, type WeightsResult } from "./weights";
 
+export type StudyActions = ReturnType<typeof useStudies>["actions"];
+
+const sanSig = (l: Line) => l.moves.map((m) => m.san).join(" ");
+
+// Single source of truth for the user's repertoires. Every change goes through
+// `actions`; each one is applied to the latest state (never to a value captured
+// by an old render), so user edits and background jobs can't undo each other.
 export function useStudies() {
-  const [studies, setStudies] = useState<Study[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [studies, setStudies] = useState<Study[] | null>(null);
+  const latest = useRef<Study[]>([]);
+  const settings = useSettings();
 
   useEffect(() => {
-    loadStudies().then((s) => {
+    let alive = true;
+    void loadStudies().then((s) => {
+      if (!alive) return;
+      latest.current = s;
       setStudies(s);
-      setLoaded(true);
     });
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  const persist = useCallback((next: Study[]) => {
+  const update = useCallback((fn: (prev: Study[]) => Study[]) => {
+    const next = fn(latest.current);
+    if (next === latest.current) return;
+    latest.current = next;
     setStudies(next);
     void saveStudies(next);
   }, []);
 
-  const addStudy = useCallback(
-    (study: Study) => persist([...studies, study]),
-    [studies, persist],
-  );
+  const actions = useMemo(() => {
+    const patch = (id: string, fn: (s: Study) => Study) =>
+      update((all) => all.map((s) => (s.id === id ? fn(s) : s)));
+    const patchLines = (
+      id: string,
+      match: (l: Line) => boolean,
+      fn: (l: Line) => Line,
+    ) =>
+      patch(id, (s) => ({
+        ...s,
+        lines: s.lines.map((l) => (match(l) ? fn(l) : l)),
+      }));
 
-  const removeStudy = useCallback(
-    (id: string) => persist(studies.filter((s) => s.id !== id)),
-    [studies, persist],
-  );
+    return {
+      addStudy: (study: Study) => update((all) => [...all, study]),
+      removeStudy: (id: string) => update((all) => all.filter((s) => s.id !== id)),
+      renameStudy: (id: string, name: string) => patch(id, (s) => ({ ...s, name })),
+      setCategories: (id: string, categories: Speed[]) =>
+        patch(id, (s) => ({ ...s, categories })),
 
-  const updateLine = useCallback(
-    (studyId: string, line: Line) => {
-      persist(
-        studies.map((s) =>
-          s.id === studyId
-            ? { ...s, lines: s.lines.map((l) => (l.id === line.id ? line : l)) }
-            : s,
-        ),
-      );
-    },
-    [studies, persist],
-  );
-
-  const renameStudy = useCallback(
-    (id: string, name: string) =>
-      persist(studies.map((s) => (s.id === id ? { ...s, name } : s))),
-    [studies, persist],
-  );
-
-  const renameChapter = useCallback(
-    (studyId: string, idx: number, name: string) => {
-      persist(
-        studies.map((s) =>
-          s.id === studyId
-            ? {
-                ...s,
-                chapters: s.chapters.map((c, i) =>
-                  i === idx ? { ...c, name } : c,
-                ),
-              }
-            : s,
-        ),
-      );
-    },
-    [studies, persist],
-  );
-
-  // Append a chapter and only the lines not already present (by move sequence).
-  const addChapter = useCallback(
-    (id: string, chapter: Chapter, newLines: Line[]) => {
-      persist(
-        studies.map((s) => {
-          if (s.id !== id) return s;
-          const sig = (l: Line) => l.moves.map((m) => m.san).join(" ");
-          const seen = new Set(s.lines.map(sig));
-          const added = newLines.filter((l) => !seen.has(sig(l)));
+      // Append chapters. Lines the study already trains are not duplicated.
+      addChapters: (id: string, chapters: { chapter: Chapter; lines: Line[] }[]) =>
+        patch(id, (s) => {
+          const seen = new Set(s.lines.map(sanSig));
+          const lines = [...s.lines];
+          chapters.forEach(({ lines: more }, i) => {
+            for (const l of more) {
+              if (seen.has(sanSig(l))) continue;
+              seen.add(sanSig(l));
+              lines.push({ ...l, chapterIdx: s.chapters.length + i });
+            }
+          });
           return {
             ...s,
-            chapters: [...s.chapters, chapter],
-            lines: [...s.lines, ...added],
+            chapters: [...s.chapters, ...chapters.map((c) => c.chapter)],
+            lines,
           };
         }),
-      );
-    },
-    [studies, persist],
-  );
 
-  const setCategories = useCallback(
-    (id: string, categories: Speed[]) =>
-      persist(studies.map((s) => (s.id === id ? { ...s, categories } : s))),
-    [studies, persist],
-  );
-
-  // Overlay a new PGN onto an existing chapter. Overlapping lines keep their
-   // schedule and stats; new lines start fresh; the chapter PGN is replaced
-  // with the merged tree so Read shows everything.
-  const addToChapter = useCallback(
-    (studyId: string, chapterIdx: number, additionalPgn: string) => {
-      persist(
-        studies.map((s) => {
-          if (s.id !== studyId) return s;
-          const chapter = s.chapters[chapterIdx];
+      // Overlay a PGN onto a chapter: the trees are merged, known lines keep
+      // their progress and new ones start fresh. Callers validate the PGN.
+      addToChapter: (id: string, idx: number, pgn: string) =>
+        patch(id, (s) => {
+          const chapter = s.chapters[idx];
           if (!chapter) return s;
-          try {
-            const aTree = parsePgn(chapter.pgn);
-            const bTree = parsePgn(additionalPgn);
-            const merged = mergeTrees(aTree, bTree);
-            const newPgn = treeToPgn(merged, chapter.name);
-            const rebuilt = buildLines(newPgn, s.orientation, chapterIdx);
-            const existingBySig = new Map(
-              s.lines
-                .filter((l) => l.chapterIdx === chapterIdx)
-                .map((l) => [l.moves.map((m) => m.san).join(" "), l]),
-            );
-            const reconciled = rebuilt.map((nl) => {
-              const sig = nl.moves.map((m) => m.san).join(" ");
-              const ex = existingBySig.get(sig);
-              if (!ex) return nl;
-              return {
-                ...nl,
-                id: ex.id,
-                sched: ex.sched,
-                attempts: ex.attempts,
-                misses: ex.misses,
-                lineTimes: ex.lineTimes,
-                moveTimes: ex.moveTimes,
-                paused: ex.paused,
-                weight: ex.weight,
-              };
-            });
-            const otherLines = s.lines.filter(
-              (l) => l.chapterIdx !== chapterIdx,
-            );
-            const chapters = s.chapters.map((c, i) =>
-              i === chapterIdx ? { ...c, pgn: newPgn } : c,
-            );
-            return { ...s, chapters, lines: [...otherLines, ...reconciled] };
-          } catch {
-            return s;
-          }
-        }),
-      );
-    },
-    [studies, persist],
-  );
-
-  const setPaused = useCallback(
-    (studyId: string, lineId: string, paused: boolean) => {
-      persist(
-        studies.map((s) =>
-          s.id === studyId
-            ? {
-                ...s,
-                lines: s.lines.map((l) =>
-                  l.id === lineId ? { ...l, paused } : l,
-                ),
-              }
-            : s,
-        ),
-      );
-    },
-    [studies, persist],
-  );
-
-  // Stable, stale-safe writer. Used both by the user-triggered API and by the
-  // background weights scheduler (which fires after async fetches). Stamps
-  // the study with the current WEIGHTS_VERSION + the current Lichess-filter
-  // signature so older runs trigger a recompute on next mount.
-  const setLineWeights = useCallback(
-    (
-      studyId: string,
-      payload: WeightApplyPayload,
-      completed: boolean = true,
-    ) => {
-      setStudies((prev) => {
-        const study = prev.find((s) => s.id === studyId);
-        if (!study) return prev;
-        const { weights, weightsLichess, gmWdb, lichessWdb } = payload;
-        const willStamp =
-          completed &&
-          (study.weightsVersion !== WEIGHTS_VERSION ||
-            study.lichessFiltersSignature !== payload.lichessFiltersSignature);
-        const willChangeAnyWeight = study.lines.some(
-          (l) =>
-            (weights.has(l.id) && weights.get(l.id) !== l.weight) ||
-            (weightsLichess.has(l.id) &&
-              weightsLichess.get(l.id) !== l.weightLichess),
-        );
-        if (!willStamp && !willChangeAnyWeight) return prev;
-        const next = prev.map((s) =>
-          s.id === studyId
-            ? {
-                ...s,
-                ...(willStamp
-                  ? {
-                      weightsVersion: WEIGHTS_VERSION,
-                      lichessFiltersSignature: payload.lichessFiltersSignature,
-                    }
-                  : {}),
-                lines: s.lines.map((l) => {
-                  const next: Line = { ...l };
-                  if (weights.has(l.id)) next.weight = weights.get(l.id);
-                  if (weightsLichess.has(l.id))
-                    next.weightLichess = weightsLichess.get(l.id);
-                  if (gmWdb.has(l.id)) next.gmWdb = gmWdb.get(l.id);
-                  if (lichessWdb.has(l.id))
-                    next.lichessWdb = lichessWdb.get(l.id);
-                  return next;
-                }),
-              }
-            : s,
-        );
-        void saveStudies(next);
-        return next;
-      });
-    },
-    [],
-  );
-
-  // Eval payload writer. Mirrors setLineWeights but for Stockfish data.
-  // Only mutates lines that show up in the incoming map and whose stored
-  // eval state actually differs, so the studies-effect doesn't reschedule.
-  const setLineEvals = useCallback(
-    (studyId: string, payload: EvalApplyPayload) => {
-      setStudies((prev) => {
-        const study = prev.find((s) => s.id === studyId);
-        if (!study) return prev;
-        const { evals } = payload;
-        const willChange = study.lines.some((l) => {
-          const e = evals.get(l.id);
-          if (!e) return false;
-          return (
-            e.cp !== l.evalCp ||
-            e.mate !== l.evalMate ||
-            e.depth !== l.evalDepth ||
-            !!e.notCached !== !!l.evalNotCached
+          const merged = treeToPgn(
+            mergeTrees(parsePgn(chapter.pgn), parsePgn(pgn)),
+            chapter.name,
           );
+          const known = new Map(
+            s.lines.filter((l) => l.chapterIdx === idx).map((l) => [sanSig(l), l]),
+          );
+          return {
+            ...s,
+            chapters: s.chapters.map((c, i) => (i === idx ? { ...c, pgn: merged } : c)),
+            lines: [
+              ...s.lines.filter((l) => l.chapterIdx !== idx),
+              ...buildLines(merged, s.orientation, idx).map((l) => {
+                const old = known.get(sanSig(l));
+                return old ? { ...old, moves: l.moves } : l;
+              }),
+            ],
+          };
+        }),
+
+      renameChapter: (id: string, idx: number, name: string) =>
+        patch(id, (s) => ({
+          ...s,
+          chapters: s.chapters.map((c, i) => (i === idx ? { ...c, name } : c)),
+        })),
+
+      removeChapter: (id: string, idx: number) =>
+        patch(id, (s) => ({
+          ...s,
+          chapters: s.chapters.filter((_, i) => i !== idx),
+          lines: s.lines
+            .filter((l) => l.chapterIdx !== idx)
+            .map((l) => (l.chapterIdx > idx ? { ...l, chapterIdx: l.chapterIdx - 1 } : l)),
+        })),
+
+      updateLine: (id: string, line: Line) =>
+        patchLines(id, (l) => l.id === line.id, () => line),
+
+      setPaused: (id: string, lineId: string, paused: boolean) =>
+        patchLines(id, (l) => l.id === lineId, (l) => ({ ...l, paused })),
+
+      // Pause lines rarer than the threshold (in %). Unknown weights are left
+      // alone. Returns how many lines were paused.
+      pauseRare: (id: string, idx: number, minPct: number, source: Source) => {
+        const rare = (l: Line) => {
+          const w = weightOf(l, source);
+          return l.chapterIdx === idx && !l.paused && w !== undefined && w < minPct;
+        };
+        const n =
+          latest.current.find((s) => s.id === id)?.lines.filter(rare).length ?? 0;
+        if (n > 0) patchLines(id, rare, (l) => ({ ...l, paused: true }));
+        return n;
+      },
+
+      resumeChapter: (id: string, idx: number) =>
+        patchLines(
+          id,
+          (l) => l.chapterIdx === idx && !!l.paused,
+          (l) => ({ ...l, paused: false }),
+        ),
+
+      // Vacation ended: whatever would have come due during it moves forward by
+      // the time away, so there's no pile-up on return.
+      endVacation: (startedAt: number) => {
+        const away = Date.now() - startedAt;
+        update((all) =>
+          all.map((s) => ({
+            ...s,
+            lines: s.lines.map((l) =>
+              l.sched.due > startedAt && (l.sched.lastReview ?? 0) < startedAt
+                ? { ...l, sched: { ...l.sched, due: l.sched.due + away } }
+                : l,
+            ),
+          })),
+        );
+      },
+
+      // Forget stored Stockfish scores / weight stamps so they're computed again.
+      resetEvals: () =>
+        update((all) =>
+          all.map((s) => ({
+            ...s,
+            lines: s.lines.map((l) => ({
+              ...l,
+              evalCp: undefined,
+              evalMate: undefined,
+              evalDepth: undefined,
+              evalNotCached: undefined,
+            })),
+          })),
+        ),
+      resetWeights: () =>
+        update((all) => all.map((s) => ({ ...s, weightsVersion: undefined }))),
+    };
+  }, [update]);
+
+  // --- Background jobs -------------------------------------------------------------
+
+  const applyWeights = useCallback(
+    (id: string, r: WeightsResult) =>
+      update((all) =>
+        all.map((s) => {
+          if (s.id !== id) return s;
+          const sameFilters = s.lichessFiltersSignature === r.signature;
+          return {
+            ...s,
+            // The numbers now belong to these filters even if some are missing.
+            lichessFiltersSignature: r.signature,
+            weightsVersion: r.completed ? WEIGHTS_VERSION : undefined,
+            lines: s.lines.map((l) => {
+              const w = r.lines.get(l.id);
+              if (!w) return l;
+              // Couldn't be fetched: keep the old value only if comparable.
+              const old = sameFilters ? l : undefined;
+              return {
+                ...l,
+                weight: w.weight ?? old?.weight,
+                weightLichess: w.weightLichess ?? old?.weightLichess,
+                gmWdb: w.gmWdb ?? old?.gmWdb,
+                lichessWdb: w.lichessWdb ?? old?.lichessWdb,
+              };
+            }),
+          };
+        }),
+      ),
+    [update],
+  );
+
+  const applyEvals = useCallback(
+    (id: string, evals: Map<string, CachedEval>) =>
+      update((all) => {
+        const study = all.find((s) => s.id === id);
+        const news = study?.lines.some((l) => {
+          const e = evals.get(l.id);
+          return e && (e.cp !== l.evalCp || e.mate !== l.evalMate || e.notCached !== !!l.evalNotCached);
         });
-        if (!willChange) return prev;
-        const next = prev.map((s) =>
-          s.id === studyId
-            ? {
+        if (!news) return all;
+        return all.map((s) =>
+          s.id !== id
+            ? s
+            : {
                 ...s,
                 lines: s.lines.map((l) => {
                   const e = evals.get(l.id);
-                  if (!e) return l;
-                  return {
-                    ...l,
-                    evalCp: e.cp,
-                    evalMate: e.mate,
-                    evalDepth: e.depth,
-                    evalNotCached: e.notCached || undefined,
-                  };
+                  return e
+                    ? {
+                        ...l,
+                        evalCp: e.cp,
+                        evalMate: e.mate,
+                        evalDepth: e.depth,
+                        evalNotCached: e.notCached || undefined,
+                      }
+                    : l;
                 }),
-              }
-            : s,
+              },
         );
-        void saveStudies(next);
-        return next;
-      });
-    },
-    [],
+      }),
+    [update],
   );
 
-  // Auto-trigger background weight computation when a study has lines that
-  // don't have a computed weight yet. Once every line has a defined `weight`
-  // (the result of one full compute), this stops firing — so reloads, PWA
-  // auto-updates, and cloud-sync-pulls don't restart the compute from zero.
   useEffect(() => {
-    if (!loaded) return;
-    const currentSig = lichessFiltersSignature();
-    for (const study of studies) {
-      if (study.lines.length === 0) continue;
-      const stale = study.weightsVersion !== WEIGHTS_VERSION;
-      const sigChanged = study.lichessFiltersSignature !== currentSig;
-      const missing = study.lines.some(
-        (l) => l.weight === undefined || l.weightLichess === undefined,
-      );
-      if (stale || sigChanged || missing)
-        scheduleWeightCompute(study, setLineWeights);
-      scheduleEvalCompute(study, setLineEvals);
-    }
-  }, [studies, loaded, setLineWeights, setLineEvals]);
-
-  const pauseLowWeight = useCallback(
-    (
-      studyId: string,
-      chapterIdx: number,
-      thresholdPct: number,
-      source: "gm" | "lichess" = "gm",
-    ) => {
-      persist(
-        studies.map((s) =>
-          s.id === studyId
-            ? {
-                ...s,
-                lines: s.lines.map((l) => {
-                  if (l.chapterIdx !== chapterIdx) return l;
-                  // Only pause lines whose chosen weight has been computed
-                  // AND is below the threshold. Lines without a computed
-                  // value are left alone so the action doesn't nuke a
-                  // chapter while the scheduler is still working.
-                  const w = source === "gm" ? l.weight : l.weightLichess;
-                  if (w === undefined || w >= thresholdPct) return l;
-                  return { ...l, paused: true };
-                }),
-              }
-            : s,
-        ),
-      );
-    },
-    [studies, persist],
-  );
-
-  const resumeAllInChapter = useCallback(
-    (studyId: string, chapterIdx: number) => {
-      persist(
-        studies.map((s) =>
-          s.id === studyId
-            ? {
-                ...s,
-                lines: s.lines.map((l) =>
-                  l.chapterIdx === chapterIdx ? { ...l, paused: false } : l,
-                ),
-              }
-            : s,
-        ),
-      );
-    },
-    [studies, persist],
-  );
-
-  // Strip eval fields from every line so the scheduler's hasMissing check
-  // fires again on next mount. Paired with clearEngineCache() in Settings
-  // for a clean "Refresh Stockfish evals" action.
-  const resetEvalsAll = useCallback(() => {
-    setStudies((prev) => {
-      const next = prev.map((s) => ({
-        ...s,
-        lines: s.lines.map((l) => {
-          const {
-            evalCp: _a,
-            evalMate: _b,
-            evalDepth: _c,
-            evalNotCached: _d,
-            ...rest
-          } = l;
-          return rest as typeof l;
-        }),
-      }));
-      void saveStudies(next);
-      return next;
-    });
-  }, []);
-
-  const resetWeightsVersions = useCallback(() => {
-    setStudies((prev) => {
-      const next = prev.map((s) => {
-        const { weightsVersion: _w, ...rest } = s;
-        return rest as typeof s;
-      });
-      void saveStudies(next);
-      return next;
-    });
-  }, []);
-
-  return {
+    if (!studies) return;
+    const run = () => {
+      for (const s of latest.current) {
+        scheduleWeights(s, applyWeights);
+        scheduleEvals(s, applyEvals);
+      }
+    };
+    // Let bursts (typing a year, ticking filters, several edits) settle first.
+    const timer = setTimeout(run, 2500);
+    return () => clearTimeout(timer);
+  }, [
     studies,
-    loaded,
-    addStudy,
-    removeStudy,
-    resetWeightsVersions,
-    updateLine,
-    renameStudy,
-    renameChapter,
-    addChapter,
-    addToChapter,
-    setCategories,
-    setPaused,
-    setLineWeights,
-    setLineEvals,
-    resetEvalsAll,
-    pauseLowWeight,
-    resumeAllInChapter,
-    persist,
-  };
+    settings.mastersSinceYear,
+    settings.mastersUntilYear,
+    settings.lichessSpeeds,
+    settings.lichessRatings,
+    settings.lichessSinceYear,
+    settings.lichessUntilYear,
+    applyWeights,
+    applyEvals,
+  ]);
+
+  return { studies, actions };
 }
+
+// Re-render on background-job progress.
+export function useJobs(): void {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const off = subscribeJobs(() => bump((n) => n + 1));
+    return () => {
+      off();
+    };
+  }, []);
+}
+
+// --- Practice queues -----------------------------------------------------------------
+// Paused lines never enter practice. Read-mode screens use `study.lines` directly.
 
 export interface LineItem {
   studyId: string;
   line: Line;
 }
 
-// Paused lines are excluded from practice and scheduling. Read-mode UIs work
-// directly with `study.lines` so they still see paused lines.
-export function lineItemsOf(study: Study): LineItem[] {
+export function lineItems(study: Study, chapterIdx?: number): LineItem[] {
   return study.lines
-    .filter((l) => !l.paused)
+    .filter((l) => !l.paused && (chapterIdx === undefined || l.chapterIdx === chapterIdx))
     .map((line) => ({ studyId: study.id, line }));
 }
 
-export function chapterLineItems(study: Study, idx: number): LineItem[] {
-  return study.lines
-    .filter((l) => l.chapterIdx === idx && !l.paused)
-    .map((line) => ({ studyId: study.id, line }));
-}
-
-export function dueLines(studies: Study[]): LineItem[] {
+export function onlyDue(items: LineItem[]): LineItem[] {
   const now = nowSrs();
-  const items: LineItem[] = [];
-  for (const s of studies) {
-    for (const line of s.lines) {
-      if (line.paused) continue;
-      if (isDue(line.sched, now)) items.push({ studyId: s.id, line });
-    }
-  }
-  items.sort((a, b) => a.line.sched.due - b.line.sched.due);
-  return items;
+  return items
+    .filter((it) => isDue(it.line.sched, now))
+    .sort((a, b) => a.line.sched.due - b.line.sched.due);
 }
 
 export interface PositionItem {
@@ -431,41 +312,33 @@ export interface PositionItem {
   lineId: string;
   orientation: Orientation;
   fenBefore: string;
-  from: string;
-  to: string;
-  san: string;
+  // Every move the repertoire plays here; any of them is a right answer.
+  answers: { from: string; to: string; promotion?: string; san: string }[];
 }
 
-// Random single-move positions (reached after 3+ plies) drawn from the given
-// lines — used by "Practice position".
+// Random positions (after 3+ plies) where it's the trainee's turn.
 export function buildPositions(
   study: Study,
   items: LineItem[],
   limit = 20,
 ): PositionItem[] {
   const want = study.orientation === "white" ? "w" : "b";
-  const all: PositionItem[] = [];
-  const seen = new Set<string>();
-  for (const it of items) {
-    it.line.moves.forEach((m, i) => {
+  const byPosition = new Map<string, PositionItem>();
+  for (const { line } of items) {
+    line.moves.forEach((m, i) => {
       if (m.color !== want || i < 3) return;
-      const key = `${m.fenBefore}|${m.san}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      all.push({
+      const key = positionKey(m.fenBefore);
+      const item = byPosition.get(key) ?? {
         studyId: study.id,
-        lineId: it.line.id,
+        lineId: line.id,
         orientation: study.orientation,
         fenBefore: m.fenBefore,
-        from: m.from,
-        to: m.to,
-        san: m.san,
-      });
+        answers: [],
+      };
+      if (!item.answers.some((a) => a.san === m.san))
+        item.answers.push({ from: m.from, to: m.to, promotion: m.promotion, san: m.san });
+      byPosition.set(key, item);
     });
   }
-  for (let i = all.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [all[i], all[j]] = [all[j], all[i]];
-  }
-  return all.slice(0, limit);
+  return shuffled([...byPosition.values()]).slice(0, limit);
 }

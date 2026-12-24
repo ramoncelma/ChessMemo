@@ -1,108 +1,142 @@
-import type { Wdb } from "../types";
+import { formatPct } from "../coverage";
+import { useT } from "../i18n";
+import { formatScore } from "../chessUtil";
+import { lichessAnalysisUrl } from "../lichess";
+import type { Line, Orientation, Wdb } from "../types";
+import type { Source } from "../weights";
 
-function fmtPct(p: number | undefined): string {
-  if (p === undefined) return "—";
-  if (p === 0) return "rare";
-  if (p < 0.1) return "<0.1%";
-  return `${p.toFixed(1)}%`;
-}
-
-function fmtWdb(wdb: Wdb | undefined): string {
-  if (!wdb || wdb.total === 0) return "";
-  const w = Math.round((100 * wdb.w) / wdb.total);
-  const d = Math.round((100 * wdb.d) / wdb.total);
-  const b = 100 - w - d;
-  return `W${w} D${d} B${b}`;
-}
-
-function oneIn(p: number): string {
-  return `1 in ${Math.max(1, Math.round(100 / p))}`;
-}
-
-interface Props {
-  weight?: number;
-  weightLichess?: number;
-  gmWdb?: Wdb;
-  lichessWdb?: Wdb;
-  // Called with the source whose pill was clicked. When omitted, pills
-  // render as non-interactive spans (e.g. the Read line list).
-  onClick?: (source: "gm" | "lichess") => void;
-  // Which pill (if any) is currently "active" — only used to style the
-  // button so the inspector below is visibly tied to the right source.
-  activeSource?: "gm" | "lichess" | null;
-}
-
-// Two compact tags side-by-side: GM probability + Lichess probability,
-// each with the leaf W/D/B percentages underneath. Renders nothing if
-// neither weight has been computed yet.
-export function WeightTags({
-  weight,
-  weightLichess,
-  gmWdb,
-  lichessWdb,
-  onClick,
-  activeSource,
-}: Props) {
-  if (weight === undefined && weightLichess === undefined) return null;
-  const gmTxt = fmtWdb(gmWdb);
-  const liTxt = fmtWdb(lichessWdb);
+export function WdbBar({ w, d, b }: { w: number; d: number; b: number }) {
+  const t = useT();
+  const total = w + d + b;
+  if (total === 0) return null;
+  const pct = (n: number) => Math.round((100 * n) / total);
+  const [pw, pd] = [pct(w), pct(d)];
+  const pb = Math.max(0, 100 - pw - pd);
   return (
-    <span className="weight-tags">
-      <Pair
-        label="GM"
-        value={fmtPct(weight)}
-        weight={weight}
-        wdb={gmTxt}
-        onClick={onClick ? () => onClick("gm") : undefined}
-        active={activeSource === "gm"}
-      />
-      <Pair
-        label="Li"
-        value={fmtPct(weightLichess)}
-        weight={weightLichess}
-        wdb={liTxt}
-        onClick={onClick ? () => onClick("lichess") : undefined}
-        active={activeSource === "lichess"}
-      />
+    <span
+      className="wdb"
+      role="img"
+      aria-label={t("wdb.label", { w: pw, d: pd, b: pb })}
+      title={t("wdb.label", { w: pw, d: pd, b: pb })}
+    >
+      {[["w", pw], ["d", pd], ["b", pb]].map(([k, v]) => (
+        <span key={k} className={`wdb-${k}`} style={{ flexGrow: Number(v) }}>
+          {Number(v) >= 14 ? v : ""}
+        </span>
+      ))}
     </span>
   );
 }
 
-function Pair({
-  label,
-  value,
+function Tag({
+  source,
   weight,
   wdb,
   onClick,
   active,
 }: {
-  label: string;
-  value: string;
+  source: Source;
   weight?: number;
-  wdb: string;
+  wdb?: Wdb;
   onClick?: () => void;
-  active: boolean;
+  active?: boolean;
 }) {
+  const t = useT();
   const body = (
     <>
-      <span className="weight-src">{label}</span>
-      <span>{value}</span>
+      <span className="tag-src">{t(`source.${source}.short`)}</span>
+      <span>
+        {weight === undefined
+          ? "—"
+          : weight === 0
+            ? t("weights.unplayed")
+            : formatPct(weight)}
+      </span>
       {weight !== undefined && weight > 0 && (
-        <span className="muted small"> · {oneIn(weight)}</span>
+        <span className="tag-extra">
+          {t("weights.oneIn", { n: Math.max(1, Math.round(100 / weight)) })}
+        </span>
       )}
-      {wdb && <span className="wdb muted small"> · {wdb}</span>}
+      {wdb && <WdbBar w={wdb.w} d={wdb.d} b={wdb.b} />}
     </>
   );
-  if (onClick) {
+  return onClick ? (
+    <button
+      className={`tag ${active ? "active" : ""}`}
+      aria-expanded={!!active}
+      title={t("weights.showDetail")}
+      onClick={onClick}
+    >
+      {body}
+    </button>
+  ) : (
+    <span className="tag">{body}</span>
+  );
+}
+
+// Encounter probability and results at the end of the line, per source.
+export function WeightTags({
+  line,
+  onClick,
+  active,
+}: {
+  line: Line;
+  onClick?: (source: Source) => void;
+  active?: Source | null;
+}) {
+  if (line.weight === undefined && line.weightLichess === undefined) return null;
+  const tag = (source: Source, weight?: number, wdb?: Wdb) => (
+    <Tag
+      source={source}
+      weight={weight}
+      wdb={wdb}
+      active={active === source}
+      onClick={onClick && (() => onClick(source))}
+    />
+  );
+  return (
+    <span className="tags">
+      {tag("gm", line.weight, line.gmWdb)}
+      {tag("lichess", line.weightLichess, line.lichessWdb)}
+    </span>
+  );
+}
+
+// Stockfish score, or a link to have Lichess analyse the position.
+export function EvalTag({
+  cp,
+  mate,
+  depth,
+  notCached,
+  sans,
+  orientation,
+}: {
+  cp?: number;
+  mate?: number;
+  depth?: number;
+  notCached?: boolean;
+  sans: string;
+  orientation: Orientation;
+}) {
+  const t = useT();
+  if (cp !== undefined || mate !== undefined)
     return (
-      <button
-        className={`weight-tag-pair weight-tag-pair-btn${active ? " active" : ""}`}
-        title="Click for the per-move breakdown"
-        onClick={onClick}
-      >
-        {body}
-      </button>
+      <span className="tag" title={t("eval.tooltip", { depth: depth ?? "?" })}>
+        <span className="tag-src">SF</span>
+        <span>{formatScore({ cp, mate })}</span>
+      </span>
     );
-  }
-  return <span className="weight-tag-pair">{body}</span>;
+  if (!notCached) return null;
+  return (
+    <a
+      className="tag"
+      href={lichessAnalysisUrl(sans, orientation)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={t("eval.missingHelp")}
+    >
+      <span className="tag-src">SF</span>
+      <span>{t("eval.missing")}</span>
+    </a>
+  );
 }
