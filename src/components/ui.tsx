@@ -5,6 +5,7 @@ import { retention } from "../stats";
 import { explorerAuthFailed, getJobStatus } from "../studyJobs";
 import type { Line, Study } from "../types";
 import { useJobs } from "../useStudies";
+import { connectLichess } from "../lichessAuth";
 import { getLichessToken } from "../settings";
 import { Icon } from "./Icon";
 
@@ -225,6 +226,21 @@ export function CoverageLine({ study, chapterIdx }: { study: Study; chapterIdx?:
   );
 }
 
+export function ConnectLichess({ className }: { className: string }) {
+  const t = useT();
+  return (
+    <button
+      className={className}
+      onClick={() => {
+        if (navigator.onLine) void connectLichess();
+        else toast(t("lichess.offline"));
+      }}
+    >
+      {t("lichess.connect")}
+    </button>
+  );
+}
+
 // Progress of the background jobs for a study, or why weights are missing.
 export function JobsLine({ study }: { study: Study }) {
   const t = useT();
@@ -239,9 +255,17 @@ export function JobsLine({ study }: { study: Study }) {
   );
   if (weights) return row("jobs.weights", weights);
   if (explorerAuthFailed())
-    return <p className="small warn-text">{t("jobs.tokenRejected")}</p>;
+    return (
+      <p className="small warn-text">
+        {t("jobs.tokenRejected")} <ConnectLichess className="link small inline" />
+      </p>
+    );
   if (!getLichessToken() && study.lines.every((l) => l.weight === undefined))
-    return <p className="muted small">{t("jobs.noToken")}</p>;
+    return (
+      <p className="muted small">
+        {t("jobs.noToken")} <ConnectLichess className="link small inline" />
+      </p>
+    );
   return evals ? row("jobs.evals", evals) : null;
 }
 
@@ -298,6 +322,7 @@ export function Toasts() {
   const [items, setItems] = useState(toasts);
   useEffect(() => {
     push = setItems;
+    setItems(toasts); // any shown since this was drawn
     return () => {
       push = null;
     };

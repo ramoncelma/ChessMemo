@@ -13,6 +13,7 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 | Underpromotion by dragging | Always a queen, except when the repertoire's move is another piece | Needs a piece picker in `Board`. |
 | Gist size | With large repertoires each upload sends everything | See "Lighter sync". |
 | Two sources of scores | Next to each other, a score from Lichess (depth 30 or more) and one made on the device (about 18) can differ by a few tenths of a pawn | Decisions compare scores from the same source (`lookupPair`); lists don't. |
+| Two open tabs | Each keeps its own copy of the repertoires, so the last one to save wins | Would need the tabs to tell each other. |
 | Checkmate on the board | Shows "analyse ↗" instead of a score | A `Score` can't say who has been mated. |
 | 4 moderate `npm audit` warnings | None in the app: they're in `glob`/`minimatch`, used by the service-worker generator while building | Wait for `vite-plugin-pwa` to update. |
 
@@ -20,11 +21,10 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 
 **Next**
 
-- Sign in to Lichess with OAuth (PKCE) instead of pasting a token.
+- Lighter sync: caches in a separate gist file, uploaded less often.
 
 **Later**
 
-- Lighter sync: caches in a separate gist file, uploaded less often.
 - FSRS adjusted to the user's own review history.
 - Import directly from a Lichess study link.
 - A custom domain, which would also isolate the app's storage (see `SECURITY.md`).
@@ -57,4 +57,6 @@ Found in the December 2026 audit unless noted. Each has a test where possible.
 | New screens were written only in English | Tests now compare the six languages |
 | After combining two devices, a failed upload left the app running with its old data, which could then overwrite the combined copy | After replacing stored data, reload before doing anything else |
 | A restored backup wasn't marked as a change, so the next sync could undo it | Every way of changing data must say whether it has to be uploaded |
+| A notice shown while the app was starting never appeared | A component that subscribes in an effect must also read what it missed |
+| In the moment between replacing the stored data and reloading, background work could save the old repertoires over the new ones, and the next sync took what was missing for deleted. The app also said "Up to date" too early, so a change made then was lost | After replacing stored data, block saving from memory (`replaceData`) and don't report success until the reload. Both were found by investigating a test that failed only under load |
 | The Lichess token was uploaded to the gist (earlier, twice) | Tokens live outside anything exported |

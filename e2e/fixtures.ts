@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 
 export { expect };
@@ -13,6 +14,8 @@ export async function mockServices(context: BrowserContext, gists: Gists, proble
     "access-control-allow-headers": "*",
     "access-control-allow-methods": "*",
   };
+  let challenge = "";
+  const tokens = new Set<string>();
   await context.route(
     (url) => url.hostname !== "localhost",
     async (route) => {
@@ -28,6 +31,33 @@ export async function mockServices(context: BrowserContext, gists: Gists, proble
         });
       if (url.hostname === "lichess.org" && url.pathname === "/api/cloud-eval")
         return json({ error: "Not found" }, 404);
+      if (url.hostname === "lichess.org" && url.pathname === "/oauth") {
+        // The approval page: "Authorise" and "Cancel" go back to the app.
+        const q = url.searchParams;
+        challenge = q.get("code_challenge")!;
+        const back = (p: Record<string, string>) =>
+          `${q.get("redirect_uri")}?${new URLSearchParams({ ...p, state: q.get("state")! })}`.replace(/&/g, "&amp;");
+        return route.fulfill({
+          contentType: "text/html",
+          body: `<link rel="icon" href="data:,"><a href="${back({ code: "liu_code" })}">Authorise</a> <a href="${back({ error: "access_denied" })}">Cancel</a>`,
+        });
+      }
+      if (url.hostname === "lichess.org" && url.pathname === "/api/token") {
+        if (req.method() === "DELETE") {
+          tokens.delete(req.headers().authorization);
+          return route.fulfill({ status: 204, headers });
+        }
+        const verifier = new URLSearchParams(req.postData()!).get("code_verifier")!;
+        if (createHash("sha256").update(verifier).digest("base64url") !== challenge)
+          return json({ error: "invalid_grant" }, 400);
+        tokens.add("Bearer lio_test");
+        return json({ token_type: "Bearer", access_token: "lio_test", expires_in: 31536000 });
+      }
+      if (url.hostname === "explorer.lichess.org") {
+        if (!tokens.has(req.headers().authorization)) return json({}, 401);
+        const move = { uci: "e7e5", san: "e5", white: 30, draws: 10, black: 10 };
+        return json({ white: 60, draws: 20, black: 20, moves: [move], topGames: [], recentGames: [] });
+      }
       if (url.hostname === "api.github.com") {
         const [, , id, sub] = url.pathname.split("/");
         const body = req.postData() ? req.postDataJSON() : null;

@@ -119,7 +119,7 @@ export default {
     "ChessMemo fetches your games from Lichess and Chess.com, or you can add them by hand, and compares them with your repertoires. If you leave your repertoire from move 3 on, it's a deviation; before that, it's treated as a different opening. Only the game types chosen for each repertoire are compared.\n“Fix mistakes” takes you back to those positions without telling you what you played.",
   "about.weights.h": "Probabilities and coverage",
   "about.weights.body":
-    "The probability of a line is how often your opponents would play all its moves, assuming you play yours. It's the product of how often each of their moves is chosen, according to master games (GM) or Lichess players filtered to your taste.\nCoverage adds up the lines of a repertoire: the share of games it follows to the end of your preparation. If you have several options of your own, only the best covered counts.\n“No games” means nobody in that database played it. A dash means it hasn't been looked up yet.",
+    "The probability of a line is how often your opponents would play all its moves, assuming you play yours. It's the product of how often each of their moves is chosen, according to master games (GM) or Lichess players filtered to your taste.\nCoverage adds up the lines of a repertoire: the share of games it follows to the end of your preparation. If you have several options of your own, only the best covered counts.\n“No games” means nobody in that database played it. A dash means it hasn't been looked up yet.\nThese figures need a connection to Lichess, in Settings → Statistics. It's kept on each device and never synced.",
   "about.eval.h": "Stockfish scores",
   "about.eval.body":
     "They come from the analyses stored on Lichess. If it hasn't analysed a position, a light version of Stockfish works it out on your device: it's less deep, but plenty for an opening. ChessMemo asks Lichess again after a month. You can turn this off in Settings → Practice.\n+ is better for White and − for Black, in pawns; #3 is mate in three.",
@@ -266,9 +266,9 @@ export default {
   "jobs.weights": "Looking up probabilities: {done}/{total}",
   "jobs.evals": "Looking up Stockfish scores: {done}/{total}",
   "jobs.noToken":
-    "To see how often each line is played, add a free Lichess token in Settings → Statistics.",
+    "To see how often each line is played, connect to Lichess. It's free.",
   "jobs.tokenRejected":
-    "Lichess rejected your token. Create a new one in Settings → Statistics.",
+    "Lichess no longer accepts this connection.",
   "trace.move": "Move",
   "trace.played": "Games with it",
   "trace.of": "Games here",
@@ -288,7 +288,8 @@ export default {
   "engine.local": "on this device",
   "engine.miss": "Lichess hasn't analysed this position.",
   "load.loading": "Loading…",
-  "load.auth": "needs a Lichess token (Settings → Statistics)",
+  "load.auth":
+    "connect to Lichess in Settings → Statistics",
   "load.error": "not available right now",
   "explorer.noRepertoire": "No repertoire",
   "explorer.flip": "Flip the board",
@@ -416,9 +417,20 @@ export default {
   "unit.week": "weeks",
   "unit.month": "months",
   "lvl.other": "Level {n}",
+  "lichess.account": "Lichess account",
+  "lichess.connect": "Connect to Lichess",
+  "lichess.connected": "Connected on this device",
+  "lichess.disconnect": "Disconnect",
+  "lichess.help": "Needed to see how often moves are played. You approve it on Lichess and come back here. It gives ChessMemo no permissions on your account. Do it once on each device.",
+  "lichess.manual": "Use a token instead",
+  "lichess.connecting": "Connecting to Lichess…",
+  "lichess.ok": "Connected to Lichess",
+  "lichess.denied": "You didn't approve the connection, so nothing has changed.",
+  "lichess.failed": "Couldn't connect to Lichess. Try again.",
+  "lichess.offline": "You need an internet connection for this.",
   "data.token": "Lichess token",
   "data.tokenHelp":
-    "Lichess asks for one to look up how often moves are played. It needs no permissions, stays on this device and is never synced: add it on each device.",
+    "Create it on Lichess without any permissions and paste it here. It stays on this device and is never synced.",
   "data.tokenCreate": "Create a token",
   "data.since": "From",
   "data.until": "To",

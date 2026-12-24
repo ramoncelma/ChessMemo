@@ -121,7 +121,7 @@ export default {
     "ChessMemo récupère vos parties sur Lichess et Chess.com, ou vous les ajoutez à la main, puis les compare à vos répertoires. Quitter votre répertoire à partir du coup 3 est un écart ; avant, c'est considéré comme une autre ouverture. Seuls les types de partie choisis pour chaque répertoire sont comparés.\n« Corriger les erreurs » vous ramène à ces positions sans dire ce que vous aviez joué.",
   "about.weights.h": "Probabilités et couverture",
   "about.weights.body":
-    "La probabilité d'une ligne est la fréquence à laquelle vos adversaires joueraient tous ses coups, en supposant que vous jouez les vôtres. C'est le produit de la fréquence de chacun de leurs coups, d'après les parties de maîtres (GM) ou les joueurs de Lichess filtrés à votre goût.\nLa couverture additionne les lignes d'un répertoire : la part des parties qu'il suit jusqu'au bout de votre préparation. Si vous avez plusieurs options, seule la mieux couverte compte.\n« Aucune partie » signifie que personne ne l'a joué dans cette base. Un tiret signifie que la recherche n'a pas encore été faite.",
+    "La probabilité d'une ligne est la fréquence à laquelle vos adversaires joueraient tous ses coups, en supposant que vous jouez les vôtres. C'est le produit de la fréquence de chacun de leurs coups, d'après les parties de maîtres (GM) ou les joueurs de Lichess filtrés à votre goût.\nLa couverture additionne les lignes d'un répertoire : la part des parties qu'il suit jusqu'au bout de votre préparation. Si vous avez plusieurs options, seule la mieux couverte compte.\n« Aucune partie » signifie que personne ne l'a joué dans cette base. Un tiret signifie que la recherche n'a pas encore été faite.\nCes chiffres nécessitent une connexion à Lichess, dans Réglages → Statistiques. Elle est conservée sur chaque appareil et n'est jamais synchronisée.",
   "about.eval.h": "Évaluations de Stockfish",
   "about.eval.body":
     "Elles viennent des analyses conservées par Lichess. S'il n'a pas analysé une position, une version légère de Stockfish la calcule sur votre appareil : moins en profondeur, mais bien assez pour une ouverture. ChessMemo redemande à Lichess au bout d'un mois. Vous pouvez désactiver cela dans Réglages → Pratique.\n+ avantage les blancs et − les noirs, en pions ; #3 est un mat en trois.",
@@ -270,9 +270,9 @@ export default {
   "jobs.weights": "Recherche des probabilités : {done}/{total}",
   "jobs.evals": "Recherche des évaluations : {done}/{total}",
   "jobs.noToken":
-    "Pour voir la fréquence de chaque ligne, ajoutez un jeton Lichess gratuit dans Réglages → Statistiques.",
+    "Pour voir la fréquence de chaque ligne, connectez-vous à Lichess. C'est gratuit.",
   "jobs.tokenRejected":
-    "Lichess a refusé votre jeton. Créez-en un nouveau dans Réglages → Statistiques.",
+    "Lichess n'accepte plus cette connexion.",
   "trace.move": "Coup",
   "trace.played": "Parties avec",
   "trace.of": "Parties ici",
@@ -292,7 +292,8 @@ export default {
   "engine.local": "sur cet appareil",
   "engine.miss": "Lichess n'a pas analysé cette position.",
   "load.loading": "Chargement…",
-  "load.auth": "nécessite un jeton Lichess (Réglages → Statistiques)",
+  "load.auth":
+    "connectez-vous à Lichess dans Réglages → Statistiques",
   "load.error": "indisponible pour l'instant",
   "explorer.noRepertoire": "Sans répertoire",
   "explorer.flip": "Retourner l'échiquier",
@@ -422,9 +423,20 @@ export default {
   "unit.week": "semaines",
   "unit.month": "mois",
   "lvl.other": "Niveau {n}",
+  "lichess.account": "Compte Lichess",
+  "lichess.connect": "Se connecter à Lichess",
+  "lichess.connected": "Connecté sur cet appareil",
+  "lichess.disconnect": "Déconnecter",
+  "lichess.help": "Nécessaire pour voir la fréquence des coups. Vous l'approuvez sur Lichess, puis vous revenez ici. ChessMemo n'obtient aucune permission sur votre compte. À faire une fois sur chaque appareil.",
+  "lichess.manual": "Utiliser un jeton",
+  "lichess.connecting": "Connexion à Lichess…",
+  "lichess.ok": "Connecté à Lichess",
+  "lichess.denied": "Vous n'avez pas approuvé la connexion : rien n'a changé.",
+  "lichess.failed": "Connexion à Lichess impossible. Réessayez.",
+  "lichess.offline": "Il faut une connexion internet pour cela.",
   "data.token": "Jeton Lichess",
   "data.tokenHelp":
-    "Lichess en demande un pour consulter la fréquence des coups. Sans aucune permission, il reste sur cet appareil et n'est jamais synchronisé : ajoutez-le sur chacun.",
+    "Créez-le sur Lichess sans aucune permission et collez-le ici. Il reste sur cet appareil et n'est jamais synchronisé.",
   "data.tokenCreate": "Créer un jeton",
   "data.since": "De",
   "data.until": "À",

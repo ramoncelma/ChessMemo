@@ -183,3 +183,27 @@ test("positions Lichess doesn't have are analysed on the device, unless turned o
   await expect(page.getByText(/depth \d+ · on this device/)).toBeVisible();
   await expect(page.locator(".engine-line")).toHaveCount(1);
 });
+
+test("connect to Lichess and disconnect", async ({ page }) => {
+  await importPgn(page, "1. e4 e5 2. Nf3");
+  await page.goto("./#read");
+  const connect = page.getByRole("button", { name: "Connect to Lichess" });
+  await connect.click();
+  await page.getByRole("link", { name: "Cancel" }).click();
+  await expect(page.getByText("You didn't approve the connection")).toBeVisible();
+  await expect(page).toHaveURL(/\/#read$/); // same screen, clean address
+
+  await connect.click();
+  await page.getByRole("link", { name: "Authorise" }).click();
+  await expect(page.getByText("Connected to Lichess")).toBeVisible();
+  await expect(page).toHaveURL(/\/#read$/);
+  await expect(connect).toHaveCount(0);
+  await page.getByRole("button", { name: "Read chapters" }).click();
+  await expect(page.getByRole("img", { name: /White wins 60%/ }).first()).toBeVisible({ timeout: 15_000 });
+
+  await page.goto("./#settings/data");
+  await expect(page.getByText("Connected on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(connect).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("lio_");
+});

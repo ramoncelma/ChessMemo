@@ -122,7 +122,7 @@ export default {
     "ChessMemo lädt deine Partien von Lichess und Chess.com, oder du fügst sie von Hand hinzu, und vergleicht sie mit deinen Repertoires. Verlässt du dein Repertoire ab Zug 3, ist das eine Abweichung; vorher gilt es als andere Eröffnung. Verglichen werden nur die Partietypen, die beim Repertoire gewählt sind.\n„Fehler korrigieren“ führt dich zu diesen Stellungen zurück, ohne zu verraten, was du gespielt hast.",
   "about.weights.h": "Häufigkeit und Abdeckung",
   "about.weights.body":
-    "Die Wahrscheinlichkeit einer Linie gibt an, wie oft deine Gegner alle ihre Züge spielen würden, wenn du deine spielst. Sie ist das Produkt der Häufigkeiten ihrer Züge, nach Meisterpartien (GM) oder nach Lichess-Spielern mit deinen Filtern.\nDie Abdeckung summiert die Linien eines Repertoires: der Anteil der Partien, dem es bis zum Ende deiner Vorbereitung folgt. Hast du mehrere eigene Möglichkeiten, zählt nur die am besten abgedeckte.\n„Keine Partien“ heißt, dass es in dieser Datenbank niemand gespielt hat. Ein Strich heißt, dass noch nicht abgefragt wurde.",
+    "Die Wahrscheinlichkeit einer Linie gibt an, wie oft deine Gegner alle ihre Züge spielen würden, wenn du deine spielst. Sie ist das Produkt der Häufigkeiten ihrer Züge, nach Meisterpartien (GM) oder nach Lichess-Spielern mit deinen Filtern.\nDie Abdeckung summiert die Linien eines Repertoires: der Anteil der Partien, dem es bis zum Ende deiner Vorbereitung folgt. Hast du mehrere eigene Möglichkeiten, zählt nur die am besten abgedeckte.\n„Keine Partien“ heißt, dass es in dieser Datenbank niemand gespielt hat. Ein Strich heißt, dass noch nicht abgefragt wurde.\nDiese Zahlen brauchen eine Verbindung mit Lichess, unter Einstellungen → Statistik. Sie bleibt auf dem jeweiligen Gerät und wird nie synchronisiert.",
   "about.eval.h": "Bewertungen von Stockfish",
   "about.eval.body":
     "Sie stammen aus den bei Lichess gespeicherten Analysen. Ist eine Stellung dort nicht analysiert, berechnet eine leichte Version von Stockfish sie auf deinem Gerät: weniger tief, aber für eine Eröffnung mehr als genug. Nach einem Monat fragt ChessMemo erneut bei Lichess nach. Abschalten kannst du das unter Einstellungen → Üben.\n+ ist besser für Weiß, − für Schwarz, in Bauern; #3 ist Matt in drei.",
@@ -271,9 +271,9 @@ export default {
   "jobs.weights": "Häufigkeiten werden abgefragt: {done}/{total}",
   "jobs.evals": "Bewertungen werden abgefragt: {done}/{total}",
   "jobs.noToken":
-    "Um zu sehen, wie oft jede Linie gespielt wird, hinterlege ein kostenloses Lichess-Token unter Einstellungen → Statistik.",
+    "Um zu sehen, wie oft jede Linie gespielt wird, verbinde dich mit Lichess. Das ist kostenlos.",
   "jobs.tokenRejected":
-    "Lichess hat dein Token abgelehnt. Erstelle ein neues unter Einstellungen → Statistik.",
+    "Lichess akzeptiert diese Verbindung nicht mehr.",
   "trace.move": "Zug",
   "trace.played": "Partien damit",
   "trace.of": "Partien hier",
@@ -293,7 +293,8 @@ export default {
   "engine.local": "auf diesem Gerät",
   "engine.miss": "Lichess hat diese Stellung nicht analysiert.",
   "load.loading": "Lädt…",
-  "load.auth": "benötigt ein Lichess-Token (Einstellungen → Statistik)",
+  "load.auth":
+    "unter Einstellungen → Statistik mit Lichess verbinden",
   "load.error": "zurzeit nicht verfügbar",
   "explorer.noRepertoire": "Ohne Repertoire",
   "explorer.flip": "Brett drehen",
@@ -422,9 +423,20 @@ export default {
   "unit.week": "Wochen",
   "unit.month": "Monate",
   "lvl.other": "Stufe {n}",
+  "lichess.account": "Lichess-Konto",
+  "lichess.connect": "Mit Lichess verbinden",
+  "lichess.connected": "Auf diesem Gerät verbunden",
+  "lichess.disconnect": "Trennen",
+  "lichess.help": "Nötig, um zu sehen, wie oft Züge gespielt werden. Du bestätigst es auf Lichess und kommst hierher zurück. ChessMemo erhält keine Berechtigungen für dein Konto. Einmal pro Gerät.",
+  "lichess.manual": "Stattdessen ein Token verwenden",
+  "lichess.connecting": "Verbindung mit Lichess…",
+  "lichess.ok": "Mit Lichess verbunden",
+  "lichess.denied": "Du hast die Verbindung nicht bestätigt; es hat sich nichts geändert.",
+  "lichess.failed": "Die Verbindung mit Lichess ist fehlgeschlagen. Versuche es erneut.",
+  "lichess.offline": "Dafür brauchst du eine Internetverbindung.",
   "data.token": "Lichess-Token",
   "data.tokenHelp":
-    "Lichess verlangt es, um die Häufigkeit von Zügen abzufragen. Es braucht keine Berechtigungen, bleibt auf diesem Gerät und wird nie synchronisiert: Trage es auf jedem Gerät ein.",
+    "Erstelle es auf Lichess ohne Berechtigungen und füge es hier ein. Es bleibt auf diesem Gerät und wird nie synchronisiert.",
   "data.tokenCreate": "Token erstellen",
   "data.since": "Von",
   "data.until": "Bis",

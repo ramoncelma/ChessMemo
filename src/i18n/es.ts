@@ -121,7 +121,7 @@ export default {
     "ChessMemo descarga tus partidas de Lichess y Chess.com, o puedes añadirlas a mano, y las compara con tus repertorios. Si te sales del repertorio a partir de la jugada 3, es una desviación; antes, se considera otra apertura. Solo se comparan los tipos de partida elegidos en cada repertorio.\n«Corregir fallos» te lleva de vuelta a esas posiciones sin decirte qué jugaste.",
   "about.weights.h": "Probabilidades y cobertura",
   "about.weights.body":
-    "La probabilidad de una línea es con qué frecuencia tus rivales harían todas sus jugadas, suponiendo que tú haces las tuyas. Es el producto de la frecuencia de cada jugada suya, según partidas de maestros (GM) o de jugadores de Lichess filtrados a tu gusto.\nLa cobertura suma las líneas de un repertorio: la parte de las partidas que sigue hasta el final de tu preparación. Si tienes varias opciones propias, solo cuenta la mejor cubierta.\n«Sin partidas» significa que nadie la ha jugado en esa base. Un guion significa que aún no se ha consultado.",
+    "La probabilidad de una línea es con qué frecuencia tus rivales harían todas sus jugadas, suponiendo que tú haces las tuyas. Es el producto de la frecuencia de cada jugada suya, según partidas de maestros (GM) o de jugadores de Lichess filtrados a tu gusto.\nLa cobertura suma las líneas de un repertorio: la parte de las partidas que sigue hasta el final de tu preparación. Si tienes varias opciones propias, solo cuenta la mejor cubierta.\n«Sin partidas» significa que nadie la ha jugado en esa base. Un guion significa que aún no se ha consultado.\nEstos datos necesitan una conexión con Lichess, en Ajustes → Estadísticas. Se guarda en cada dispositivo y nunca se sincroniza.",
   "about.eval.h": "Evaluaciones de Stockfish",
   "about.eval.body":
     "Vienen de los análisis guardados en Lichess. Si no ha analizado una posición, una versión ligera de Stockfish la calcula en tu dispositivo: con menos profundidad, pero de sobra para una apertura. ChessMemo vuelve a preguntar a Lichess pasado un mes. Puedes desactivarlo en Ajustes → Práctica.\n+ es mejor para las blancas y − para las negras, en peones; #3 es mate en tres.",
@@ -269,9 +269,9 @@ export default {
   "jobs.weights": "Consultando probabilidades: {done}/{total}",
   "jobs.evals": "Consultando evaluaciones: {done}/{total}",
   "jobs.noToken":
-    "Para ver con qué frecuencia se juega cada línea, añade un token gratuito de Lichess en Ajustes → Estadísticas.",
+    "Para ver con qué frecuencia se juega cada línea, conecta con Lichess. Es gratis.",
   "jobs.tokenRejected":
-    "Lichess ha rechazado tu token. Crea uno nuevo en Ajustes → Estadísticas.",
+    "Lichess ya no acepta esta conexión.",
   "trace.move": "Jugada",
   "trace.played": "Partidas con ella",
   "trace.of": "Partidas aquí",
@@ -291,7 +291,8 @@ export default {
   "engine.local": "en este dispositivo",
   "engine.miss": "Lichess no ha analizado esta posición.",
   "load.loading": "Cargando…",
-  "load.auth": "necesita un token de Lichess (Ajustes → Estadísticas)",
+  "load.auth":
+    "conecta con Lichess en Ajustes → Estadísticas",
   "load.error": "no disponible ahora",
   "explorer.noRepertoire": "Sin repertorio",
   "explorer.flip": "Girar el tablero",
@@ -421,9 +422,20 @@ export default {
   "unit.week": "semanas",
   "unit.month": "meses",
   "lvl.other": "Nivel {n}",
+  "lichess.account": "Cuenta de Lichess",
+  "lichess.connect": "Conectar con Lichess",
+  "lichess.connected": "Conectado en este dispositivo",
+  "lichess.disconnect": "Desconectar",
+  "lichess.help": "Hace falta para ver con qué frecuencia se juega cada jugada. Lo apruebas en Lichess y vuelves aquí. ChessMemo no obtiene ningún permiso sobre tu cuenta. Hazlo una vez en cada dispositivo.",
+  "lichess.manual": "Usar un token",
+  "lichess.connecting": "Conectando con Lichess…",
+  "lichess.ok": "Conectado con Lichess",
+  "lichess.denied": "No has aprobado la conexión, así que nada ha cambiado.",
+  "lichess.failed": "No se ha podido conectar con Lichess. Inténtalo de nuevo.",
+  "lichess.offline": "Para esto necesitas conexión a internet.",
   "data.token": "Token de Lichess",
   "data.tokenHelp":
-    "Lichess lo pide para consultar la frecuencia de las jugadas. No necesita permisos, se queda en este dispositivo y nunca se sincroniza: añádelo en cada uno.",
+    "Créalo en Lichess sin ningún permiso y pégalo aquí. Se queda en este dispositivo y nunca se sincroniza.",
   "data.tokenCreate": "Crear un token",
   "data.since": "Desde",
   "data.until": "Hasta",

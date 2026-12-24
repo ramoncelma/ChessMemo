@@ -120,7 +120,7 @@ export default {
     "O ChessMemo descarrega as tuas partidas do Lichess e do Chess.com, ou podes adicioná-las à mão, e compara-as com os teus repertórios. Se saíres do repertório a partir do lance 3, é um desvio; antes disso, considera-se outra abertura. Só se comparam os tipos de partida escolhidos em cada repertório.\n«Corrigir erros» leva-te de volta a essas posições sem dizer o que jogaste.",
   "about.weights.h": "Probabilidades e cobertura",
   "about.weights.body":
-    "A probabilidade de uma linha é a frequência com que os teus adversários fariam todos os seus lances, supondo que fazes os teus. É o produto da frequência de cada lance deles, segundo partidas de mestres (GM) ou de jogadores do Lichess filtrados a teu gosto.\nA cobertura soma as linhas de um repertório: a parte das partidas que segue até ao fim da tua preparação. Se tiveres várias opções próprias, só conta a mais bem coberta.\n«Sem partidas» significa que ninguém o jogou nessa base. Um traço significa que ainda não foi consultado.",
+    "A probabilidade de uma linha é a frequência com que os teus adversários fariam todos os seus lances, supondo que fazes os teus. É o produto da frequência de cada lance deles, segundo partidas de mestres (GM) ou de jogadores do Lichess filtrados a teu gosto.\nA cobertura soma as linhas de um repertório: a parte das partidas que segue até ao fim da tua preparação. Se tiveres várias opções próprias, só conta a mais bem coberta.\n«Sem partidas» significa que ninguém o jogou nessa base. Um traço significa que ainda não foi consultado.\nEstes dados precisam de uma ligação ao Lichess, em Ajustes → Estatísticas. Fica guardada em cada dispositivo e nunca é sincronizada.",
   "about.eval.h": "Avaliações do Stockfish",
   "about.eval.body":
     "Vêm das análises guardadas no Lichess. Se não tiver analisado uma posição, uma versão leve do Stockfish calcula-a no teu dispositivo: com menos profundidade, mas de sobra para uma abertura. O ChessMemo volta a perguntar ao Lichess passado um mês. Podes desativar isto em Ajustes → Prática.\n+ é melhor para as brancas e − para as pretas, em peões; #3 é mate em três.",
@@ -269,9 +269,9 @@ export default {
   "jobs.weights": "A consultar probabilidades: {done}/{total}",
   "jobs.evals": "A consultar avaliações: {done}/{total}",
   "jobs.noToken":
-    "Para ver com que frequência se joga cada linha, adiciona um token gratuito do Lichess em Ajustes → Estatísticas.",
+    "Para ver com que frequência se joga cada linha, liga ao Lichess. É grátis.",
   "jobs.tokenRejected":
-    "O Lichess recusou o teu token. Cria um novo em Ajustes → Estatísticas.",
+    "O Lichess já não aceita esta ligação.",
   "trace.move": "Lance",
   "trace.played": "Partidas com ele",
   "trace.of": "Partidas aqui",
@@ -291,7 +291,8 @@ export default {
   "engine.local": "neste dispositivo",
   "engine.miss": "O Lichess não analisou esta posição.",
   "load.loading": "A carregar…",
-  "load.auth": "precisa de um token do Lichess (Ajustes → Estatísticas)",
+  "load.auth":
+    "liga ao Lichess em Ajustes → Estatísticas",
   "load.error": "indisponível agora",
   "explorer.noRepertoire": "Sem repertório",
   "explorer.flip": "Virar o tabuleiro",
@@ -421,9 +422,20 @@ export default {
   "unit.week": "semanas",
   "unit.month": "meses",
   "lvl.other": "Nível {n}",
+  "lichess.account": "Conta do Lichess",
+  "lichess.connect": "Ligar ao Lichess",
+  "lichess.connected": "Ligado neste dispositivo",
+  "lichess.disconnect": "Desligar",
+  "lichess.help": "É preciso para ver com que frequência se joga cada lance. Aprovas no Lichess e voltas aqui. O ChessMemo não obtém nenhuma permissão sobre a tua conta. Fá-lo uma vez em cada dispositivo.",
+  "lichess.manual": "Usar um token",
+  "lichess.connecting": "A ligar ao Lichess…",
+  "lichess.ok": "Ligado ao Lichess",
+  "lichess.denied": "Não aprovaste a ligação, por isso nada mudou.",
+  "lichess.failed": "Não foi possível ligar ao Lichess. Tenta de novo.",
+  "lichess.offline": "Para isto precisas de ligação à internet.",
   "data.token": "Token do Lichess",
   "data.tokenHelp":
-    "O Lichess pede-o para consultar a frequência dos lances. Não precisa de permissões, fica neste dispositivo e nunca é sincronizado: adiciona-o em cada um.",
+    "Cria-o no Lichess sem nenhuma permissão e cola-o aqui. Fica neste dispositivo e nunca é sincronizado.",
   "data.tokenCreate": "Criar um token",
   "data.since": "Desde",
   "data.until": "Até",

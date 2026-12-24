@@ -327,6 +327,12 @@ button.link {
 button.link:hover:not(:disabled) {
   text-decoration: underline;
 }
+button.link.inline {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  text-decoration: underline;
+}
 button.link.danger {
   color: var(--bad);
 }

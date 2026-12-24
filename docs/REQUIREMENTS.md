@@ -107,7 +107,8 @@ same address, each with their own data and tokens.
 - D2. Optional sync through a secret gist in the user's GitHub account, including stored
   probabilities and scores so other devices don't look them up again (owner decision).
 - D3. Sync must never overwrite another device's changes silently.
-- D4. The Lichess token stays on each device and is never synced (owner decision).
+- D4. The Lichess token stays on each device and is never synced (owner decision). The user
+  gets it by approving ChessMemo on Lichess, without any permissions, or pastes one.
 - D5. Optional encryption of the cloud copy with a passphrase.
 - D6. Export and restore a file with all data, without tokens.
 - D7. Deletions reach the other devices. When both sides changed, deleting wins over having

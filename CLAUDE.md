@@ -57,7 +57,8 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
 
 ## Credentials
 
-- Lichess token: `localStorage["chessmemo.lichessToken"]`. GitHub token:
+- Lichess token: `localStorage["chessmemo.lichessToken"]`; sign-in in progress:
+  `chessmemo.lichessLogin`. GitHub token:
   `localStorage["chessmemo.profile"]`. Encryption key: IndexedDB `chessmemo.syncKey`.
 - None of them may appear in `Settings`, backups, the gist, logs, URLs or error
   messages. GitHub scans gists, and Lichess revokes any token found there: it has

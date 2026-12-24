@@ -121,7 +121,7 @@ export default {
     "ChessMemo descarrega les teves partides de Lichess i Chess.com, o les pots afegir a mà, i les compara amb els teus repertoris. Si surts del repertori a partir de la jugada 3, és una desviació; abans, es considera una altra obertura. Només es comparen els tipus de partida triats a cada repertori.\n«Corregeix errors» et torna a aquestes posicions sense dir-te què vas jugar.",
   "about.weights.h": "Probabilitats i cobertura",
   "about.weights.body":
-    "La probabilitat d'una línia és amb quina freqüència els teus rivals farien totes les seves jugades, suposant que tu fas les teves. És el producte de la freqüència de cada jugada seva, segons partides de mestres (GM) o de jugadors de Lichess filtrats al teu gust.\nLa cobertura suma les línies d'un repertori: la part de les partides que segueix fins al final de la teva preparació. Si tens diverses opcions pròpies, només compta la més ben coberta.\n«Sense partides» vol dir que ningú l'ha jugada en aquella base. Un guió vol dir que encara no s'ha consultat.",
+    "La probabilitat d'una línia és amb quina freqüència els teus rivals farien totes les seves jugades, suposant que tu fas les teves. És el producte de la freqüència de cada jugada seva, segons partides de mestres (GM) o de jugadors de Lichess filtrats al teu gust.\nLa cobertura suma les línies d'un repertori: la part de les partides que segueix fins al final de la teva preparació. Si tens diverses opcions pròpies, només compta la més ben coberta.\n«Sense partides» vol dir que ningú l'ha jugada en aquella base. Un guió vol dir que encara no s'ha consultat.\nAquestes dades necessiten una connexió amb Lichess, a Ajustos → Estadístiques. Es desa a cada dispositiu i mai se sincronitza.",
   "about.eval.h": "Avaluacions de Stockfish",
   "about.eval.body":
     "Vénen de les anàlisis desades a Lichess. Si no ha analitzat una posició, una versió lleugera de Stockfish la calcula al teu dispositiu: amb menys profunditat, però de sobres per a una obertura. ChessMemo torna a preguntar a Lichess passat un mes. Ho pots desactivar a Ajustos → Pràctica.\n+ és millor per a les blanques i − per a les negres, en peons; #3 és mat en tres.",
@@ -270,9 +270,9 @@ export default {
   "jobs.weights": "Consultant probabilitats: {done}/{total}",
   "jobs.evals": "Consultant avaluacions: {done}/{total}",
   "jobs.noToken":
-    "Per veure amb quina freqüència es juga cada línia, afegeix un token gratuït de Lichess a Ajustos → Estadístiques.",
+    "Per veure amb quina freqüència es juga cada línia, connecta amb Lichess. És gratuït.",
   "jobs.tokenRejected":
-    "Lichess ha rebutjat el teu token. Crea'n un de nou a Ajustos → Estadístiques.",
+    "Lichess ja no accepta aquesta connexió.",
   "trace.move": "Jugada",
   "trace.played": "Partides amb ella",
   "trace.of": "Partides aquí",
@@ -292,7 +292,8 @@ export default {
   "engine.local": "en aquest dispositiu",
   "engine.miss": "Lichess no ha analitzat aquesta posició.",
   "load.loading": "Carregant…",
-  "load.auth": "necessita un token de Lichess (Ajustos → Estadístiques)",
+  "load.auth":
+    "connecta amb Lichess a Ajustos → Estadístiques",
   "load.error": "no disponible ara",
   "explorer.noRepertoire": "Sense repertori",
   "explorer.flip": "Gira el tauler",
@@ -421,9 +422,20 @@ export default {
   "unit.week": "setmanes",
   "unit.month": "mesos",
   "lvl.other": "Nivell {n}",
+  "lichess.account": "Compte de Lichess",
+  "lichess.connect": "Connecta amb Lichess",
+  "lichess.connected": "Connectat en aquest dispositiu",
+  "lichess.disconnect": "Desconnecta",
+  "lichess.help": "Cal per veure amb quina freqüència es juga cada jugada. Ho aproves a Lichess i tornes aquí. ChessMemo no obté cap permís sobre el teu compte. Fes-ho un cop a cada dispositiu.",
+  "lichess.manual": "Fes servir un token",
+  "lichess.connecting": "Connectant amb Lichess…",
+  "lichess.ok": "Connectat amb Lichess",
+  "lichess.denied": "No has aprovat la connexió, així que res no ha canviat.",
+  "lichess.failed": "No s'ha pogut connectar amb Lichess. Torna-ho a provar.",
+  "lichess.offline": "Per a això necessites connexió a internet.",
   "data.token": "Token de Lichess",
   "data.tokenHelp":
-    "Lichess el demana per consultar la freqüència de les jugades. No necessita permisos, es queda en aquest dispositiu i mai se sincronitza: afegeix-lo a cadascun.",
+    "Crea'l a Lichess sense cap permís i enganxa'l aquí. Es queda en aquest dispositiu i mai se sincronitza.",
   "data.tokenCreate": "Crea un token",
   "data.since": "Des de",
   "data.until": "Fins a",

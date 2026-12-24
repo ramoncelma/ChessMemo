@@ -3,8 +3,9 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon, type IconName } from "./components/Icon";
 import { SyncBanner, UpdateBanner } from "./components/Banners";
 import { listPath } from "./components/ChapterLines";
-import { Toasts } from "./components/ui";
+import { toast, Toasts } from "./components/ui";
 import { I18nContext, loadT, useT, type Key, type TFn } from "./i18n";
+import { finishLichessLogin, type LoginResult } from "./lichessAuth";
 import { Dashboard } from "./pages/Dashboard";
 import { Practice } from "./pages/Practice";
 import { updateReminder } from "./reminder";
@@ -28,14 +29,21 @@ type Drill =
   | { kind: "position"; positions: PositionItem[] };
 
 // Once per page load, outside React so StrictMode can't run it twice.
-const startup = syncOnStart().finally(startAutoSync);
+const login = finishLichessLogin();
+let loginResult: LoginResult | null = null;
+const startup = Promise.all([
+  syncOnStart().finally(startAutoSync),
+  login?.then((r) => {
+    loginResult = r;
+  }),
+]);
 
-// Loads what every screen depends on — the language and the cloud copy — before
-// the app reads its data.
+// Loads what every screen depends on — the language, the cloud copy and a new
+// Lichess connection — before the app reads its data.
 export default function App() {
   const { lang, theme } = useSettings();
   const [t, setT] = useState<TFn | null>(null);
-  const [synced, setSynced] = useState(() => !getProfile());
+  const [synced, setSynced] = useState(() => !getProfile() && !login);
 
   useEffect(() => {
     let alive = true;
@@ -71,7 +79,7 @@ export default function App() {
         <Shell />
       ) : (
         <div className="page center muted" role="status">
-          {t("sync.starting", { name: getProfile()?.name ?? "" })}
+          {login ? t("lichess.connecting") : t("sync.starting", { name: getProfile()?.name ?? "" })}
         </div>
       )}
       <Toasts />
@@ -112,6 +120,11 @@ function Shell() {
     const top = route.back ? (scrolls.current.get(window.location.hash) ?? 0) : 0;
     main.current?.scrollTo(0, top);
   }, [route]);
+
+  useEffect(() => {
+    if (loginResult) toast(t(`lichess.${loginResult}`));
+    loginResult = null;
+  }, [t]);
 
   const vacation = settings.vacationStartedAt !== null;
   useEffect(() => {

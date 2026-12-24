@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Field, NumberField, Segmented, toast } from "../../components/ui";
+import { useState, useSyncExternalStore } from "react";
+import { ConnectLichess, Field, NumberField, Segmented, toast } from "../../components/ui";
 import { clearEngineCache } from "../../engineCache";
 import { useT } from "../../i18n";
+import { disconnectLichess } from "../../lichessAuth";
 import {
   getLichessToken,
   LICHESS_FIRST_YEAR,
@@ -13,7 +14,7 @@ import {
   updateSettings,
   useSettings,
 } from "../../settings";
-import { resetJobs } from "../../studyJobs";
+import { explorerAuthFailed, resetJobs, subscribeJobs } from "../../studyJobs";
 import type { StudyActions } from "../../useStudies";
 import { clearExplorerCache } from "../../weights";
 
@@ -25,6 +26,8 @@ export function Data({ actions }: { actions: StudyActions }) {
   const t = useT();
   const s = useSettings();
   const [token, setToken] = useState(getLichessToken);
+  const rejected = useSyncExternalStore(subscribeJobs, explorerAuthFailed);
+  const connected = getLichessToken() !== "";
 
   const years = (
     from: "mastersSinceYear" | "lichessSinceYear",
@@ -58,41 +61,52 @@ export function Data({ actions }: { actions: StudyActions }) {
   return (
     <>
       <section>
-        <h3 className="section-label">{t("data.token")}</h3>
-        <p className="muted small">
-          {t("data.tokenHelp")}{" "}
-          <a
-            href="https://lichess.org/account/oauth/token/create?description=ChessMemo"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("data.tokenCreate")}
-          </a>
-        </p>
-        <div className="row">
-          <input
-            className="text-input"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            aria-label={t("data.token")}
-            placeholder="lip_…"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            onBlur={() => token.trim() !== getLichessToken() && saveToken(token)}
-          />
-          {token && (
+        <h3 className="section-label">{t("lichess.account")}</h3>
+        {connected && !rejected ? (
+          <div className="row">
+            <span role="status">✓ {t("lichess.connected")}</span>
             <button
               className="link danger small"
               onClick={() => {
                 setToken("");
-                saveToken("");
+                resetJobs("weights");
+                void disconnectLichess();
               }}
             >
-              {t("common.delete")}
+              {t("lichess.disconnect")}
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <>
+            {rejected && <p className="small warn-text">{t("jobs.tokenRejected")}</p>}
+            <p className="muted small">{t("lichess.help")}</p>
+            <ConnectLichess className="primary" />
+            <details>
+              <summary className="small">{t("lichess.manual")}</summary>
+              <p className="muted small">
+                {t("data.tokenHelp")}{" "}
+                <a
+                  href="https://lichess.org/account/oauth/token/create?description=ChessMemo"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("data.tokenCreate")}
+                </a>
+              </p>
+              <input
+                className="text-input"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={t("data.token")}
+                placeholder="lip_…"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                onBlur={() => token.trim() !== getLichessToken() && saveToken(token)}
+              />
+            </details>
+          </>
+        )}
       </section>
 
       <section>

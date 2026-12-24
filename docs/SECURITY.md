@@ -28,6 +28,9 @@ the browser, what goes to the gist, and what code runs on the page.
 ## Protections to keep
 
 - Tokens never enter settings, backups, the gist or messages. Tests check it.
+- Signing in to Lichess asks for no permissions. It only accepts a reply to a request made on
+  this device (`state`), once, and the code is useless without a secret that never goes in an
+  address (PKCE). The code is removed from the address at once.
 - No `dangerouslySetInnerHTML`, `eval` or third-party scripts.
 - The page can't run WebAssembly. Stockfish does, in a worker loaded from its own file, which
   the page's policy doesn't cover: that code could reach the network and IndexedDB, though

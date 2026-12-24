@@ -22,6 +22,7 @@ storage  persistentCache  validate  backup  crypto
 | Probabilities | `weights.ts`, `coverage.ts` | Explorer client, line probability, coverage. |
 | Engine | `engine.ts`, `localEngine.ts`, `engineCache.ts` | Lichess Cloud Eval first, then Stockfish on the device. `lookupEval` gives a position's score, `lookupPair` two that can be compared, `moveLoss` compares two moves. |
 | Background work | `studyJobs.ts`, `requestQueue.ts` | Fills in probabilities and scores. What the user is looking at goes first. |
+| Lichess sign-in | `lichessAuth.ts` | OAuth with PKCE. Lichess comes back to the app's address with `?code=…`, which `App.tsx` handles before drawing the first screen. |
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
 | Sync | `sync.ts`, `merge.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
@@ -55,7 +56,8 @@ last saw, the copy is ignored and everything from both sides is kept. For each l
 progress practised last wins.
 
 Combining or downloading changes the stored data under the running app, so the page must
-reload at once: the result is uploaded at the next start.
+reload at once: the result is uploaded at the next start. Until then `saveStudies` does
+nothing, so background work can't save the old data over the new (`replaceData`).
 
 The check and the upload are two requests, so two devices uploading within the same second
 can still collide; the gist's history keeps both versions.
@@ -84,6 +86,7 @@ localStorage:
 | --- | --- | --- |
 | `chessmemo.settings` | settings | yes |
 | `chessmemo.lichessToken` | Lichess token | **no** |
+| `chessmemo.lichessLogin` | sign-in in progress: one use, 30 minutes | **no** |
 | `chessmemo.profile` | profile name, GitHub token, gist id and revision | **no** |
 | `chessmemo.localLastChange` | there are changes to upload | no |
 
@@ -109,7 +112,7 @@ It's used when Lichess hasn't analysed a position or can't be reached, unless th
 
 | Host | Used for | Authentication |
 | --- | --- | --- |
-| `lichess.org` | Cloud Eval, game downloads | none |
+| `lichess.org` | Cloud Eval, game downloads, sign-in | none; the token, only to revoke it |
 | `explorer.lichess.org` (`.ovh` as fallback) | GM and Lichess statistics | Lichess token |
 | `api.chess.com` | game downloads | none |
 | `api.github.com`, `gist.githubusercontent.com` | sync | GitHub token, `gist` permission |
@@ -121,6 +124,8 @@ Lichess details that have caused bugs:
   (`e1h1`). A 404 means the position has never been analysed.
 - The explorer accepts years as `YYYY` for masters and `YYYY-MM` for Lichess. Rating group
   2200 means 2200–2499.
+- Apps don't need to be registered for OAuth. Tokens last a year and can't be renewed: the
+  user connects again. Those from OAuth start with `lio_`, and personal ones with `lip_`.
 - The API schema is at https://github.com/lichess-org/api.
 
 ## Build and deployment
