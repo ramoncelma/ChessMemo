@@ -2,7 +2,8 @@
 // in Settings → Method:
 //   - "sr"   — fixed-interval levels (user-editable). Clean run = up one level,
 //              miss = back to level 1.
-//   - "fsrs" — ts-fsrs with its default parameters. `level` is still filled in
+//   - "fsrs" — ts-fsrs with its default parameters, and its waits adjusted to the
+//              user (see `adapt.ts`). `level` is still filled in
 //              (closest configured level by interval) so badges and charts work.
 
 import {
@@ -12,6 +13,7 @@ import {
   Rating,
   type Card,
 } from "ts-fsrs";
+import { waitFactor } from "./adapt";
 import { nowSrs } from "./clock";
 import { getSettings } from "./settings";
 
@@ -110,17 +112,22 @@ function gradeFsrs(s: Schedule, kind: Grade, now: number): Schedule {
   // The clock can run "backwards" across devices; ts-fsrs rejects that.
   const at = Math.max(now, card.last_review?.getTime() ?? 0);
   const next = scheduler.next(card, new Date(at), RATINGS[kind]).card;
-  const due = next.due.getTime();
+  // Steps of minutes, for lines being learnt, stay as they are.
+  const days =
+    next.state === State.Review && next.scheduled_days >= 1
+      ? Math.max(1, next.scheduled_days * waitFactor())
+      : null;
+  const due = days ? Math.round(at + days * DAY) : next.due.getTime();
   return {
     level: levelForInterval(due - now),
     due,
     lastReview: now,
     fsrs: {
-      due: next.due.toISOString(),
+      due: new Date(due).toISOString(),
       stability: next.stability,
       difficulty: next.difficulty,
       elapsed_days: next.elapsed_days,
-      scheduled_days: next.scheduled_days,
+      scheduled_days: days ? Math.round(days) : next.scheduled_days,
       reps: next.reps,
       lapses: next.lapses,
       state: next.state,
@@ -149,6 +156,16 @@ function gradeLevels(s: Schedule, kind: Grade, now: number): Schedule {
       return at(level, Math.max(HOUR, intervalForLevel(level) / 2));
     }
   }
+}
+
+// What the review log keeps about a line just before grading it.
+export function memoryOf(s: Schedule, now = Date.now()): { days?: number; stability?: number } {
+  if (!s.lastReview || now <= s.lastReview) return {};
+  const round = (x: number) => Math.round(x * 100) / 100;
+  const days = round((now - s.lastReview) / DAY);
+  if (getSettings().memorizationMethod !== "fsrs") return { days };
+  const card = cardFor(s, now);
+  return card.state === State.Review ? { days, stability: round(card.stability) } : { days };
 }
 
 export function newSchedule(now = Date.now()): Schedule {

@@ -101,7 +101,7 @@ export default {
     "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.",
   "about.method.h": "Memorisation method",
   "about.method.body":
-    "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had.\nA line counts as retained when its next review is a month or more away. These are your levels:",
+    "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had. It aims for you to remember 90% of lines on their date; after 100 reviews it also adapts the waits to your own memory.\nA line counts as retained when its next review is a month or more away. These are your levels:",
   "about.practice.h": "Practice",
   "about.practice.body":
     "You play your side's moves and ChessMemo answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.",
@@ -401,6 +401,20 @@ export default {
     "The algorithm Anki uses. It estimates how well you remember each line and picks the date from your answers: Again, Hard, Good or Easy.",
   "method.switch":
     "You can switch at any time. Dates already set stay; the new method applies from each line's next review.",
+  "method.adapt":
+    "Adapt the waits to my memory",
+  "method.adaptHelp":
+    "Compares how often you remember a line on its date with what the algorithm expected, and makes every wait longer or shorter. Dates already set don't change.",
+  "method.adaptNeed":
+    "It needs {min} reviews with this method, made a day or more after the line's previous one. So far there are {n}.",
+  "method.adaptSeen":
+    "In your last {n} reviews you remembered {pct}%, and the algorithm expected {exp}%.",
+  "method.adaptLonger":
+    "Your waits are {x}% longer than standard.",
+  "method.adaptShorter":
+    "Your waits are {x}% shorter than standard.",
+  "method.adaptSame":
+    "Your waits don't need changing.",
   "method.levels": "Levels",
   "method.levelsInFsrs":
     "With FSRS these only group lines in the charts; they don't set any date.",

@@ -102,7 +102,7 @@ export default {
     "Um repertório é uma abertura para uma cor, dividida em capítulos. Cada capítulo vem de um PGN com as suas variantes.\nCada caminho desde o primeiro lance até ao fim de uma variante é uma linha. O que revês são as linhas: cada uma tem o seu nível, a sua data e o seu histórico. Podes pausar as que não queres rever.",
   "about.method.h": "Método de memorização",
   "about.method.body":
-    "Com níveis fixos, cada revisão sem erros sobe a linha um nível e um erro devolve-a ao primeiro. Podes mudar quantos níveis há, os nomes e as esperas.\nCom Anki (FSRS), o algoritmo calcula a data a partir das tuas respostas e do teu histórico com essa linha. Ao mudar de método, parte do intervalo que cada linha já tinha.\nUma linha considera-se retida quando a próxima revisão é daqui a um mês ou mais. Estes são os teus níveis:",
+    "Com níveis fixos, cada revisão sem erros sobe a linha um nível e um erro devolve-a ao primeiro. Podes mudar quantos níveis há, os nomes e as esperas.\nCom Anki (FSRS), o algoritmo calcula a data a partir das tuas respostas e do teu histórico com essa linha. Ao mudar de método, parte do intervalo que cada linha já tinha. O objetivo é recordares 90 % das linhas na sua data; a partir de 100 revisões, adapta também as esperas à tua própria memória.\nUma linha considera-se retida quando a próxima revisão é daqui a um mês ou mais. Estes são os teus níveis:",
   "about.practice.h": "Prática",
   "about.practice.body":
     "Jogas os lances do teu lado e o ChessMemo responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.\nPara te lembrares de praticar, ativa os avisos ou adiciona um evento diário ao calendário em Ajustes → Prática.",
@@ -406,6 +406,20 @@ export default {
     "O algoritmo que o Anki usa. Estima quão bem recordas cada linha e escolhe a data pelas tuas respostas: De novo, Difícil, Bom ou Fácil.",
   "method.switch":
     "Podes mudar quando quiseres. As datas já marcadas mantêm-se; o novo método aplica-se a partir da próxima revisão de cada linha.",
+  "method.adapt":
+    "Adaptar as esperas à minha memória",
+  "method.adaptHelp":
+    "Compara quantas vezes recordas uma linha na sua data com o que o algoritmo esperava, e alonga ou encurta todas as esperas. As datas já marcadas não mudam.",
+  "method.adaptNeed":
+    "Precisa de {min} revisões com este método, feitas um dia ou mais depois da anterior dessa linha. Até agora há {n}.",
+  "method.adaptSeen":
+    "Nas tuas últimas {n} revisões recordaste {pct} %, e o algoritmo esperava {exp} %.",
+  "method.adaptLonger":
+    "As tuas esperas são {x} % mais longas do que o normal.",
+  "method.adaptShorter":
+    "As tuas esperas são {x} % mais curtas do que o normal.",
+  "method.adaptSame":
+    "As tuas esperas não precisam de mudar.",
   "method.levels": "Níveis",
   "method.levelsInFsrs":
     "Com o FSRS só agrupam as linhas nos gráficos; não definem datas.",

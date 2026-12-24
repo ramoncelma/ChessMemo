@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 import { positionKey } from "./chessUtil";
+import type { ReviewEntry } from "./storage";
 import type { LineMove, Study } from "./types";
 
 // The cloud copy of a line keeps only its moves' names ("e4 e5 Nf3"): the squares and
@@ -100,4 +101,21 @@ export function unpackMoves(text: string, notes: unknown): LineMove[] | null {
       ...(typeof n[i] === "string" ? { comment: n[i] } : {}),
     })) ?? null
   );
+}
+
+// The review log grows every day, so in the cloud each review is a short list:
+// [when, remembered] or [when, grade 1-4, line, days, stability].
+const GRADES = ["again", "hard", "good", "easy"] as const;
+
+export const packLog = (log: ReviewEntry[]): unknown[][] =>
+  log.map((e) =>
+    e.grade
+      ? [e.ts, GRADES.indexOf(e.grade) + 1, e.line ?? null, e.days ?? null, e.stability ?? null]
+      : [e.ts, e.correct ? 1 : 0],
+  );
+
+export function unpackReview(v: unknown[]): object {
+  if (v.length < 3) return { ts: v[0], correct: v[1] === 1 };
+  const grade = GRADES[Number(v[1]) - 1];
+  return { ts: v[0], correct: grade !== "again", grade, line: v[2], days: v[3], stability: v[4] };
 }

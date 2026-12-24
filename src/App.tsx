@@ -11,6 +11,7 @@ import { Practice } from "./pages/Practice";
 import { updateReminder } from "./reminder";
 import { go, TABS, useRoute, type Tab } from "./route";
 import { useSettings } from "./settings";
+import { loadReviewLog } from "./storage";
 import { getProfile, startAutoSync, syncOnStart } from "./sync";
 import { useStudies, type LineItem, type PositionItem } from "./useStudies";
 
@@ -32,7 +33,10 @@ type Drill =
 const login = finishLichessLogin();
 let loginResult: LoginResult | null = null;
 const startup = Promise.all([
-  syncOnStart().finally(startAutoSync),
+  syncOnStart()
+    .finally(startAutoSync)
+    .then(loadReviewLog) // the scheduler learns from it
+    .catch(() => {}),
   login?.then((r) => {
     loginResult = r;
   }),

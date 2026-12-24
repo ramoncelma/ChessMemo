@@ -144,6 +144,7 @@ export interface Settings {
   // Which source drives ranking — see WeightRankingSource above.
   weightRankingSource: WeightRankingSource;
   memorizationMethod: MemorizationMethod;
+  adaptWaits: boolean; // FSRS waits adjusted to the user, see `adapt.ts`
   srsLevels: SrsLevelConfig[];
 }
 
@@ -190,6 +191,7 @@ const DEFAULTS: Settings = {
   lichessUntilYear: null,
   weightRankingSource: "gm",
   memorizationMethod: "sr",
+  adaptWaits: true,
   srsLevels: DEFAULT_SRS_LEVELS,
 };
 
@@ -315,6 +317,7 @@ export function sanitizeSettings(raw: unknown): Settings {
       ["sr", "fsrs"],
       "sr",
     ),
+    adaptWaits: bool(r.adaptWaits, d.adaptWaits),
     srsLevels: levels(r.srsLevels),
   };
 }

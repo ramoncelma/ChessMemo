@@ -54,6 +54,8 @@ same address, each with their own data and tokens.
   2 weeks, 1, 2, 3 and 6 months. Names and waits are editable, and levels can be added or
   removed (owner decision).
 - S2. FSRS ("Anki"). Changing method must keep each line's progress.
+- S3. FSRS's waits adapt to how long the user really remembers, after 100 reviews. The screen
+  says what it's based on, and it can be turned off. It never moves dates already set.
 
 ### Statistics
 

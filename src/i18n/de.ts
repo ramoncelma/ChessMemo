@@ -104,7 +104,7 @@ export default {
     "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.",
   "about.method.h": "Lernmethode",
   "about.method.body":
-    "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
+    "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte. Ziel ist, dass du zum Termin 90 % der Linien noch weißt; ab 100 Wiederholungen passt er die Wartezeiten auch an dein eigenes Gedächtnis an.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
   "about.practice.h": "Üben",
   "about.practice.body":
     "Du spielst die Züge deiner Seite, ChessMemo antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.",
@@ -407,6 +407,20 @@ export default {
     "Der Algorithmus von Anki. Er schätzt, wie gut du jede Linie behältst, und wählt den Termin nach deinen Antworten: Nochmal, Schwer, Gut oder Leicht.",
   "method.switch":
     "Du kannst jederzeit wechseln. Bereits gesetzte Termine bleiben; die neue Methode gilt ab der nächsten Wiederholung jeder Linie.",
+  "method.adapt":
+    "Wartezeiten an mein Gedächtnis anpassen",
+  "method.adaptHelp":
+    "Vergleicht, wie oft du eine Linie zum Termin noch weißt, mit der Erwartung des Algorithmus und verlängert oder verkürzt alle Wartezeiten. Schon gesetzte Termine bleiben.",
+  "method.adaptNeed":
+    "Dafür braucht es {min} Wiederholungen mit dieser Methode, jeweils mindestens einen Tag nach der vorigen derselben Linie. Bisher sind es {n}.",
+  "method.adaptSeen":
+    "In deinen letzten {n} Wiederholungen wusstest du {pct} %, erwartet waren {exp} %.",
+  "method.adaptLonger":
+    "Deine Wartezeiten sind {x} % länger als üblich.",
+  "method.adaptShorter":
+    "Deine Wartezeiten sind {x} % kürzer als üblich.",
+  "method.adaptSame":
+    "Deine Wartezeiten brauchen keine Änderung.",
   "method.levels": "Stufen",
   "method.levelsInFsrs":
     "Mit FSRS gruppieren sie nur die Linien in den Diagrammen; Termine setzen sie nicht.",

@@ -237,7 +237,7 @@ describe("cloud sync", () => {
       const main = gh.only().revisions[0];
       expect(main).not.toContain("p1");
       expect(main).not.toContain("fenBefore");
-      expect(JSON.parse(main).v).toBe(2); // refused, not misread, by earlier versions
+      expect(JSON.parse(main).v).toBe(3); // refused, not misread, by earlier versions
       expect(stats().public).toBe(false);
       expect(main + stats().revisions[0]).not.toContain("SECRET");
     });
@@ -333,7 +333,7 @@ describe("cloud sync", () => {
   it("asks to update when the copy is from a later version", async () => {
     await device("a");
     await createProfile("me", "t");
-    gh.only().revisions.push(JSON.stringify({ v: 3, data: {} }));
+    gh.only().revisions.push(JSON.stringify({ v: 4, data: {} }));
     await syncOnStart();
     expect(getSyncState()).toMatchObject({ kind: "error", code: "newer" });
     expect(await ids()).toEqual(["a"]);

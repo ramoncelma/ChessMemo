@@ -10,7 +10,7 @@ import {
   statsOf,
   type Backup,
 } from "./backup";
-import { packStudies } from "./compact";
+import { packLog, packStudies } from "./compact";
 import {
   decryptJson,
   deriveSyncKey,
@@ -31,6 +31,7 @@ import {
   type SyncErrorCode,
 } from "./gist";
 import { forgetStats, noteStats, readStats, uploadStats, type StatsRef } from "./syncStats";
+import type { ReviewEntry } from "./storage";
 import type { Study } from "./types";
 
 export { SyncError, type SyncErrorCode };
@@ -51,6 +52,7 @@ const PROFILE_KEY = "chessmemo.profile";
 const SYNC_KEY = "chessmemo.syncKey"; // IndexedDB, holds a CryptoKey
 const BASE_KEY = "chessmemo.syncBase"; // IndexedDB, never exported
 const STUDIES = "chessmemo.studies";
+const LOG = "chessmemo.reviewlog";
 const GIST_FILE = "chessmemo.json";
 const GIST_DESC_PREFIX = "ChessMemo profile: ";
 const PUSH_DELAY_MS = 5_000;
@@ -201,12 +203,14 @@ async function sealKey(): Promise<SyncKey | undefined> {
 }
 
 // What goes in the gist: the backup in its compact form. Versions of the app that
-// don't know it must refuse it rather than drop what they can't read, hence `v: 2`.
+// don't know it must refuse it rather than drop what they can't read, hence `v: 3`
+// (2 had the review log in full, with less in it).
 async function seal(b: Backup, stats: StatsRef | undefined, k?: SyncKey): Promise<string> {
   const data: Record<string, unknown> = { ...b.data };
   data[STUDIES] = await packStudies((data[STUDIES] ?? []) as Study[]);
+  data[LOG] = packLog((data[LOG] ?? []) as ReviewEntry[]);
   for (const key of Object.keys(statsOf(b))) delete data[key];
-  const compact = { ...b, v: 2, data, stats };
+  const compact = { ...b, v: 3, data, stats };
   return JSON.stringify(k ? await encryptJson(compact, k) : compact);
 }
 

@@ -207,3 +207,35 @@ test("connect to Lichess and disconnect", async ({ page }) => {
   await expect(connect).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("lio_");
 });
+
+test("FSRS adapts to the user, and says what it's based on", async ({ page }) => {
+  await importPgn(page, "1. e4 e5");
+  await page.goto("./#settings/method");
+  await page.getByText("Anki (FSRS)").click();
+  await expect(page.getByText("So far there are 0.")).toBeVisible();
+
+  // Forgets one line in four, 10 days after a review that was to last 10 days.
+  await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const open = indexedDB.open("keyval-store");
+        open.onsuccess = () => {
+          const tx = open.result.transaction("keyval", "readwrite");
+          const log = Array.from({ length: 200 }, (_, i) => ({
+            ts: Date.now() - (200 - i) * 60_000,
+            correct: i % 4 > 0,
+            grade: i % 4 ? "good" : "again",
+            line: "abcd1234",
+            days: 10,
+            stability: 10,
+          }));
+          tx.objectStore("keyval").put(log, "chessmemo.reviewlog");
+          tx.oncomplete = done;
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByText(/remembered 75%.*expected 90%.*% shorter/)).toBeVisible();
+  await page.getByText("Adapt the waits to my memory").click();
+  await expect(page.getByText(/remembered 75%/)).toHaveCount(0);
+});

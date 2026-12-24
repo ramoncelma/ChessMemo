@@ -1,4 +1,6 @@
-import { NumberField, Segmented } from "../../components/ui";
+import { useEffect, useState } from "react";
+import { fitWaits, MIN_REVIEWS, type WaitFit } from "../../adapt";
+import { NumberField, Segmented, Toggle } from "../../components/ui";
 import { levelName, useT } from "../../i18n";
 import {
   DEFAULT_SRS_LEVELS,
@@ -6,6 +8,7 @@ import {
   useSettings,
   type SrsLevelConfig,
 } from "../../settings";
+import { loadReviewLog } from "../../storage";
 
 const UNITS = {
   minute: 60_000,
@@ -20,6 +23,46 @@ function split(ms: number): { value: number; unit: Unit } {
   for (const unit of ["month", "week", "day", "hour"] as const)
     if (ms % UNITS[unit] === 0) return { value: ms / UNITS[unit], unit };
   return { value: Math.round(ms / UNITS.minute), unit: "minute" };
+}
+
+// FSRS waits adjusted to the user, and what that is based on.
+function Adapt() {
+  const t = useT();
+  const { adaptWaits } = useSettings();
+  const [fit, setFit] = useState<WaitFit | null>(null);
+  useEffect(() => {
+    void loadReviewLog().then((log) => setFit(fitWaits(log)));
+  }, []);
+  const change = fit ? Math.round((fit.factor - 1) * 100) : 0;
+  const percent = (x: number) => Math.round(x * 100);
+  return (
+    <section>
+      <Toggle
+        title={t("method.adapt")}
+        help={t("method.adaptHelp")}
+        checked={adaptWaits}
+        onChange={(v) => updateSettings({ adaptWaits: v })}
+      />
+      {adaptWaits && fit && (
+        <p className="muted small">
+          {fit.used < MIN_REVIEWS
+            ? t("method.adaptNeed", { min: MIN_REVIEWS, n: fit.used })
+            : `${t("method.adaptSeen", {
+                n: fit.used,
+                pct: percent(fit.recalled),
+                exp: percent(fit.expected),
+              })} ${t(
+                change > 0
+                  ? "method.adaptLonger"
+                  : change < 0
+                    ? "method.adaptShorter"
+                    : "method.adaptSame",
+                { x: Math.abs(change) },
+              )}`}
+        </p>
+      )}
+    </section>
+  );
 }
 
 export function Method() {
@@ -42,6 +85,7 @@ export function Method() {
       />
       <p className="muted small">{t(method === "sr" ? "method.srHelp" : "method.fsrsHelp")}</p>
       <p className="muted small">{t("method.switch")}</p>
+      {method === "fsrs" && <Adapt />}
 
       <section>
         <h3 className="section-label">{t("method.levels")}</h3>

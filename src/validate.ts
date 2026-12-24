@@ -1,5 +1,5 @@
 import { safeGameUrl, uuid } from "./chessUtil";
-import { unpackMoves } from "./compact";
+import { unpackMoves, unpackReview } from "./compact";
 import type { RealGame } from "./games";
 import { buildLines } from "./pgn";
 import { SPEEDS } from "./settings";
@@ -164,9 +164,21 @@ export function sanitizeGames(raw: unknown): RealGame[] {
 
 export function sanitizeLog(raw: unknown): ReviewEntry[] {
   return list(raw)
+    .map((e) => (Array.isArray(e) ? unpackReview(e) : e))
     .filter(isObj)
     .filter((e) => num(e.ts) !== undefined)
-    .map((e) => ({ ts: e.ts as number, correct: e.correct === true }));
+    .map((e) => {
+      const grade = (["again", "hard", "good", "easy"] as const).find((g) => g === e.grade);
+      const [days, stability] = [num(e.days), num(e.stability)];
+      return {
+        ts: e.ts as number,
+        correct: e.correct === true,
+        ...(grade ? { grade } : {}),
+        ...(typeof e.line === "string" ? { line: e.line.slice(0, 8) } : {}),
+        ...(days !== undefined ? { days } : {}),
+        ...(stability !== undefined ? { stability } : {}),
+      };
+    });
 }
 
 // Cache entries are plain numbers keyed by position; keep the well-formed ones.

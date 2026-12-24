@@ -103,7 +103,7 @@ export default {
     "Un repertorio es una apertura para un color, dividida en capítulos. Cada capítulo sale de un PGN con sus variantes.\nCada camino desde la primera jugada hasta el final de una variante es una línea. Lo que repasas son las líneas: cada una tiene su nivel, su fecha y su historial. Puedes pausar las que no quieras repasar.",
   "about.method.h": "Método de memorización",
   "about.method.body":
-    "Con niveles fijos, cada repaso sin fallos sube la línea un nivel y un fallo la devuelve al primero. Puedes cambiar cuántos niveles hay, sus nombres y sus esperas.\nCon Anki (FSRS), el algoritmo calcula la fecha a partir de tus respuestas y de tu historial con esa línea. Al cambiar de método, parte del intervalo que cada línea ya tenía.\nUna línea se considera retenida cuando su próximo repaso es dentro de un mes o más. Estos son tus niveles:",
+    "Con niveles fijos, cada repaso sin fallos sube la línea un nivel y un fallo la devuelve al primero. Puedes cambiar cuántos niveles hay, sus nombres y sus esperas.\nCon Anki (FSRS), el algoritmo calcula la fecha a partir de tus respuestas y de tu historial con esa línea. Al cambiar de método, parte del intervalo que cada línea ya tenía. Busca que recuerdes el 90 % de las líneas en su fecha; a partir de 100 repasos, adapta además las esperas a tu propia memoria.\nUna línea se considera retenida cuando su próximo repaso es dentro de un mes o más. Estos son tus niveles:",
   "about.practice.h": "Práctica",
   "about.practice.body":
     "Tú juegas las jugadas de tu bando y ChessMemo responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.",
@@ -406,6 +406,20 @@ export default {
     "El algoritmo que usa Anki. Estima cuánto recuerdas cada línea y elige la fecha según tus respuestas: Otra vez, Difícil, Bien o Fácil.",
   "method.switch":
     "Puedes cambiar cuando quieras. Las fechas ya puestas se mantienen; el nuevo método se aplica desde el próximo repaso de cada línea.",
+  "method.adapt":
+    "Adaptar las esperas a mi memoria",
+  "method.adaptHelp":
+    "Compara cuántas veces recuerdas una línea en su fecha con lo que esperaba el algoritmo, y alarga o acorta todas las esperas. Las fechas ya puestas no cambian.",
+  "method.adaptNeed":
+    "Necesita {min} repasos con este método, hechos un día o más después del anterior de esa línea. De momento hay {n}.",
+  "method.adaptSeen":
+    "En tus últimos {n} repasos recordaste el {pct} %, y el algoritmo esperaba el {exp} %.",
+  "method.adaptLonger":
+    "Tus esperas son un {x} % más largas de lo normal.",
+  "method.adaptShorter":
+    "Tus esperas son un {x} % más cortas de lo normal.",
+  "method.adaptSame":
+    "Tus esperas no necesitan cambios.",
   "method.levels": "Niveles",
   "method.levelsInFsrs":
     "Con FSRS solo agrupan las líneas en los gráficos; no fijan ninguna fecha.",

@@ -103,7 +103,7 @@ export default {
     "Un répertoire est une ouverture pour une couleur, divisée en chapitres. Chaque chapitre vient d'un PGN avec ses variantes.\nChaque chemin du premier coup à la fin d'une variante est une ligne. Ce sont les lignes que vous révisez : chacune a son niveau, sa date et son historique. Vous pouvez suspendre celles que vous ne voulez pas réviser.",
   "about.method.h": "Méthode de mémorisation",
   "about.method.body":
-    "Avec les niveaux fixes, chaque révision sans faute fait monter la ligne d'un niveau et une faute la ramène au premier. Vous pouvez changer le nombre de niveaux, leurs noms et leurs délais.\nAvec Anki (FSRS), l'algorithme calcule la date d'après vos réponses et votre historique avec la ligne. Lors du changement, il part de l'intervalle que chaque ligne avait déjà.\nUne ligne est considérée comme retenue quand sa prochaine révision est dans un mois ou plus. Voici vos niveaux :",
+    "Avec les niveaux fixes, chaque révision sans faute fait monter la ligne d'un niveau et une faute la ramène au premier. Vous pouvez changer le nombre de niveaux, leurs noms et leurs délais.\nAvec Anki (FSRS), l'algorithme calcule la date d'après vos réponses et votre historique avec la ligne. Lors du changement, il part de l'intervalle que chaque ligne avait déjà. Le but est que vous reteniez 90 % des lignes à leur date ; à partir de 100 révisions, les délais s'adaptent aussi à votre propre mémoire.\nUne ligne est considérée comme retenue quand sa prochaine révision est dans un mois ou plus. Voici vos niveaux :",
   "about.practice.h": "Pratique",
   "about.practice.body":
     "Vous jouez les coups de votre camp et ChessMemo répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.",
@@ -407,6 +407,20 @@ export default {
     "L'algorithme d'Anki. Il estime votre mémoire de chaque ligne et choisit la date selon vos réponses : À revoir, Difficile, Bien ou Facile.",
   "method.switch":
     "Vous pouvez changer à tout moment. Les dates fixées restent ; la nouvelle méthode s'applique dès la prochaine révision de chaque ligne.",
+  "method.adapt":
+    "Adapter les délais à ma mémoire",
+  "method.adaptHelp":
+    "Compare le nombre de fois où vous vous souvenez d'une ligne à sa date avec ce que prévoyait l'algorithme, et allonge ou raccourcit tous les délais. Les dates déjà fixées ne changent pas.",
+  "method.adaptNeed":
+    "Il faut {min} révisions avec cette méthode, faites au moins un jour après la précédente de la même ligne. Pour l'instant, il y en a {n}.",
+  "method.adaptSeen":
+    "Lors de vos {n} dernières révisions, vous vous êtes souvenu de {pct} % des lignes ; l'algorithme prévoyait {exp} %.",
+  "method.adaptLonger":
+    "Vos délais sont {x} % plus longs que la normale.",
+  "method.adaptShorter":
+    "Vos délais sont {x} % plus courts que la normale.",
+  "method.adaptSame":
+    "Vos délais n'ont pas besoin de changer.",
   "method.levels": "Niveaux",
   "method.levelsInFsrs":
     "Avec FSRS, ils servent seulement à regrouper les lignes dans les graphiques.",

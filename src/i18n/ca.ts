@@ -103,7 +103,7 @@ export default {
     "Un repertori és una obertura per a un color, dividida en capítols. Cada capítol surt d'un PGN amb les seves variants.\nCada camí des de la primera jugada fins al final d'una variant és una línia. El que repasses són les línies: cadascuna té el seu nivell, la seva data i el seu historial. Pots pausar les que no vulguis repassar.",
   "about.method.h": "Mètode de memorització",
   "about.method.body":
-    "Amb nivells fixos, cada repàs sense errors puja la línia un nivell i un error la torna al primer. Pots canviar quants nivells hi ha, els noms i les esperes.\nAmb Anki (FSRS), l'algorisme calcula la data a partir de les teves respostes i del teu historial amb aquella línia. En canviar de mètode, parteix de l'interval que cada línia ja tenia.\nUna línia es considera retinguda quan el pròxim repàs és d'aquí a un mes o més. Aquests són els teus nivells:",
+    "Amb nivells fixos, cada repàs sense errors puja la línia un nivell i un error la torna al primer. Pots canviar quants nivells hi ha, els noms i les esperes.\nAmb Anki (FSRS), l'algorisme calcula la data a partir de les teves respostes i del teu historial amb aquella línia. En canviar de mètode, parteix de l'interval que cada línia ja tenia. Busca que recordis el 90 % de les línies en la seva data; a partir de 100 repassos, també adapta les esperes a la teva memòria.\nUna línia es considera retinguda quan el pròxim repàs és d'aquí a un mes o més. Aquests són els teus nivells:",
   "about.practice.h": "Pràctica",
   "about.practice.body":
     "Tu jugues les jugades del teu bàndol i ChessMemo respon pel rival. En acabar la línia dius com ha anat: Un altre cop, Difícil, Bé o Fàcil.\nUna jugada equivocada, una pista o trigar més de 30 segons compta com a error. Si jugues una altra jugada del teu repertori, la sessió segueix per aquella línia. Les línies fallades tornen al final de la sessió fins que et surten bé; aquestes voltes extra no canvien cap data.\nPots practicar una línia abans que toqui: si surt bé, la data no canvia.\nPer recordar-te de practicar, activa els avisos o afegeix un esdeveniment diari al calendari a Ajustos → Pràctica.",
@@ -406,6 +406,20 @@ export default {
     "L'algorisme que fa servir Anki. Estima com recordes cada línia i tria la data segons les teves respostes: Un altre cop, Difícil, Bé o Fàcil.",
   "method.switch":
     "Pots canviar quan vulguis. Les dates ja posades es mantenen; el nou mètode s'aplica des del pròxim repàs de cada línia.",
+  "method.adapt":
+    "Adapta les esperes a la meva memòria",
+  "method.adaptHelp":
+    "Compara quantes vegades recordes una línia en la seva data amb el que esperava l'algorisme, i allarga o escurça totes les esperes. Les dates ja posades no canvien.",
+  "method.adaptNeed":
+    "Necessita {min} repassos amb aquest mètode, fets un dia o més després de l'anterior d'aquella línia. De moment n'hi ha {n}.",
+  "method.adaptSeen":
+    "En els teus últims {n} repassos vas recordar el {pct} %, i l'algorisme esperava el {exp} %.",
+  "method.adaptLonger":
+    "Les teves esperes són un {x} % més llargues del normal.",
+  "method.adaptShorter":
+    "Les teves esperes són un {x} % més curtes del normal.",
+  "method.adaptSame":
+    "Les teves esperes no necessiten canvis.",
   "method.levels": "Nivells",
   "method.levelsInFsrs":
     "Amb FSRS només agrupen les línies als gràfics; no fixen cap data.",

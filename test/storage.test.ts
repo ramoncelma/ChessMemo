@@ -49,7 +49,7 @@ describe("backup", () => {
 
   it("rejects what isn't a backup and leaves the data alone", async () => {
     await set(STUDIES, [makeStudy("1. e4 e5")]);
-    for (const bad of [null, [], "x", {}, { v: 3, data: {} }, { v: 1 }])
+    for (const bad of [null, [], "x", {}, { v: 4, data: {} }, { v: 1 }])
       await expect(importAll(bad)).rejects.toThrow(InvalidBackupError);
     expect(await get<Study[]>(STUDIES)).toHaveLength(1);
   });

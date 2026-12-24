@@ -18,7 +18,7 @@ storage  persistentCache  validate  backup  crypto
 | --- | --- | --- |
 | Shell | `App.tsx`, `route.ts` | The screen is in the URL hash, e.g. `#read/<study>/<chapter>/<line>`. `go` opens a screen, `swap` changes it without a history step, `up` is the app's own Back. Pages load on demand. |
 | Repertoires | `pgnTree.ts`, `pgn.ts`, `chapterEdit.ts`, `addToRepertoire.ts`, `useStudies.ts` | PGN → tree → lines. `useStudies` owns every change. `replaceTree` rewrites a chapter and keeps the progress of the lines that remain. |
-| Scheduling | `srs.ts`, `clock.ts`, `stats.ts` | Fixed levels or FSRS. `clock.ts` freezes time during vacations. |
+| Scheduling | `srs.ts`, `adapt.ts`, `clock.ts`, `stats.ts` | Fixed levels or FSRS. `clock.ts` freezes time during vacations. |
 | Probabilities | `weights.ts`, `coverage.ts` | Explorer client, line probability, coverage. |
 | Engine | `engine.ts`, `localEngine.ts`, `engineCache.ts` | Lichess Cloud Eval first, then Stockfish on the device. `lookupEval` gives a position's score, `lookupPair` two that can be compared, `moveLoss` compares two moves. |
 | Background work | `studyJobs.ts`, `requestQueue.ts` | Fills in probabilities and scores. What the user is looking at goes first. |
@@ -34,6 +34,13 @@ storage  persistentCache  validate  backup  crypto
 **Probability of a line.** The product, over the opponent's moves, of games with that move
 divided by games in that position. The user's own moves count as certain. A missing
 position makes the result unknown (`undefined`); a move nobody played makes it 0.
+
+**Adapting FSRS.** Each entry in the review log has the days since the line's previous review
+and how long FSRS thought it would last (its stability). `adapt.ts` finds the single factor on
+that stability that best explains what was remembered, pulled towards 1 while there are few
+reviews, and `srs.ts` multiplies the waits by it. The stored stability isn't touched, so the
+estimate doesn't feed on itself and can be turned off at any time. `test/adapt.test.ts` checks
+it with simulated learners.
 
 **Coverage.** Walks a repertoire's lines as a tree. Opponent replies add up; alternatives
 of our own don't, and the best covered one counts.
@@ -62,8 +69,8 @@ nothing, so background work can't save the old data over the new (`replaceData`)
 The check and the upload are two requests, so two devices uploading within the same second
 can still collide; the gist's history keeps both versions.
 
-What's uploaded isn't a backup file but a smaller form of it (`v: 2`; backup files are
-`v: 1`, and `readBackup` takes both). Lines keep only their moves' names, and `compact.ts`
+What's uploaded isn't a backup file but a smaller form of it (`v: 3`; backup files are
+`v: 1`, and `readBackup` takes them all). Lines keep only their moves' names, and `compact.ts`
 works the positions out again; a line that wouldn't come back the same is kept in full.
 Versions of the app that don't know a format must refuse it, not drop what they can't
 read: raise `v` whenever an earlier version would misread the change.
@@ -86,7 +93,7 @@ IndexedDB (`idb-keyval`):
 | Key | Content | In backups and gist |
 | --- | --- | --- |
 | `chessmemo.studies` | `Study[]` (see `types.ts`) | yes |
-| `chessmemo.reviewlog` | review dates and results | yes |
+| `chessmemo.reviewlog` | each review: date, grade, line, days since the previous one and expected duration (the last four, since December 2026) | yes |
 | `chessmemo.lichessGames`, `chessmemo.manualGames` | games | yes |
 | `chessmemo.mastersCache.v3`, `chessmemo.lichessCache.v2` | explorer results, keyed `filters::position` | current filters only |
 | `chessmemo.evalCache.v2` | engine scores | yes |

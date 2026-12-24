@@ -65,9 +65,9 @@ export async function exportAll(): Promise<Backup> {
 
 // Validate an untrusted payload and bring old cache formats up to date.
 export function readBackup(raw: unknown): Backup {
-  if (isObj(raw) && typeof raw.v === "number" && raw.v > 2) throw new NewerBackupError();
-  // 2 is the cloud's compact form: `sanitizeStudies` reads both.
-  if (!isObj(raw) || (raw.v !== 1 && raw.v !== 2) || !isObj(raw.data))
+  if (isObj(raw) && typeof raw.v === "number" && raw.v > 3) throw new NewerBackupError();
+  // 2 and 3 are the cloud's compact forms: `validate.ts` reads them all.
+  if (!isObj(raw) || ![1, 2, 3].includes(raw.v as number) || !isObj(raw.data))
     throw new InvalidBackupError();
   const d = raw.data;
   const settings = isObj(raw.settings) ? { ...raw.settings } : undefined;

@@ -1,6 +1,8 @@
 import { get, set, setMany, update } from "idb-keyval";
+import { learnFrom } from "./adapt";
 import { markDirty } from "./dirty";
 import { sanitizeStudies } from "./validate";
+import type { Grade } from "./srs";
 import type { Study } from "./types";
 
 const STUDIES_KEY = "chessmemo.studies";
@@ -35,19 +37,31 @@ export async function saveStudies(studies: Study[]): Promise<void> {
   markDirty();
 }
 
+// Reviews made before 2027 only have the first two fields. The rest is what it takes to
+// learn how long this user remembers things, and can't be worked out later.
 export interface ReviewEntry {
   ts: number;
   correct: boolean;
+  grade?: Grade;
+  line?: string; // start of the line's id
+  days?: number; // since the line's previous review
+  stability?: number; // days FSRS thought it would last, before this review
 }
 
 export async function loadReviewLog(): Promise<ReviewEntry[]> {
-  return (await get<ReviewEntry[]>(LOG_KEY)) ?? [];
+  const log = (await get<ReviewEntry[]>(LOG_KEY)) ?? [];
+  learnFrom(log);
+  return log;
 }
 
-export async function appendReview(correct: boolean): Promise<void> {
-  await update<ReviewEntry[]>(LOG_KEY, (log) => [
-    ...(log ?? []),
-    { ts: Date.now(), correct },
-  ]);
+export async function appendReview(
+  review: Omit<ReviewEntry, "ts" | "correct"> & { grade: Grade },
+): Promise<void> {
+  const entry = { ts: Date.now(), correct: review.grade !== "again", ...review };
+  await update<ReviewEntry[]>(LOG_KEY, (log) => {
+    const next = [...(log ?? []), entry];
+    learnFrom(next);
+    return next;
+  });
   markDirty();
 }

@@ -7,7 +7,7 @@ import { moveLoss } from "../engineCache";
 import { useT } from "../i18n";
 import { lichessAnalysisUrl } from "../lichess";
 import { getSettings } from "../settings";
-import { grade, isDue, RESPONSE_TIMEOUT_MS, type Grade } from "../srs";
+import { grade, isDue, memoryOf, RESPONSE_TIMEOUT_MS, type Grade } from "../srs";
 import { appendReview } from "../storage";
 import type { Line, Study } from "../types";
 import type { LineItem } from "../useStudies";
@@ -265,7 +265,7 @@ function OneLine({
         lineTimes: [...live.lineTimes, total].slice(-MAX_TIMES),
         moveTimes,
       });
-      void appendReview(g !== "again");
+      void appendReview({ grade: g, line: line.id.slice(0, 8), ...memoryOf(live.sched) });
     }
     onFinished(g === "again");
   }

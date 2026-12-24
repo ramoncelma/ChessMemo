@@ -20,11 +20,12 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 
 **Next**
 
-- FSRS adjusted to the user's own review history.
+- Import directly from a Lichess study link.
 
 **Later**
 
-- Import directly from a Lichess study link.
+- Fit all of FSRS's parameters to the user, instead of one correction (`adapt.ts`). The review
+  log has what it takes since December 2026, but it needs 1,000 reviews or more.
 - A custom domain, which would also isolate the app's storage (see `SECURITY.md`).
 
 **Decided against** (don't propose again without a new reason)
@@ -50,6 +51,7 @@ Found in the December 2026 audit unless noted. Each has a test where possible.
 | Network errors were stored as "not analysed" or 0 % | Keep "failed", "nothing there" and "zero" apart |
 | Uploads overwrote what another device had saved | Check the revision before writing |
 | Linking a device threw away its local data | Combine; don't replace |
+| The review log kept only the date and whether it was right, so years of reviews couldn't teach anything about the user | Record what happened in full: it can't be worked out later |
 | Changing to FSRS restarted every line | Treat scheduling changes as data migrations |
 | Custom levels were saved but never shown | Test a feature from the user's side |
 | New screens were written only in English | Tests now compare the six languages |
