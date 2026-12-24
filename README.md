@@ -1,40 +1,39 @@
 # ChessMemo
 
-A spaced-repetition trainer for chess openings and tactics, built as an
-installable web app (PWA). Works in any modern browser on iOS, Android, and
-desktop — no app store required.
+Memorise your chess openings with spaced repetition. ChessMemo is an installable
+web app that runs entirely in the browser: no account, no server.
 
-Import a PGN, pick which side you play, and ChessMemo turns the moves into
-recall cards scheduled with the [FSRS](https://github.com/open-spaced-repetition)
-algorithm. Your progress is saved locally in the browser.
+**Use it:** https://ramoncelma.github.io/ChessMemo/
 
-## Tech
-
-- React + TypeScript + Vite
-- [chess.js](https://github.com/jhlywa/chess.js) — move rules
-- [react-chessboard](https://github.com/Clariity/react-chessboard) — board UI
-- [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) — scheduling
-- IndexedDB (via idb-keyval) for local storage
-- vite-plugin-pwa for offline / installable support
+- Import a PGN or a whole Lichess study, or build lines on a board.
+- Practise complete lines, scheduled by fixed levels you can edit or by FSRS
+  (the algorithm Anki uses).
+- See how often each line is played by masters and by Lichess players, and what
+  Stockfish thinks of it.
+- Explore positions, find gaps in your repertoire, and check your real Lichess and
+  Chess.com games against it.
+- Optionally sync devices through a secret GitHub gist, with end-to-end encryption
+  if you want it.
+- English, Spanish, Catalan, Portuguese, French and German.
 
 ## Develop
 
+Needs Node 22.12 or later.
+
 ```bash
 npm install
-npm run dev      # local dev server
-npm run build    # type-check + production build
-npm run preview  # preview the production build
+npm run dev      # development server
+npm run check    # type-check, tests and production build
 ```
 
-## Deploy
+Pushing to `claude/chess-spaced-repetition-app-bH1jZ` deploys to production.
 
-Pushing to the development branch triggers `.github/workflows/deploy.yml`,
-which builds the app and publishes it to GitHub Pages. Enable Pages once in
-**Settings → Pages → Source: GitHub Actions**.
+## Documentation
 
-## Roadmap
-
-- Phase 1 (now): frontend-only PWA, data stored in the browser, hosted free on
-  GitHub Pages.
-- Phase 2 (later): backend with user accounts and sync, custom domain, optional
-  native app store wrappers via Capacitor.
+| File | What's in it |
+| --- | --- |
+| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | What the app must do, and the decisions behind it |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code is organised, data formats and external APIs |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Known problems, planned improvements, and mistakes not to repeat |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threats, protections and what remains exposed |
+| [CLAUDE.md](CLAUDE.md) | Instructions for AI agents working on this repository |

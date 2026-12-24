@@ -1,0 +1,114 @@
+# Requirements
+
+What ChessMemo must do. "Owner decision" marks choices the owner made explicitly:
+don't change them without asking.
+
+## Purpose and users
+
+A chess player keeps their opening repertoires here and practises them until they can
+play them from memory. The owner uses it on phone and desktop. Others can use it from the
+same address, each with their own data and tokens.
+
+## Functional requirements
+
+### Repertoires
+
+- R1. A repertoire has a name, a side, one or more chapters and the game types it
+  applies to.
+- R2. Import from pasted PGN or a file, with variations and comments. A file with several
+  games (a Lichess study) becomes one chapter per game. Unreadable PGN is reported,
+  naming the move, and nothing is saved.
+- R3. Add to an existing chapter by merging: shared moves aren't repeated and existing
+  progress is kept.
+- R4. Build lines by playing them on a board.
+- R5. Rename and delete repertoires and chapters. Pause and resume lines. Pause all lines
+  rarer than a chosen limit.
+
+### Practice
+
+- P1. The unit is the complete line. The user plays their own side; the opponent's
+  moves play themselves.
+- P2. A wrong move, a hint, or more than 30 seconds is a miss.
+- P3. After each line the user grades it Again, Hard, Good or Easy. The app suggests one.
+- P4. Another move from the same chapter's repertoire is accepted, and practice continues
+  along that line.
+- P5. Missed lines return at the end of the session until played cleanly, without
+  changing the schedule again.
+- P6. Practising a line before it's due doesn't move its date when it goes well.
+- P7. Optional: accept moves Stockfish rates as equal; replay from the start after a miss;
+  ignore misses beyond a chosen depth.
+- P8. A mistake can be marked as a slip. That removes only that mistake.
+- P9. Position practice: single positions in random order. Doesn't affect the schedule
+  unless the user turns that on.
+- P10. Vacation mode: nothing new comes due, and there's no backlog on return.
+
+### Scheduling (Settings → Method)
+
+- S1. Fixed levels: a clean review moves up one level, Easy two; Hard repeats the level at
+  half its wait; a miss goes back to level 1. Default waits: 8 hours, 2 days, 5 days,
+  2 weeks, 1, 2, 3 and 6 months. Names and waits are editable, and levels can be added or
+  removed (owner decision).
+- S2. FSRS ("Anki"). Changing method must keep each line's progress.
+
+### Statistics
+
+- E1. For each line: how often opponents play it, from master games (GM) and from Lichess
+  players, with the calculation shown on request; results (White / draw / Black); and the
+  Stockfish score at the end.
+- E2. Filters: years for both sources; speeds and rating bands for Lichess. Lichess years
+  start in 2010 and GM years in 1952. Defaults: blitz, rapid and classical, all ratings
+  (owner decision).
+- E3. Both sources need the user's own Lichess token. Without it, no probabilities are
+  shown (owner decision: "all or nothing", no precomputed databases).
+- E4. Coverage of a repertoire: the share of games it follows to the end of its lines.
+- E5. Scores appear when choosing lines and when reading, not during practice, where they
+  would give the answer away (owner decision).
+
+### Reading and Explorer
+
+- X1. Read a chapter as a tree or line by line. Each move shows its frequency, results and
+  score. Lines are listed as in Practice.
+- X2. Explorer: a free board with at most 10 moves. Columns: in repertoire, move, number
+  of lines through it, Stockfish, GM, Lichess. Repertoire moves come first
+  (owner decision).
+- X3. Open the Explorer from a repertoire, a chapter or a position while reading.
+- X4. "Improve repertoire": common replies without an answer, by GM or Lichess, ordered by
+  how often the user would really meet them.
+
+### Games (never affect progress; owner decision)
+
+- G1. Guess the move: one move at a time, without showing the rest of the line. Then
+  another line, continue, or exit.
+- G2. Is this correct?: yes or no. False moves must be at least **three times the engine
+  tolerance** worse than the repertoire's. This is our reading of an ambiguous request;
+  confirm with the owner if it matters.
+- G3. Blunder killer: find the best answer to blunders (100 centipawns or more) by
+  opponents in the user's own games with that repertoire.
+
+### Real games
+
+- J1. Fetch games from Lichess and Chess.com, or add them by hand. If one site fails, the
+  other still works. Without a start date, the last 12 months.
+- J2. Leaving the repertoire from move 3 on is a deviation; earlier it is a different
+  opening (owner decision).
+- J3. "Fix mistakes" goes back to each position without revealing what was played, and
+  allows retries (owner decision).
+
+### Data and sync
+
+- D1. Everything is stored in the browser and works offline, except lookups and sync.
+- D2. Optional sync through a secret gist in the user's GitHub account, including stored
+  probabilities and scores so other devices don't look them up again (owner decision).
+- D3. Sync must never overwrite another device's changes silently.
+- D4. The Lichess token stays on each device and is never synced (owner decision).
+- D5. Optional encryption of the cloud copy with a passphrase.
+- D6. Export and restore a file with all data, without tokens.
+
+## Quality requirements
+
+- Six languages, complete: English, Spanish, Catalan, Portuguese (Portugal), French,
+  German.
+- Usable from 340 px wide, with touch, mouse and keyboard; zoom allowed; light and dark.
+- Contact only the hosts listed in `docs/ARCHITECTURE.md`. No analytics.
+- Respect Lichess's limits: one request at a time, and wait a minute after a 429.
+- An update never interrupts a practice session: the app offers it and the user chooses.

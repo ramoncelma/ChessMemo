@@ -1,0 +1,102 @@
+# Architecture
+
+React 19, TypeScript and Vite. No router, state library or backend.
+
+```
+pages/ + components/        screens and shared pieces of interface
+        │
+useStudies   settings   sync        state the screens use
+        │        │        │
+srs  weights  engine  games  pgn    logic, without React
+        │
+storage  persistentCache  validate  backup  crypto
+```
+
+## Modules
+
+| Area | Files | Notes |
+| --- | --- | --- |
+| Shell | `App.tsx`, `useTab.ts` | Tabs are URL hashes, so the browser's Back button works between them. Pages load on demand. |
+| Repertoires | `pgnTree.ts`, `pgn.ts`, `addToRepertoire.ts`, `useStudies.ts` | PGN → tree → lines. `useStudies` owns every change. |
+| Scheduling | `srs.ts`, `clock.ts`, `stats.ts` | Fixed levels or FSRS. `clock.ts` freezes time during vacations. |
+| Probabilities | `weights.ts`, `coverage.ts` | Explorer client, line probability, coverage. |
+| Engine | `engine.ts`, `engineCache.ts` | Lichess Cloud Eval. `moveLoss` compares two moves. |
+| Background work | `studyJobs.ts`, `requestQueue.ts` | Fills in probabilities and scores. What the user is looking at goes first. |
+| Real games | `games.ts` | Fetching and comparing with repertoires. |
+| Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
+| Sync | `sync.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
+| Text | `i18n/` | One file per language; all but English load on demand. |
+
+## How key things work
+
+**Probability of a line.** The product, over the opponent's moves, of games with that move
+divided by games in that position. The user's own moves count as certain. A missing
+position makes the result unknown (`undefined`); a move nobody played makes it 0.
+
+**Coverage.** Walks a repertoire's lines as a tree. Opponent replies add up; alternatives
+of our own don't, and the best covered one counts.
+
+**Sync.** The profile stores the gist revision it last saw. Before uploading, the app
+compares it with the current one:
+
+| Local changes | Gist changed | Result |
+| --- | --- | --- |
+| no | no | nothing |
+| yes | no | upload |
+| no | yes | download at start-up, or offer it if the app is already open |
+| yes | yes | conflict: the user combines, or picks a side |
+
+Combining keeps every repertoire, chapter, line and game from both sides and, for each
+line, the copy practised last. The check and the upload are two requests, so two devices
+uploading within the same second can still collide; the gist's history keeps both versions.
+
+**Updates.** The service worker waits. The app shows a notice, and reloads when the user
+accepts or on the next start.
+
+## Stored data
+
+IndexedDB (`idb-keyval`):
+
+| Key | Content | In backups and gist |
+| --- | --- | --- |
+| `chessmemo.studies` | `Study[]` (see `types.ts`) | yes |
+| `chessmemo.reviewlog` | review dates and results | yes |
+| `chessmemo.lichessGames`, `chessmemo.manualGames` | games | yes |
+| `chessmemo.mastersCache.v3`, `chessmemo.lichessCache.v2` | explorer results, keyed `filters::position` | current filters only |
+| `chessmemo.evalCache.v2` | engine scores | yes |
+| `chessmemo.syncKey` | encryption key, not extractable | **no** |
+
+localStorage:
+
+| Key | Content | In backups and gist |
+| --- | --- | --- |
+| `chessmemo.settings` | settings | yes |
+| `chessmemo.lichessToken` | Lichess token | **no** |
+| `chessmemo.profile` | profile name, GitHub token, gist id and revision | **no** |
+| `chessmemo.localLastChange` | there are changes to upload | no |
+
+To change a format: use a new key version, migrate from the old one, accept the old one in
+`readBackup` (other devices may still upload it), and add a test.
+
+## External services
+
+| Host | Used for | Authentication |
+| --- | --- | --- |
+| `lichess.org` | Cloud Eval, game downloads | none |
+| `explorer.lichess.org` (`.ovh` as fallback) | GM and Lichess statistics | Lichess token |
+| `api.chess.com` | game downloads | none |
+| `api.github.com`, `gist.githubusercontent.com` | sync | GitHub token, `gist` permission |
+| `cdn.jsdelivr.net` | piece images, pinned to one commit | none |
+
+Lichess details that have caused bugs:
+
+- Cloud Eval scores are from White's point of view. Castling is written as king takes rook
+  (`e1h1`). A 404 means the position has never been analysed.
+- The explorer accepts years as `YYYY` for masters and `YYYY-MM` for Lichess. Rating group
+  2200 means 2200–2499.
+- The API schema is at https://github.com/lichess-org/api.
+
+## Build and deployment
+
+`.github/workflows/deploy.yml` installs, tests, builds and publishes to GitHub Pages. The
+CSP is added by a small plugin in `vite.config.ts`, only in production builds.
