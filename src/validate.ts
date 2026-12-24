@@ -1,4 +1,5 @@
 import { safeGameUrl, uuid } from "./chessUtil";
+import { unpackMoves } from "./compact";
 import type { RealGame } from "./games";
 import { buildLines } from "./pgn";
 import { SPEEDS } from "./settings";
@@ -73,7 +74,10 @@ function wdb(v: unknown): Wdb | undefined {
 
 function line(v: unknown, chapters: number): Line | null {
   if (!isObj(v)) return null;
-  const moves = list(v.moves).map(move);
+  const moves =
+    typeof v.moves === "string"
+      ? (unpackMoves(v.moves, v.notes) ?? [])
+      : list(v.moves).map(move);
   if (moves.length === 0 || moves.some((m) => !m)) return null;
   const chapterIdx = num(v.chapterIdx) ?? 0;
   if (chapterIdx < 0 || chapterIdx >= chapters) return null;

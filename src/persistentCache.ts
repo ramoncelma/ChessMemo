@@ -48,6 +48,10 @@ export class PersistentCache<V> {
     this.timer ??= setTimeout(() => void this.flush(), 1500);
   }
 
+  remember(entries: Stored<V>): void {
+    for (const [k, v] of Object.entries(entries)) this.map.set(k, v);
+  }
+
   async flush(): Promise<void> {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
@@ -69,6 +73,21 @@ export class PersistentCache<V> {
 
 export async function flushAllCaches(): Promise<void> {
   await Promise.all(all.map((c) => c.flush()));
+}
+
+// Add what another device looked up, while the app is running. The latest one wins, and
+// theirs if there's no telling, so that both devices end up with the same.
+export async function absorb(key: string, theirs: Record<string, unknown>): Promise<void> {
+  await flushAllCaches();
+  const age = (v: unknown) => (v as { fetchedAt?: number } | undefined)?.fetchedAt ?? 0;
+  let added: Stored<unknown> = {};
+  await update<Stored<unknown>>(key, (ours = {}) => {
+    added = Object.fromEntries(
+      Object.entries(theirs).filter(([k, v]) => !(k in ours) || age(v) >= age(ours[k])),
+    );
+    return { ...ours, ...added };
+  });
+  (all.find((c) => c.key === key) as PersistentCache<unknown> | undefined)?.remember(added);
 }
 
 if (typeof document !== "undefined") {

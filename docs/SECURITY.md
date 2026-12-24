@@ -37,8 +37,8 @@ the browser, what goes to the gist, and what code runs on the page.
   not the tokens in `localStorage`. So its files are pinned by checksum (a test checks it)
   and must be reviewed before updating them. Version 19.0.2 only fetches its own `.wasm`.
 - The encryption key can't be extracted from the browser. A readable copy never replaces an
-  encrypted one unless the user asks. Turning encryption on creates a new gist and deletes
-  the old one with its readable history.
+  encrypted one unless the user asks. Turning encryption on creates new gists, for the data
+  and for the scores and probabilities, and deletes the old ones with their readable history.
 - A new external host is a decision: add it to the CSP, to `ARCHITECTURE.md` and to the
   privacy text in the Help page.
 

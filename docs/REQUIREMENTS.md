@@ -104,7 +104,7 @@ same address, each with their own data and tokens.
 ### Data and sync
 
 - D1. Everything is stored in the browser and works offline, except lookups and sync.
-- D2. Optional sync through a secret gist in the user's GitHub account, including stored
+- D2. Optional sync through secret gists in the user's GitHub account, including stored
   probabilities and scores so other devices don't look them up again (owner decision).
 - D3. Sync must never overwrite another device's changes silently.
 - D4. The Lichess token stays on each device and is never synced (owner decision). The user

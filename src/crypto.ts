@@ -69,6 +69,16 @@ export async function deriveSyncKey(
   return { key, salt, iterations };
 }
 
+export async function gzipJson(value: unknown): Promise<string> {
+  const plain = new TextEncoder().encode(JSON.stringify(value));
+  return toB64(await pipe(plain, new CompressionStream("gzip")));
+}
+
+export async function gunzipJson(text: string): Promise<unknown> {
+  const raw = await pipe(fromB64(text), new DecompressionStream("gzip"));
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+
 export async function encryptJson(value: unknown, k: SyncKey): Promise<Envelope> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plain = await pipe(

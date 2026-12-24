@@ -129,7 +129,7 @@ export default {
   "about.eval.licence": "Stockfish ist freie Software seiner Autoren:",
   "about.sync.h": "Synchronisierung",
   "about.sync.body":
-    "Deine Daten können in einem geheimen Gist deines eigenen GitHub-Kontos liegen, damit du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessMemo fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht, außer du hast dort Züge oder Notizen ergänzt.",
+    "Deine Daten können in einem geheimen Gist deines eigenen GitHub-Kontos liegen, damit du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessMemo fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht, außer du hast dort Züge oder Notizen ergänzt.\nBereits abgerufene Bewertungen und Wahrscheinlichkeiten liegen in einem zweiten Gist, das seltener gespeichert wird.",
   "about.privacy.h": "Datenschutz und Sicherheit",
   "about.privacy.body":
     "Deine Daten bleiben in deinem Browser und, falls du synchronisierst, in deinem Gist. Es gibt keine Nutzungsanalyse und keine Werbung. ChessMemo kontaktiert Lichess, Chess.com und GitHub nur für das, was du verlangst, und jsDelivr für die Figurenbilder.\nEin geheimer Gist ist nicht privat: Wer den Link hat, kann ihn lesen. Wenn dich das stört, schalte unter Einstellungen → Konten die Verschlüsselung ein. Deine Token sind nie im Gist oder in Sicherungen enthalten.\nWer diesen Browser nutzen kann, kann auch deine Token nutzen; melde dich auf gemeinsam genutzten Computern also ab.",
@@ -525,6 +525,8 @@ export default {
   "syncErr.passphrase": "Dieses Profil ist verschlüsselt: Gib die Passphrase ein.",
   "syncErr.bad-passphrase": "Diese Passphrase stimmt nicht.",
   "syncErr.invalid-data": "Das ist keine gültige ChessMemo-Sicherung.",
+  "syncErr.newer":
+    "Diese Kopie stammt von einer neueren Version von ChessMemo. Aktualisiere die App auf diesem Gerät: schließe und öffne sie wieder.",
   "syncErr.http":
     "GitHub meldet einen Fehler ({detail}). Versuche es später noch einmal.",
   "conflict.title": "Dieses Gerät und die Cloud haben sich beide geändert.",

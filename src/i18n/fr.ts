@@ -128,7 +128,7 @@ export default {
   "about.eval.licence": "Stockfish est un logiciel libre de ses auteurs :",
   "about.sync.h": "Synchronisation",
   "about.sync.body":
-    "Vos données peuvent être conservées dans un gist secret de votre propre compte GitHub pour servir sur plusieurs appareils. Elles sont enregistrées quelques secondes après chaque changement.\nSi deux appareils changent en même temps, rien n'est écrasé : ChessMemo demande, et peut combiner les deux en gardant la progression la plus récente de chaque ligne. Ce que vous supprimez sur un appareil l'est aussi sur les autres, sauf si vous y avez ajouté des coups ou des notes.",
+    "Vos données peuvent être conservées dans un gist secret de votre propre compte GitHub pour servir sur plusieurs appareils. Elles sont enregistrées quelques secondes après chaque changement.\nSi deux appareils changent en même temps, rien n'est écrasé : ChessMemo demande, et peut combiner les deux en gardant la progression la plus récente de chaque ligne. Ce que vous supprimez sur un appareil l'est aussi sur les autres, sauf si vous y avez ajouté des coups ou des notes.\nLes évaluations et probabilités déjà consultées vont dans un second gist, enregistré moins souvent.",
   "about.privacy.h": "Confidentialité et sécurité",
   "about.privacy.body":
     "Vos données restent dans votre navigateur, et dans votre gist si vous synchronisez. Ni statistiques d'usage ni publicité. ChessMemo ne contacte Lichess, Chess.com et GitHub que pour ce que vous demandez, et jsDelivr pour les images des pièces.\nUn gist secret n'est pas privé : quiconque a son lien peut le lire. Si cela vous préoccupe, activez le chiffrement dans Réglages → Comptes. Vos jetons ne figurent jamais dans le gist ni dans les sauvegardes.\nQuiconque peut utiliser ce navigateur peut utiliser vos jetons : déconnectez-vous sur les ordinateurs partagés.",
@@ -525,6 +525,8 @@ export default {
   "syncErr.passphrase": "Ce profil est chiffré : saisissez sa phrase secrète.",
   "syncErr.bad-passphrase": "Cette phrase est incorrecte.",
   "syncErr.invalid-data": "Ce n'est pas une sauvegarde ChessMemo valide.",
+  "syncErr.newer":
+    "Cette copie vient d'une version plus récente de ChessMemo. Mettez l'application à jour sur cet appareil : fermez-la et rouvrez-la.",
   "syncErr.http": "GitHub a renvoyé une erreur ({detail}). Réessayez plus tard.",
   "conflict.title": "Cet appareil et le cloud ont tous deux changé.",
   "conflict.text":

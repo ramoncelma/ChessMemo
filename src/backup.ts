@@ -25,7 +25,7 @@ const MANUAL = "chessmemo.manualGames";
 const MASTERS = "chessmemo.mastersCache.v3";
 const LICHESS = "chessmemo.lichessCache.v2";
 const EVALS = "chessmemo.evalCache.v2";
-const CACHES = [MASTERS, LICHESS, EVALS];
+export const CACHES = [MASTERS, LICHESS, EVALS];
 
 export interface Backup {
   v: 1;
@@ -39,6 +39,13 @@ export class InvalidBackupError extends Error {
     super("invalid-backup");
   }
 }
+
+// Written by a later version of the app than this one.
+export class NewerBackupError extends InvalidBackupError {}
+
+// The looked-up data, which the cloud keeps apart.
+export const statsOf = (b: Backup): Record<string, Record<string, unknown>> =>
+  Object.fromEntries(CACHES.map((k) => [k, (b.data[k] ?? {}) as Record<string, unknown>]));
 
 export async function exportAll(): Promise<Backup> {
   await flushAllCaches();
@@ -58,7 +65,10 @@ export async function exportAll(): Promise<Backup> {
 
 // Validate an untrusted payload and bring old cache formats up to date.
 export function readBackup(raw: unknown): Backup {
-  if (!isObj(raw) || raw.v !== 1 || !isObj(raw.data)) throw new InvalidBackupError();
+  if (isObj(raw) && typeof raw.v === "number" && raw.v > 2) throw new NewerBackupError();
+  // 2 is the cloud's compact form: `sanitizeStudies` reads both.
+  if (!isObj(raw) || (raw.v !== 1 && raw.v !== 2) || !isObj(raw.data))
+    throw new InvalidBackupError();
   const d = raw.data;
   const settings = isObj(raw.settings) ? { ...raw.settings } : undefined;
   if (settings) delete settings.lichessToken;

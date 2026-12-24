@@ -128,7 +128,7 @@ export default {
   "about.eval.licence": "Stockfish és programari lliure dels seus autors:",
   "about.sync.h": "Sincronització",
   "about.sync.body":
-    "Les teves dades es poden desar en un gist secret del teu propi compte de GitHub per fer-les servir en diversos dispositius. Es desen uns segons després de cada canvi.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessMemo pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. El que elimines en un dispositiu s'elimina també als altres, tret que allà hi hagis afegit jugades o notes.",
+    "Les teves dades es poden desar en un gist secret del teu propi compte de GitHub per fer-les servir en diversos dispositius. Es desen uns segons després de cada canvi.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessMemo pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. El que elimines en un dispositiu s'elimina també als altres, tret que allà hi hagis afegit jugades o notes.\nLes avaluacions i probabilitats ja consultades van en un segon gist, que es desa amb menys freqüència.",
   "about.privacy.h": "Privadesa i seguretat",
   "about.privacy.body":
     "Les teves dades es queden al teu navegador, i al teu gist si sincronitzes. No hi ha analítica ni publicitat. ChessMemo només contacta amb Lichess, Chess.com i GitHub per al que li demanes, i amb jsDelivr per a les imatges de les peces.\nUn gist secret no és privat: qui en tingui l'enllaç el pot llegir. Si et preocupa, activa el xifratge a Ajustos → Comptes. Els teus tokens mai no s'inclouen al gist ni a les còpies de seguretat.\nQui pugui fer servir aquest navegador pot fer servir els teus tokens, així que tanca la sessió en ordinadors compartits.",
@@ -523,6 +523,8 @@ export default {
   "syncErr.passphrase": "Aquest perfil està xifrat: escriu-ne la frase.",
   "syncErr.bad-passphrase": "Aquesta frase no és correcta.",
   "syncErr.invalid-data": "Això no és una còpia vàlida de ChessMemo.",
+  "syncErr.newer":
+    "Aquesta còpia la va desar una versió més nova de ChessMemo. Actualitza l'app en aquest dispositiu: tanca-la i torna-la a obrir.",
   "syncErr.http":
     "GitHub ha retornat un error ({detail}). Torna-ho a provar més tard.",
   "conflict.title": "Aquest dispositiu i el núvol han canviat alhora.",

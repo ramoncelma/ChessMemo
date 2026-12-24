@@ -6,7 +6,7 @@ export { expect };
 // Stand-ins for the services the app talks to. Nothing here reaches the network,
 // and a request to any other host fails the test.
 
-export type Gists = Map<string, { description: string; versions: string[] }>;
+export type Gists = Map<string, { description: string; file: string; versions: string[] }>;
 
 export async function mockServices(context: BrowserContext, gists: Gists, problems: string[]) {
   const headers = {
@@ -61,20 +61,21 @@ export async function mockServices(context: BrowserContext, gists: Gists, proble
       if (url.hostname === "api.github.com") {
         const [, , id, sub] = url.pathname.split("/");
         const body = req.postData() ? req.postDataJSON() : null;
-        const content = body?.files["chessmemo.json"].content as string;
+        const [file] = Object.keys(body?.files ?? {});
+        const content = body?.files[file].content as string;
         const dto = (key: string) => {
           const g = gists.get(key)!;
           return {
             id: key,
             description: g.description,
-            files: { "chessmemo.json": { content: g.versions.at(-1) } },
+            files: { [g.file]: { content: g.versions.at(-1) } },
             history: g.versions.map((_, i) => ({ version: `${key}-${i}` })).reverse(),
           };
         };
         if (!id && req.method() === "GET") return json([...gists.keys()].map(dto));
         if (!id) {
           const key = `gist${gists.size + 1}`;
-          gists.set(key, { description: body.description, versions: [content] });
+          gists.set(key, { description: body.description, file, versions: [content] });
           return json(dto(key), 201);
         }
         if (!gists.has(id)) return json({}, 404);

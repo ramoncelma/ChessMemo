@@ -11,7 +11,6 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 | Rewriting a PGN | Adding to or editing a chapter drops `!`, `?` and drawn arrows from its PGN | The app doesn't show them. `treeToPgn` would have to keep them. |
 | PGNs that don't start from the initial position | Rejected with a message | |
 | Underpromotion by dragging | Always a queen, except when the repertoire's move is another piece | Needs a piece picker in `Board`. |
-| Gist size | With large repertoires each upload sends everything | See "Lighter sync". |
 | Two sources of scores | Next to each other, a score from Lichess (depth 30 or more) and one made on the device (about 18) can differ by a few tenths of a pawn | Decisions compare scores from the same source (`lookupPair`); lists don't. |
 | Two open tabs | Each keeps its own copy of the repertoires, so the last one to save wins | Would need the tabs to tell each other. |
 | Checkmate on the board | Shows "analyse ↗" instead of a score | A `Score` can't say who has been mated. |
@@ -21,11 +20,10 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 
 **Next**
 
-- Lighter sync: caches in a separate gist file, uploaded less often.
+- FSRS adjusted to the user's own review history.
 
 **Later**
 
-- FSRS adjusted to the user's own review history.
 - Import directly from a Lichess study link.
 - A custom domain, which would also isolate the app's storage (see `SECURITY.md`).
 

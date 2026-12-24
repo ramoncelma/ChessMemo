@@ -125,7 +125,7 @@ test("sync: changes on two devices are combined, not overwritten", async ({ page
     await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Deleted on phone" })).toHaveCount(0);
 
-  const cloud = [...gists.values()][0].versions.at(-1)!;
+  const cloud = [...gists.values()].find((g) => g.description.includes("profile"))!.versions.at(-1)!;
   expect(cloud).not.toContain("Deleted on phone");
   expect(cloud).toContain("From laptop");
   expect(cloud).not.toContain("ghp_test");

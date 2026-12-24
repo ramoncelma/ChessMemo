@@ -1,5 +1,5 @@
 import { get, set } from "idb-keyval";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markDirty } from "../src/dirty";
 import {
   createProfile, enableEncryption, forgetBase, getProfile, getSyncState, linkProfile, mergeWithCloud, pullFromCloud,
@@ -13,36 +13,41 @@ const STUDIES = "chessmemo.studies";
 
 // A tiny in-memory GitHub.
 class FakeGitHub {
-  gists = new Map<string, { id: string; description: string; public: boolean; revisions: string[] }>();
+  gists = new Map<string, { id: string; description: string; public: boolean; file: string; revisions: string[] }>();
   private n = 0;
+  log: string[] = [];
   handle = async (input: unknown, init: RequestInit = {}) => {
     const url = new URL(String(input));
     if (url.origin !== "https://api.github.com") throw new Error(`unexpected host ${url.origin}`);
     const [, , id, sub] = url.pathname.split("/");
     const method = init.method ?? "GET";
     const body = init.body ? JSON.parse(String(init.body)) : null;
+    const [file] = Object.keys(body?.files ?? {});
+    this.log.push(`${method} ${file ?? ""}`.trim());
     if (!id && method === "GET") return json([...this.gists.values()].map((g) => this.dto(g)));
     if (!id) {
-      const g = { id: `g${++this.n}`, description: body.description, public: body.public, revisions: [body.files["chessmemo.json"].content] };
+      const g = { id: `g${++this.n}`, description: body.description, public: body.public, file, revisions: [body.files[file].content] };
       this.gists.set(g.id, g);
       return json(this.dto(g), 201);
     }
     const g = this.gists.get(id);
     if (!g) return json({}, 404);
     if (method === "DELETE") return this.gists.delete(id), new Response(null, { status: 204 });
-    if (method === "PATCH") g.revisions.push(body.files["chessmemo.json"].content);
+    if (method === "PATCH") g.revisions.push(body.files[file].content);
     return json(sub === "commits" ? this.dto(g).history : this.dto(g));
   };
-  private dto(g: { id: string; description: string; revisions: string[] }) {
+  private dto(g: { id: string; description: string; file: string; revisions: string[] }) {
     return {
       id: g.id,
       description: g.description,
-      files: { "chessmemo.json": { content: g.revisions.at(-1) } },
+      files: { [g.file]: { content: g.revisions.at(-1) } },
       history: g.revisions.map((_, i) => ({ version: `${g.id}-v${i}` })).reverse(),
     };
   }
+  of = (kind: string) => [...this.gists.values()].filter((g) => g.description.startsWith(`ChessMemo ${kind}: `));
   only() {
-    return [...this.gists.values()][0];
+    expect(this.of("profile")).toHaveLength(1);
+    return this.of("profile")[0];
   }
 }
 
@@ -56,6 +61,7 @@ describe("cloud sync", () => {
     gh = new FakeGitHub();
     vi.spyOn(globalThis, "fetch").mockImplementation(gh.handle as typeof fetch);
   });
+  afterEach(() => void vi.restoreAllMocks());
 
   // The other device has what's in the cloud, except `without`, and adds a study.
   async function otherDevicePushes(id: string, ...without: string[]) {
@@ -209,4 +215,127 @@ describe("cloud sync", () => {
     await linkProfile("me", "t", "a long passphrase");
     expect(await ids()).toEqual(["a"]);
   }, 30_000);
+
+  describe("scores and probabilities", () => {
+    const EVALS = "chessmemo.evalCache.v2";
+    const evals = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, { cp: 20, depth: 40, fetchedAt: 5 }]));
+    const stored = async () => Object.keys((await get<object>(EVALS)) ?? {}).sort();
+    const stats = () => gh.of("statistics")[0];
+    const uploads = () => gh.log.filter((l) => l === "PATCH chessmemo-stats.json").length;
+    beforeEach(() => set(EVALS, evals("p1")));
+
+    // This device forgets everything, as if it were another one.
+    async function anotherDevice() {
+      await signOut();
+      await set(STUDIES, []);
+      await set(EVALS, {});
+    }
+
+    it("go in their own unlisted gist, and the lines without positions", async () => {
+      await device("a");
+      await createProfile("me", "ghp_SECRET");
+      const main = gh.only().revisions[0];
+      expect(main).not.toContain("p1");
+      expect(main).not.toContain("fenBefore");
+      expect(JSON.parse(main).v).toBe(2); // refused, not misread, by earlier versions
+      expect(stats().public).toBe(false);
+      expect(main + stats().revisions[0]).not.toContain("SECRET");
+    });
+
+    it("reach another device without it waiting for them", async () => {
+      await device("a");
+      await createProfile("me", "t");
+      const before = JSON.stringify(await loadStudies());
+      await anotherDevice();
+      await linkProfile("me", "t", "");
+      expect(JSON.stringify(await loadStudies())).toBe(before);
+      await syncOnStart();
+      await vi.waitFor(async () => expect(await stored()).toEqual(["p1"]));
+      gh.log = [];
+      await syncOnStart();
+      expect(gh.log).toEqual(["GET"]); // nothing new: only the revision is asked for
+    });
+
+    it("are uploaded only when they've changed, and not each time", async () => {
+      await device("a");
+      await createProfile("me", "t");
+      await pushToCloud(false, "now");
+      expect(uploads()).toBe(0);
+      await set(EVALS, evals("p1", "p2"));
+      await pushToCloud(false, "auto");
+      expect(uploads()).toBe(0); // too soon
+      const now = Date.now();
+      vi.spyOn(Date, "now").mockReturnValue(now + 16 * 60_000);
+      await pushToCloud(false, "skip");
+      expect(uploads()).toBe(0);
+      await pushToCloud(false, "auto");
+      await pushToCloud(false, "auto");
+      expect(uploads()).toBe(1);
+      expect(gh.log.filter((l) => l === "PATCH chessmemo.json")).toHaveLength(5);
+    });
+
+    it("from both devices are kept", async () => {
+      await device("a");
+      await createProfile("me", "t");
+      const other = stats().revisions[0];
+      await set(EVALS, evals("p1", "p2"));
+      await pushToCloud(); // as another device
+      await set("chessmemo.syncStats", { gist: stats().id, sig: "old", at: 0, unread: true });
+      await set(EVALS, evals("p3"));
+      await pushToCloud();
+      expect(await stored()).toEqual(["p1", "p2", "p3"]);
+      expect(stats().revisions).toHaveLength(3);
+      expect(stats().revisions[2]).not.toBe(other);
+    });
+
+    it("don't stop the user's data when they fail, and are made again if lost", async () => {
+      await device("a");
+      await createProfile("me", "t");
+      await set(EVALS, evals("p1", "p2"));
+      const failing = async (u: unknown, init: RequestInit = {}) =>
+        String(init.body).includes("chessmemo-stats.json") ? json({}, 422) : gh.handle(u, init);
+      vi.spyOn(globalThis, "fetch").mockImplementation(failing as typeof fetch);
+      await pushToCloud();
+      expect(gh.only().revisions).toHaveLength(2);
+      expect(getSyncState().kind).toBe("ok");
+      vi.spyOn(globalThis, "fetch").mockImplementation(gh.handle as typeof fetch);
+      gh.gists.delete(stats().id);
+      await pushToCloud();
+      await pushToCloud();
+      expect(JSON.parse(gh.only().revisions.at(-1)!).stats.gist).toBe(stats().id);
+    });
+
+    it("leave no readable copy when the profile is encrypted", async () => {
+      await device("a");
+      await createProfile("me", "t");
+      const readable = stats().id;
+      await enableEncryption("a long passphrase");
+      expect(gh.gists.has(readable)).toBe(false);
+      expect(gh.of("statistics")).toHaveLength(1);
+      expect(JSON.parse(stats().revisions[0]).enc).toBe("A256GCM");
+      await anotherDevice();
+      await linkProfile("me", "t", "a long passphrase");
+      await syncOnStart();
+      await vi.waitFor(async () => expect(await stored()).toEqual(["p1"]));
+    }, 30_000);
+
+    it("are still read from copies made by earlier versions", async () => {
+      await device("a");
+      await createProfile("me", "t");
+      const old = { v: 1, exportedAt: 1, data: { [STUDIES]: [makeStudy("1. d4 d5", "white", { id: "old" })], [EVALS]: evals("p9") } };
+      gh.only().revisions.push(JSON.stringify(old));
+      await syncOnStart();
+      expect(await ids()).toEqual(["old"]);
+      expect(await stored()).toEqual(["p1", "p9"]);
+    });
+  });
+
+  it("asks to update when the copy is from a later version", async () => {
+    await device("a");
+    await createProfile("me", "t");
+    gh.only().revisions.push(JSON.stringify({ v: 3, data: {} }));
+    await syncOnStart();
+    expect(getSyncState()).toMatchObject({ kind: "error", code: "newer" });
+    expect(await ids()).toEqual(["a"]);
+  });
 });

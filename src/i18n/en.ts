@@ -126,7 +126,7 @@ export default {
   "about.eval.licence": "Stockfish is free software by its authors:",
   "about.sync.h": "Sync",
   "about.sync.body":
-    "Your data can be kept in a secret gist in your own GitHub account so you can use it on several devices. It's saved a few seconds after each change.\nIf two devices change at once, nothing is overwritten: ChessMemo asks, and can combine both, keeping each line's latest progress. What you delete on one device is deleted on the others too, unless you've added moves or notes to it there.",
+    "Your data can be kept in a secret gist in your own GitHub account so you can use it on several devices. It's saved a few seconds after each change.\nIf two devices change at once, nothing is overwritten: ChessMemo asks, and can combine both, keeping each line's latest progress. What you delete on one device is deleted on the others too, unless you've added moves or notes to it there.\nScores and probabilities already looked up go in a second gist, saved less often.",
   "about.privacy.h": "Privacy and security",
   "about.privacy.body":
     "Your data stays in your browser, plus your gist if you sync. There's no analytics or advertising. ChessMemo only contacts Lichess, Chess.com and GitHub for what you ask, and jsDelivr for the piece images.\nA secret gist isn't private: anyone with its link can read it. If that worries you, turn on encryption in Settings → Accounts. Your tokens are never included in the gist or in backups.\nAnyone who can use this browser can use your tokens, so sign out on shared computers.",
@@ -516,6 +516,8 @@ export default {
   "syncErr.passphrase": "This profile is encrypted: enter its passphrase.",
   "syncErr.bad-passphrase": "That passphrase doesn't match.",
   "syncErr.invalid-data": "That isn't a valid ChessMemo backup.",
+  "syncErr.newer":
+    "This copy was saved by a newer version of ChessMemo. Update the app on this device: close it and open it again.",
   "syncErr.http": "GitHub returned an error ({detail}). Try again later.",
   "conflict.title": "This device and the cloud have both changed.",
   "conflict.text":

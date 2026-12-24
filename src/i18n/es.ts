@@ -128,7 +128,7 @@ export default {
   "about.eval.licence": "Stockfish es software libre de sus autores:",
   "about.sync.h": "Sincronización",
   "about.sync.body":
-    "Tus datos pueden guardarse en un gist secreto de tu propia cuenta de GitHub para usarlos en varios dispositivos. Se guardan unos segundos después de cada cambio.\nSi dos dispositivos cambian a la vez, no se sobrescribe nada: ChessMemo pregunta, y puede combinar ambos quedándose con el progreso más reciente de cada línea. Lo que eliminas en un dispositivo se elimina también en los demás, salvo que allí le hayas añadido jugadas o notas.",
+    "Tus datos pueden guardarse en un gist secreto de tu propia cuenta de GitHub para usarlos en varios dispositivos. Se guardan unos segundos después de cada cambio.\nSi dos dispositivos cambian a la vez, no se sobrescribe nada: ChessMemo pregunta, y puede combinar ambos quedándose con el progreso más reciente de cada línea. Lo que eliminas en un dispositivo se elimina también en los demás, salvo que allí le hayas añadido jugadas o notas.\nLas evaluaciones y probabilidades ya consultadas van en un segundo gist, que se guarda con menos frecuencia.",
   "about.privacy.h": "Privacidad y seguridad",
   "about.privacy.body":
     "Tus datos se quedan en tu navegador, y en tu gist si sincronizas. No hay analítica ni publicidad. ChessMemo solo contacta con Lichess, Chess.com y GitHub para lo que le pides, y con jsDelivr para las imágenes de las piezas.\nUn gist secreto no es privado: quien tenga su enlace puede leerlo. Si te preocupa, activa el cifrado en Ajustes → Cuentas. Tus tokens nunca se incluyen en el gist ni en las copias de seguridad.\nQuien pueda usar este navegador puede usar tus tokens, así que cierra sesión en ordenadores compartidos.",
@@ -523,6 +523,8 @@ export default {
   "syncErr.passphrase": "Este perfil está cifrado: escribe su frase.",
   "syncErr.bad-passphrase": "Esa frase no es correcta.",
   "syncErr.invalid-data": "Eso no es una copia válida de ChessMemo.",
+  "syncErr.newer":
+    "Esta copia la guardó una versión más nueva de ChessMemo. Actualiza la app en este dispositivo: ciérrala y vuelve a abrirla.",
   "syncErr.http": "GitHub ha devuelto un error ({detail}). Inténtalo más tarde.",
   "conflict.title": "Este dispositivo y la nube han cambiado a la vez.",
   "conflict.text":

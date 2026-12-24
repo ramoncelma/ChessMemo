@@ -5,9 +5,12 @@ import {
   hasUserData,
   importAll,
   mergeBackups,
+  NewerBackupError,
   readBackup,
+  statsOf,
   type Backup,
 } from "./backup";
+import { packStudies } from "./compact";
 import {
   decryptJson,
   deriveSyncKey,
@@ -17,6 +20,20 @@ import {
   type SyncKey,
 } from "./crypto";
 import { clearLocalChange, getLocalChange, noteLocalChange, onDirty } from "./dirty";
+import {
+  api,
+  createGist,
+  deleteGist,
+  findGists,
+  readGist,
+  SyncError,
+  updateGist,
+  type SyncErrorCode,
+} from "./gist";
+import { forgetStats, noteStats, readStats, uploadStats, type StatsRef } from "./syncStats";
+import type { Study } from "./types";
+
+export { SyncError, type SyncErrorCode };
 
 // Cloud profile: the whole dataset in one secret GitHub gist owned by the user.
 //
@@ -26,13 +43,16 @@ import { clearLocalChange, getLocalChange, noteLocalChange, onDirty } from "./di
 // Overwrites are guarded: the profile remembers the gist revision it last saw,
 // and a push that finds a different one stops with a conflict instead of
 // discarding what another device wrote.
+//
+// Looked-up scores and probabilities are most of the data and rarely change, so they
+// go in a gist of their own (see `syncStats.ts`), which this one points to.
 
 const PROFILE_KEY = "chessmemo.profile";
 const SYNC_KEY = "chessmemo.syncKey"; // IndexedDB, holds a CryptoKey
 const BASE_KEY = "chessmemo.syncBase"; // IndexedDB, never exported
+const STUDIES = "chessmemo.studies";
 const GIST_FILE = "chessmemo.json";
 const GIST_DESC_PREFIX = "ChessMemo profile: ";
-const API = "https://api.github.com/gists";
 const PUSH_DELAY_MS = 5_000;
 
 export interface Profile {
@@ -42,26 +62,6 @@ export interface Profile {
   lastSyncedAt: number;
   lastVersion?: string; // gist revision this device is based on
   encrypted?: boolean; // the cloud copy is an encryption envelope
-}
-
-export type SyncErrorCode =
-  | "offline"
-  | "auth"
-  | "not-found"
-  | "exists"
-  | "conflict"
-  | "passphrase"
-  | "bad-passphrase"
-  | "invalid-data"
-  | "http";
-
-export class SyncError extends Error {
-  constructor(
-    readonly code: SyncErrorCode,
-    readonly detail = "",
-  ) {
-    super(`${code} ${detail}`.trim());
-  }
 }
 
 // --- Observable state ------------------------------------------------------------
@@ -124,60 +124,14 @@ export async function signOut(): Promise<void> {
   clearLocalChange();
   await del(SYNC_KEY);
   await forgetBase();
+  await forgetStats();
   setState({ kind: "off" });
 }
 
-// --- GitHub API --------------------------------------------------------------------
+// --- Reading the profile ------------------------------------------------------------
 
-interface GistDto {
-  id: string;
-  description: string | null;
-  updated_at: string;
-  files: Record<string, { content: string; truncated?: boolean; raw_url?: string }>;
-  history?: { version: string }[];
-}
-
-async function api(
-  token: string,
-  path: string,
-  method = "GET",
-  body?: unknown,
-): Promise<Response> {
-  let res: Response;
-  try {
-    res = await fetch(API + path, {
-      method,
-      credentials: "omit",
-      cache: "no-store",
-      signal: AbortSignal.timeout(method === "GET" ? 15_000 : 60_000),
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch {
-    throw new SyncError("offline");
-  }
-  if (res.status === 401) throw new SyncError("auth");
-  if (res.status === 404) throw new SyncError("not-found");
-  if (!res.ok) throw new SyncError("http", String(res.status));
-  return res;
-}
-
-async function findGist(token: string, name: string): Promise<string | null> {
-  for (let page = 1; page <= 10; page++) {
-    const list = (await (
-      await api(token, `?per_page=100&page=${page}`)
-    ).json()) as GistDto[];
-    const hit = list.find((g) => g.description === GIST_DESC_PREFIX + name);
-    if (hit) return hit.id;
-    if (list.length < 100) return null;
-  }
-  return null;
-}
+const findGist = async (token: string, name: string): Promise<string | undefined> =>
+  (await findGists(token, GIST_DESC_PREFIX + name))[0];
 
 async function latestVersion(p: Profile): Promise<string | undefined> {
   const list = (await (
@@ -191,41 +145,19 @@ interface Remote {
   version?: string;
 }
 
-async function readGist(token: string, gistId: string): Promise<Remote> {
-  const gist = (await (await api(token, `/${gistId}`)).json()) as GistDto;
-  const file = gist.files[GIST_FILE];
-  if (!file) throw new SyncError("invalid-data");
-  let content = file.content;
-  if (file.truncated && file.raw_url) {
-    // The API cuts files at ~1 MB; the rest comes from the raw URL.
-    if (!file.raw_url.startsWith("https://gist.githubusercontent.com/"))
-      throw new SyncError("invalid-data");
-    const raw = await fetch(file.raw_url, { credentials: "omit" }).catch(() => {
-      throw new SyncError("offline");
-    });
-    if (!raw.ok) throw new SyncError("http", String(raw.status));
-    content = await raw.text();
-  }
-  try {
-    return { payload: JSON.parse(content), version: gist.history?.[0]?.version };
-  } catch {
-    throw new SyncError("invalid-data");
-  }
-}
-
 // Read the linked gist. If it's gone (recreated from another device) look the
 // profile up again by name.
 async function readLinked(): Promise<Remote> {
   const p = getProfile();
   if (!p) throw new SyncError("not-found");
   try {
-    return await readGist(p.token, p.gistId);
+    return await readGist(p.token, p.gistId, GIST_FILE);
   } catch (err) {
     if (!(err instanceof SyncError) || err.code !== "not-found") throw err;
     const gistId = await findGist(p.token, p.name);
     if (!gistId || gistId === p.gistId) throw err;
     saveProfile({ ...p, gistId, lastVersion: undefined });
-    return readGist(p.token, gistId);
+    return readGist(p.token, gistId, GIST_FILE);
   }
 }
 
@@ -233,7 +165,12 @@ async function readLinked(): Promise<Remote> {
 
 const syncKey = () => get<SyncKey>(SYNC_KEY);
 
-async function open(payload: unknown): Promise<Backup> {
+interface Opened {
+  backup: Backup;
+  stats: unknown; // where the scores and probabilities are
+}
+
+async function open(payload: unknown): Promise<Opened> {
   let raw = payload;
   const p = getProfile();
   const encrypted = isEnvelope(payload);
@@ -248,18 +185,29 @@ async function open(payload: unknown): Promise<Backup> {
     }
   }
   try {
-    return readBackup(raw);
-  } catch {
-    throw new SyncError("invalid-data");
+    return { backup: readBackup(raw), stats: (raw as { stats?: unknown }).stats };
+  } catch (err) {
+    throw new SyncError(err instanceof NewerBackupError ? "newer" : "invalid-data");
   }
 }
 
-async function seal(backup: Backup): Promise<string> {
-  if (!getProfile()?.encrypted) return JSON.stringify(backup);
+// The key to upload with, if the profile is encrypted.
+async function sealKey(): Promise<SyncKey | undefined> {
+  if (!getProfile()?.encrypted) return undefined;
   const k = await syncKey();
   // Never put a readable copy where there was an encrypted one.
   if (!k) throw new SyncError("passphrase");
-  return JSON.stringify(await encryptJson(backup, k));
+  return k;
+}
+
+// What goes in the gist: the backup in its compact form. Versions of the app that
+// don't know it must refuse it rather than drop what they can't read, hence `v: 2`.
+async function seal(b: Backup, stats: StatsRef | undefined, k?: SyncKey): Promise<string> {
+  const data: Record<string, unknown> = { ...b.data };
+  data[STUDIES] = await packStudies((data[STUDIES] ?? []) as Study[]);
+  for (const key of Object.keys(statsOf(b))) delete data[key];
+  const compact = { ...b, v: 2, data, stats };
+  return JSON.stringify(k ? await encryptJson(compact, k) : compact);
 }
 
 // Unlock an already encrypted profile on this device.
@@ -324,27 +272,33 @@ async function recordSync(version: string | undefined, synced: Backup): Promise<
 // uploaded. The app's memory is out of date until the page reloads.
 async function mergeRemote(): Promise<void> {
   const remote = await readLinked();
-  const theirs = await open(remote.payload);
+  const { backup: theirs, stats } = await open(remote.payload);
   const seen = getProfile()?.lastVersion;
   const base = await get<Base>(BASE_KEY);
   // A base from any other revision would mistake new things for deleted ones.
   const usable = seen && base?.version === seen ? base.backup : undefined;
   await importAll(mergeBackups(await exportAll(), theirs, usable));
   noteLocalChange();
+  await noteStats(stats);
   await recordSync(remote.version, theirs);
 }
 
 async function takeRemote(): Promise<void> {
   const remote = await readLinked();
-  const theirs = await open(remote.payload);
+  const { backup: theirs, stats } = await open(remote.payload);
   await importAll(theirs);
+  await noteStats(stats);
   await recordSync(remote.version, theirs);
   clearLocalChange();
 }
 
 let pushing: Promise<void> | null = null;
 
-async function push(force: boolean): Promise<void> {
+// Scores and probabilities: "auto" uploads them now and then, "now" if they've changed,
+// "skip" leaves them for later, when there may not be time to upload much.
+type StatsWhen = "auto" | "now" | "skip";
+
+async function push(force: boolean, when: StatsWhen): Promise<void> {
   const p = getProfile();
   if (!p) return;
   setState({ kind: "syncing" });
@@ -361,15 +315,13 @@ async function push(force: boolean): Promise<void> {
       throw new SyncError("conflict");
     }
   }
+  if (when !== "skip") await readStats(p.token);
   const stamp = getLocalChange();
   const backup = await exportAll();
-  const content = await seal(backup);
-  const target = getProfile()!;
-  const gist = (await (
-    await api(p.token, `/${target.gistId}`, "PATCH", {
-      files: { [GIST_FILE]: { content } },
-    })
-  ).json()) as GistDto;
+  const key = await sealKey();
+  const stats = await uploadStats(p.token, p.name, statsOf(backup), key, when);
+  const content = await seal(backup, stats, key);
+  const gist = await updateGist(p.token, getProfile()!.gistId, GIST_FILE, content);
   await recordSync(gist.history?.[0]?.version, backup);
   if (getLocalChange() === stamp) {
     clearLocalChange();
@@ -381,10 +333,10 @@ async function push(force: boolean): Promise<void> {
 
 // Upload this device's data. Rejects with "conflict" when another device has
 // pushed since, unless `force`.
-export function pushToCloud(force = false): Promise<void> {
+export function pushToCloud(force = false, when: StatsWhen = "now"): Promise<void> {
   const run = (pushing ?? Promise.resolve())
     .catch(() => {})
-    .then(() => push(force))
+    .then(() => push(force, when))
     .catch((err) => {
       throw fail(err);
     });
@@ -416,19 +368,16 @@ export async function mergeWithCloud(): Promise<void> {
 
 export async function createProfile(name: string, token: string): Promise<void> {
   if (await findGist(token, name)) throw new SyncError("exists");
-  await createGist(name, token);
+  await createCopy(name, token);
 }
 
-async function createGist(name: string, token: string): Promise<void> {
+async function createCopy(name: string, token: string): Promise<void> {
   const encrypted = !!getProfile()?.encrypted;
   const backup = await exportAll();
-  const gist = (await (
-    await api(token, "", "POST", {
-      description: GIST_DESC_PREFIX + name,
-      public: false,
-      files: { [GIST_FILE]: { content: await seal(backup) } },
-    })
-  ).json()) as GistDto;
+  const key = await sealKey();
+  const stats = await uploadStats(token, name, statsOf(backup), key, "renew");
+  const content = await seal(backup, stats, key);
+  const gist = await createGist(token, GIST_DESC_PREFIX + name, GIST_FILE, content);
   const lastVersion = gist.history?.[0]?.version;
   await rememberBase(lastVersion, backup);
   saveProfile({
@@ -463,15 +412,13 @@ export async function linkProfile(
   }
 }
 
-// Start over with a new gist, then delete the old one and its history.
+// Start over with new gists and delete the old ones with their history.
 export async function recreateGist(): Promise<void> {
   const old = getProfile();
   if (!old) throw new SyncError("not-found");
   try {
-    await createGist(old.name, old.token);
-    await api(old.token, `/${old.gistId}`, "DELETE").catch((err) => {
-      if (!(err instanceof SyncError) || err.code !== "not-found") throw err;
-    });
+    await createCopy(old.name, old.token);
+    await deleteGist(old.token, old.gistId);
   } catch (err) {
     throw fail(err);
   }
@@ -487,7 +434,7 @@ function schedulePush() {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
-    pushToCloud().catch(() => {}); // shown through SyncState
+    pushToCloud(false, "auto").catch(() => {}); // shown through SyncState
   }, PUSH_DELAY_MS);
 }
 
@@ -495,7 +442,7 @@ function flush() {
   if (!timer) return;
   clearTimeout(timer);
   timer = null;
-  pushToCloud().catch(() => {});
+  pushToCloud(false, "skip").catch(() => {});
 }
 
 // Devices synced by earlier versions have no base yet: fetch it once.
@@ -503,7 +450,7 @@ async function ensureBase(version: string): Promise<void> {
   try {
     if ((await get<Base>(BASE_KEY))?.version === version) return;
     const remote = await readLinked();
-    await rememberBase(remote.version, await open(remote.payload));
+    await rememberBase(remote.version, (await open(remote.payload)).backup);
   } catch {
     // offline or locked: until there's one, combining keeps everything
   }
@@ -521,7 +468,7 @@ export async function syncOnStart(): Promise<void> {
       throw err;
     });
     if (p.lastVersion && remote === p.lastVersion) {
-      if (dirty) return await push(false);
+      if (dirty) return await push(false, "skip");
       setState({ kind: "ok" });
       void ensureBase(remote);
       return;
@@ -530,13 +477,15 @@ export async function syncOnStart(): Promise<void> {
     if (dirty) {
       // Profile from before revisions were tracked: combining is always safe.
       await mergeRemote();
-      await push(false);
+      await push(false, "skip");
       return;
     }
     await takeRemote();
     setState({ kind: "ok" });
   } catch (err) {
     fail(err);
+  } finally {
+    void readStats(p.token); // the app doesn't wait for them
   }
 }
 

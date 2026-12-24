@@ -25,7 +25,7 @@ storage  persistentCache  validate  backup  crypto
 | Lichess sign-in | `lichessAuth.ts` | OAuth with PKCE. Lichess comes back to the app's address with `?code=…`, which `App.tsx` handles before drawing the first screen. |
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
-| Sync | `sync.ts`, `merge.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
+| Sync | `sync.ts`, `syncStats.ts`, `gist.ts`, `compact.ts`, `merge.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
 | Reminders | `reminder.ts`, `public/reminder-sw.js` | The second file is loaded by the service worker. It reads IndexedDB directly, so it depends on the keys and shape of `chessmemo.studies`. |
 | Text | `i18n/` | One file per language; all but English load on demand. |
 
@@ -62,6 +62,20 @@ nothing, so background work can't save the old data over the new (`replaceData`)
 The check and the upload are two requests, so two devices uploading within the same second
 can still collide; the gist's history keeps both versions.
 
+What's uploaded isn't a backup file but a smaller form of it (`v: 2`; backup files are
+`v: 1`, and `readBackup` takes both). Lines keep only their moves' names, and `compact.ts`
+works the positions out again; a line that wouldn't come back the same is kept in full.
+Versions of the app that don't know a format must refuse it, not drop what they can't
+read: raise `v` whenever an earlier version would misread the change.
+
+Scores and probabilities go compressed in a second gist, "ChessMemo statistics: name"
+(`syncStats.ts`): they are most of the data and rarely change, and GitHub answers each
+upload with the contents of all the gist's files, so a second file in the same gist would
+be downloaded every time. The profile's gist says which gist it is and a signature of what
+it holds. It's uploaded when that changes, at most every 15 minutes unless the user presses
+"Upload now", and read in the background, without delaying the start. If it fails or
+disappears, the user's data still syncs and the next upload makes it again.
+
 **Updates.** The service worker waits. The app shows a notice, and reloads when the user
 accepts or on the next start.
 
@@ -78,6 +92,7 @@ IndexedDB (`idb-keyval`):
 | `chessmemo.evalCache.v2` | engine scores | yes |
 | `chessmemo.reminder` | text for the reminder notification | no |
 | `chessmemo.syncBase` | copy last in common with the cloud, readable even if the gist is encrypted | **no** |
+| `chessmemo.syncStats` | which gist holds the scores and probabilities, and what it had | only the gist and signature |
 | `chessmemo.syncKey` | encryption key, not extractable | **no** |
 
 localStorage:
