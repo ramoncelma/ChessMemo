@@ -106,10 +106,10 @@ export default {
     "Con niveles fijos, cada repaso sin fallos sube la línea un nivel y un fallo la devuelve al primero. Puedes cambiar cuántos niveles hay, sus nombres y sus esperas.\nCon Anki (FSRS), el algoritmo calcula la fecha a partir de tus respuestas y de tu historial con esa línea. Al cambiar de método, parte del intervalo que cada línea ya tenía.\nUna línea se considera retenida cuando su próximo repaso es dentro de un mes o más. Estos son tus niveles:",
   "about.practice.h": "Práctica",
   "about.practice.body":
-    "Tú juegas las jugadas de tu bando y ChessMemo responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.",
+    "Tú juegas las jugadas de tu bando y ChessMemo responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.",
   "about.read.h": "Leer",
   "about.read.body":
-    "Recorre un capítulo como árbol o línea a línea, con los botones o con las flechas del teclado. En cada posición ves con qué frecuencia se juega la última jugada, los resultados a partir de ahí y la evaluación de Stockfish. «Mejores jugadas» pide las variantes del motor.",
+    "Recorre un capítulo como árbol o línea a línea, con los botones o con las flechas del teclado. En cada posición ves con qué frecuencia se juega la última jugada, los resultados a partir de ahí y la evaluación de Stockfish. «Mejores jugadas» pide las variantes del motor.\nPuedes añadir o cambiar la nota de cualquier jugada, eliminar una línea, o eliminar una jugada con todo lo que sigue. Las demás líneas conservan su progreso.",
   "about.explorer.h": "Explorador",
   "about.explorer.body":
     "Un tablero libre. Para cada jugada ves si está en tu repertorio, cuántas de tus líneas la usan, cuánto se juega y cómo puntúa. Las posiciones se reconocen aunque llegues por otro orden de jugadas.\n«Mejorar repertorio» busca respuestas habituales para las que no tienes contestación. Se ordenan por lo que de verdad te las encontrarías: la probabilidad de llegar a la posición por la de la respuesta.",
@@ -525,4 +525,33 @@ export default {
     "Tus datos siguen a salvo en este dispositivo. Recarga y, si se repite, descarga una copia.",
   "crash.reload": "Recargar",
   "about.contents": "Contenido",
+  "common.edit": "Editar",
+  "common.cancel": "Cancelar",
+  "edit.note": "Editar nota",
+  "edit.addNote": "Añadir nota",
+  "edit.removeLine": "Eliminar esta línea",
+  "edit.removeLineConfirm":
+    "¿Eliminar esta línea? Las jugadas que comparte con otras se conservan. No se puede deshacer.",
+  "edit.removeFrom": "Eliminar {san} y lo que sigue",
+  "edit.removeFromConfirm":
+    "¿Eliminar {san} y todo lo que sigue? Afecta a {n} línea y a su progreso. No se puede deshacer.|¿Eliminar {san} y todo lo que sigue? Afecta a {n} líneas y a su progreso. No se puede deshacer.",
+  "edit.lastLine":
+    "Un capítulo necesita al menos una línea. Para quitarlo entero, elimínalo en Repertorio → Gestionar.",
+  "reminder.title": "Recordatorios",
+  "reminder.notify": "Avisarme cuando haya líneas que repasar",
+  "reminder.notifyHelp":
+    "Más o menos una vez al día, en este dispositivo. El navegador elige el momento.",
+  "reminder.unsupported":
+    "Este navegador no puede avisarte con ChessMemo cerrado. Usa el calendario.",
+  "reminder.install":
+    "Instala antes ChessMemo desde el menú del navegador: solo las aplicaciones instaladas pueden enviar avisos.",
+  "reminder.denied":
+    "Las notificaciones de ChessMemo están bloqueadas. Permítelas en los ajustes del navegador.",
+  "reminder.calendar": "Recordatorio diario en el calendario",
+  "reminder.calendarHelp":
+    "Añade un evento diario con aviso. Funciona en cualquier móvil u ordenador.",
+  "reminder.time": "Hora",
+  "reminder.otherCalendar": "Otro calendario",
+  "reminder.event": "Repasar mis aperturas de ajedrez",
+  "reminder.due": "{n} línea que repasar|{n} líneas que repasar",
 } satisfies Dict;

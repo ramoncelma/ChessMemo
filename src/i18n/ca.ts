@@ -106,10 +106,10 @@ export default {
     "Amb nivells fixos, cada repàs sense errors puja la línia un nivell i un error la torna al primer. Pots canviar quants nivells hi ha, els noms i les esperes.\nAmb Anki (FSRS), l'algorisme calcula la data a partir de les teves respostes i del teu historial amb aquella línia. En canviar de mètode, parteix de l'interval que cada línia ja tenia.\nUna línia es considera retinguda quan el pròxim repàs és d'aquí a un mes o més. Aquests són els teus nivells:",
   "about.practice.h": "Pràctica",
   "about.practice.body":
-    "Tu jugues les jugades del teu bàndol i ChessMemo respon pel rival. En acabar la línia dius com ha anat: Un altre cop, Difícil, Bé o Fàcil.\nUna jugada equivocada, una pista o trigar més de 30 segons compta com a error. Si jugues una altra jugada del teu repertori, la sessió segueix per aquella línia. Les línies fallades tornen al final de la sessió fins que et surten bé; aquestes voltes extra no canvien cap data.\nPots practicar una línia abans que toqui: si surt bé, la data no canvia.",
+    "Tu jugues les jugades del teu bàndol i ChessMemo respon pel rival. En acabar la línia dius com ha anat: Un altre cop, Difícil, Bé o Fàcil.\nUna jugada equivocada, una pista o trigar més de 30 segons compta com a error. Si jugues una altra jugada del teu repertori, la sessió segueix per aquella línia. Les línies fallades tornen al final de la sessió fins que et surten bé; aquestes voltes extra no canvien cap data.\nPots practicar una línia abans que toqui: si surt bé, la data no canvia.\nPer recordar-te de practicar, activa els avisos o afegeix un esdeveniment diari al calendari a Ajustos → Pràctica.",
   "about.read.h": "Llegir",
   "about.read.body":
-    "Recorre un capítol com a arbre o línia a línia, amb els botons o amb les fletxes del teclat. A cada posició veus amb quina freqüència es juga l'última jugada, els resultats a partir d'allà i l'avaluació de Stockfish. «Millors jugades» demana les variants del motor.",
+    "Recorre un capítol com a arbre o línia a línia, amb els botons o amb les fletxes del teclat. A cada posició veus amb quina freqüència es juga l'última jugada, els resultats a partir d'allà i l'avaluació de Stockfish. «Millors jugades» demana les variants del motor.\nPots afegir o canviar la nota de qualsevol jugada, eliminar una línia, o eliminar una jugada amb tot el que segueix. Les altres línies conserven el seu progrés.",
   "about.explorer.h": "Explorador",
   "about.explorer.body":
     "Un tauler lliure. Per a cada jugada veus si és al teu repertori, quantes de les teves línies la fan servir, com es juga i com puntua. Les posicions es reconeixen encara que hi arribis per un altre ordre de jugades.\n«Millora el repertori» busca respostes habituals per a les quals no tens contestació. S'ordenen pel que de debò te les trobaries: la probabilitat d'arribar a la posició per la de la resposta.",
@@ -526,4 +526,33 @@ export default {
     "Les teves dades continuen segures en aquest dispositiu. Recarrega i, si es repeteix, descarrega una còpia.",
   "crash.reload": "Recarrega",
   "about.contents": "Contingut",
+  "common.edit": "Edita",
+  "common.cancel": "Cancel·la",
+  "edit.note": "Edita la nota",
+  "edit.addNote": "Afegeix una nota",
+  "edit.removeLine": "Elimina aquesta línia",
+  "edit.removeLineConfirm":
+    "Eliminar aquesta línia? Les jugades que comparteix amb altres es conserven. No es pot desfer.",
+  "edit.removeFrom": "Elimina {san} i el que segueix",
+  "edit.removeFromConfirm":
+    "Eliminar {san} i tot el que segueix? Afecta {n} línia i el seu progrés. No es pot desfer.|Eliminar {san} i tot el que segueix? Afecta {n} línies i el seu progrés. No es pot desfer.",
+  "edit.lastLine":
+    "Un capítol necessita almenys una línia. Per treure'l sencer, elimina'l a Repertori → Gestiona.",
+  "reminder.title": "Recordatoris",
+  "reminder.notify": "Avisa'm quan hi hagi línies per repassar",
+  "reminder.notifyHelp":
+    "Més o menys un cop al dia, en aquest dispositiu. El navegador tria el moment.",
+  "reminder.unsupported":
+    "Aquest navegador no et pot avisar amb ChessMemo tancat. Fes servir el calendari.",
+  "reminder.install":
+    "Instal·la abans ChessMemo des del menú del navegador: només les aplicacions instal·lades poden enviar avisos.",
+  "reminder.denied":
+    "Les notificacions de ChessMemo estan bloquejades. Permet-les a la configuració del navegador.",
+  "reminder.calendar": "Recordatori diari al calendari",
+  "reminder.calendarHelp":
+    "Afegeix un esdeveniment diari amb avís. Funciona en qualsevol mòbil o ordinador.",
+  "reminder.time": "Hora",
+  "reminder.otherCalendar": "Un altre calendari",
+  "reminder.event": "Repassar les meves obertures d'escacs",
+  "reminder.due": "{n} línia per repassar|{n} línies per repassar",
 } satisfies Dict;

@@ -1,48 +1,59 @@
 import { useState, type ReactNode } from "react";
 import { sharedPrefixes, sortBySan } from "../divergence";
 import { useT } from "../i18n";
-import { useSettings } from "../settings";
+import { go, swap, up } from "../route";
+import { getSettings, useSettings } from "../settings";
 import type { Line, Study } from "../types";
 import type { StudyActions } from "../useStudies";
 import { ChapterGrid } from "./ChapterGrid";
 import { BackButton, CoverageLine, JobsLine, LineText, toast } from "./ui";
 
 // Chapter choice + list of its lines: the common body of Practice and Read.
-export function useChapterChoice(study: Study | null, initial?: number) {
-  const { chapterView } = useSettings();
-  const grid = chapterView === "grid" && (study?.chapters.length ?? 0) > 1;
-  const [picked, setPicked] = useState<number | null>(initial ?? null);
-  return { grid, chapter: picked ?? (grid ? null : 0), setChapter: setPicked };
+// The chapter is part of the address: "#practice/<study>/<chapter>".
+const usesGrid = (study: Study) =>
+  getSettings().chapterView === "grid" && study.chapters.length > 1;
+
+// Where a repertoire opens: its grid of chapters, or straight on the first one.
+export const listPath = (study: Study): (string | number)[] =>
+  usesGrid(study) ? [study.id] : [study.id, 0];
+
+export function chapterChoice(tab: "practice" | "read", study: Study, part?: string) {
+  const grid = usesGrid(study);
+  const n = part ? Number(part) : NaN;
+  const chapter = study.chapters[n] ? n : grid ? null : 0;
+  return {
+    chapter,
+    pick: (i: number) => (chapter === null ? go : swap)(tab, study.id, i),
+    back: () => (grid && chapter !== null ? up(tab, study.id) : up(tab)),
+  };
 }
 
 export function ChapterLines({
   study,
   choice,
   actions,
-  onBack,
   toolbar,
   renderLine,
 }: {
   study: Study;
-  choice: ReturnType<typeof useChapterChoice>;
+  choice: ReturnType<typeof chapterChoice>;
   actions: StudyActions;
-  onBack: () => void;
   toolbar: (chapterIdx: number) => ReactNode;
   renderLine: (line: Line, text: ReactNode) => ReactNode;
 }) {
   const t = useT();
   const { coverageThreshold, weightRankingSource: source } = useSettings();
   const [query, setQuery] = useState("");
-  const { grid, chapter, setChapter } = choice;
+  const { chapter, pick, back } = choice;
 
   if (chapter === null)
     return (
       <div className="page">
         <div className="row">
-          <BackButton onClick={onBack} />
+          <BackButton onClick={back} />
           <span className="muted small">{study.name}</span>
         </div>
-        <ChapterGrid study={study} onPick={setChapter} />
+        <ChapterGrid study={study} onPick={pick} />
       </div>
     );
 
@@ -60,16 +71,16 @@ export function ChapterLines({
   return (
     <div className="page">
       <div className="row">
-        <BackButton onClick={() => (grid ? setChapter(null) : onBack())} />
+        <BackButton onClick={back} />
         <span className="muted small">{study.name}</span>
       </div>
 
-      {study.chapters.length > 1 && !grid ? (
+      {study.chapters.length > 1 && !usesGrid(study) ? (
         <select
           className="select"
           aria-label={t("common.chapter")}
           value={chapter}
-          onChange={(e) => setChapter(Number(e.target.value))}
+          onChange={(e) => pick(Number(e.target.value))}
         >
           {study.chapters.map((c, i) => (
             <option key={i} value={i}>

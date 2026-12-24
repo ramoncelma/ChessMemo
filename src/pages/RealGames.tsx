@@ -13,29 +13,36 @@ import {
   type RealGame,
 } from "../games";
 import { useT, type Key } from "../i18n";
+import { go, up } from "../route";
 import { SPEEDS, useSettings } from "../settings";
 import type { Study } from "../types";
 import { MistakesMode } from "./MistakesMode";
 
 export default function RealGames({
   studies,
+  path,
   onSettings,
 }: {
   studies: Study[];
+  path: string[];
   onSettings: () => void;
 }) {
   const t = useT();
   const settings = useSettings();
   const [games, setGames] = useState<RealGame[]>([]);
   const [manual, setManual] = useState<RealGame[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [scope, setScope] = useState("");
-  const [view, setView] = useState<"main" | "add" | "manual" | "fix">("main");
+  const [view] = path;
 
   useEffect(() => {
-    void loadGames().then(setGames);
-    void loadManualGames().then(setManual);
+    void Promise.all([loadGames(), loadManualGames()]).then(([g, m]) => {
+      setGames(g);
+      setManual(m);
+      setLoaded(true);
+    });
   }, []);
 
   const lichess = settings.lichessUser.trim();
@@ -92,21 +99,23 @@ export default function RealGames({
     })),
   );
 
+  // Saving before the stored games are here would replace them.
+  if (!loaded) return null;
   if (view === "add")
     return (
       <AddGame
-        onBack={() => setView("main")}
+        onBack={() => up("realgames")}
         onAdd={async (g) => {
           await keepManual([...manual, g]);
           toast(t("rg.saved"));
-          setView("main");
+          up("realgames");
         }}
       />
     );
   if (view === "manual")
     return (
       <div className="page">
-        <BackButton onClick={() => setView("main")} />
+        <BackButton onClick={() => up("realgames")} />
         <h2>{t("rg.manual")}</h2>
         {manual.length === 0 && <p className="muted">{t("rg.noManual")}</p>}
         <ul className="list">
@@ -140,7 +149,7 @@ export default function RealGames({
       </div>
     );
   if (view === "fix")
-    return <MistakesMode deviations={deviations} onBack={() => setView("main")} />;
+    return <MistakesMode deviations={deviations} onBack={() => up("realgames")} />;
 
   const total = games.length + manual.length;
   const configured = !!(lichess || chesscom);
@@ -174,7 +183,7 @@ export default function RealGames({
           <button
             className="primary"
             disabled={deviations.length === 0}
-            onClick={() => setView("fix")}
+            onClick={() => go("realgames", "fix")}
           >
             {t("rg.fix", { n: deviations.length })}
           </button>
@@ -189,14 +198,14 @@ export default function RealGames({
       )}
 
       <div className="row wrap">
-        <button className="link small" onClick={() => setView("add")}>
+        <button className="link small" onClick={() => go("realgames", "add")}>
           {t("rg.add")}
         </button>
-        <button className="link small" onClick={() => setView("manual")}>
+        <button className="link small" onClick={() => go("realgames", "manual")}>
           {t("rg.seeManual", { n: manual.length })}
         </button>
         {!configured && deviations.length > 0 && (
-          <button className="primary small" onClick={() => setView("fix")}>
+          <button className="primary small" onClick={() => go("realgames", "fix")}>
             {t("rg.fix", { n: deviations.length })}
           </button>
         )}

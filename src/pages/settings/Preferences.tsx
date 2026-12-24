@@ -3,6 +3,7 @@ import { Segmented, Toggle } from "../../components/ui";
 import { useT } from "../../i18n";
 import { updateSettings, useSettings } from "../../settings";
 import type { StudyActions } from "../../useStudies";
+import { Reminders } from "./Reminders";
 
 function Row({ title, help, children }: { title: string; help: string; children: ReactNode }) {
   return (
@@ -105,6 +106,7 @@ export function Preferences({ actions }: { actions: StudyActions }) {
           onChange={(engineLines) => updateSettings({ engineLines })}
         />
       </Row>
+      <Reminders />
     </div>
   );
 }

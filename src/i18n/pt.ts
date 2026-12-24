@@ -105,10 +105,10 @@ export default {
     "Com níveis fixos, cada revisão sem erros sobe a linha um nível e um erro devolve-a ao primeiro. Podes mudar quantos níveis há, os nomes e as esperas.\nCom Anki (FSRS), o algoritmo calcula a data a partir das tuas respostas e do teu histórico com essa linha. Ao mudar de método, parte do intervalo que cada linha já tinha.\nUma linha considera-se retida quando a próxima revisão é daqui a um mês ou mais. Estes são os teus níveis:",
   "about.practice.h": "Prática",
   "about.practice.body":
-    "Jogas os lances do teu lado e o ChessMemo responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.",
+    "Jogas os lances do teu lado e o ChessMemo responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.\nPara te lembrares de praticar, ativa os avisos ou adiciona um evento diário ao calendário em Ajustes → Prática.",
   "about.read.h": "Ler",
   "about.read.body":
-    "Percorre um capítulo em árvore ou linha a linha, com os botões ou com as setas do teclado. Em cada posição vês com que frequência se joga o último lance, os resultados a partir daí e a avaliação do Stockfish. «Melhores lances» pede as variantes do motor.",
+    "Percorre um capítulo em árvore ou linha a linha, com os botões ou com as setas do teclado. Em cada posição vês com que frequência se joga o último lance, os resultados a partir daí e a avaliação do Stockfish. «Melhores lances» pede as variantes do motor.\nPodes adicionar ou alterar a nota de qualquer lance, eliminar uma linha, ou eliminar um lance com tudo o que se segue. As outras linhas mantêm o seu progresso.",
   "about.explorer.h": "Explorador",
   "about.explorer.body":
     "Um tabuleiro livre. Para cada lance vês se está no teu repertório, quantas das tuas linhas o usam, quanto se joga e como pontua. As posições são reconhecidas mesmo que lá chegues por outra ordem de lances.\n«Melhorar repertório» procura respostas habituais para as quais não tens réplica. São ordenadas pelo que realmente as encontrarias: a probabilidade de chegar à posição vezes a da resposta.",
@@ -525,4 +525,33 @@ export default {
     "Os teus dados estão seguros neste dispositivo. Recarrega e, se voltar a acontecer, descarrega uma cópia.",
   "crash.reload": "Recarregar",
   "about.contents": "Conteúdo",
+  "common.edit": "Editar",
+  "common.cancel": "Cancelar",
+  "edit.note": "Editar nota",
+  "edit.addNote": "Adicionar nota",
+  "edit.removeLine": "Eliminar esta linha",
+  "edit.removeLineConfirm":
+    "Eliminar esta linha? Os lances que partilha com outras mantêm-se. Não é possível desfazer.",
+  "edit.removeFrom": "Eliminar {san} e o que se segue",
+  "edit.removeFromConfirm":
+    "Eliminar {san} e tudo o que se segue? Afeta {n} linha e o seu progresso. Não é possível desfazer.|Eliminar {san} e tudo o que se segue? Afeta {n} linhas e o seu progresso. Não é possível desfazer.",
+  "edit.lastLine":
+    "Um capítulo precisa de pelo menos uma linha. Para o remover por completo, elimina-o em Repertório → Gerir.",
+  "reminder.title": "Lembretes",
+  "reminder.notify": "Avisar-me quando houver linhas para rever",
+  "reminder.notifyHelp":
+    "Cerca de uma vez por dia, neste dispositivo. O navegador escolhe o momento.",
+  "reminder.unsupported":
+    "Este navegador não pode avisar-te com o ChessMemo fechado. Usa o calendário.",
+  "reminder.install":
+    "Instala primeiro o ChessMemo a partir do menu do navegador: só as aplicações instaladas podem enviar avisos.",
+  "reminder.denied":
+    "As notificações do ChessMemo estão bloqueadas. Permite-as nas definições do navegador.",
+  "reminder.calendar": "Lembrete diário no calendário",
+  "reminder.calendarHelp":
+    "Adiciona um evento diário com aviso. Funciona em qualquer telemóvel ou computador.",
+  "reminder.time": "Hora",
+  "reminder.otherCalendar": "Outro calendário",
+  "reminder.event": "Rever as minhas aberturas de xadrez",
+  "reminder.due": "{n} linha para rever|{n} linhas para rever",
 } satisfies Dict;

@@ -6,7 +6,7 @@ import { accuracy, currentStreak, dueCount, forecast, linesDueOnDay, retention }
 import { loadReviewLog, type ReviewEntry } from "../storage";
 import type { Study } from "../types";
 import { lineItems, onlyDue, type LineItem } from "../useStudies";
-import type { Tab } from "../useTab";
+import type { Tab } from "../route";
 
 interface Props {
   studies: Study[];

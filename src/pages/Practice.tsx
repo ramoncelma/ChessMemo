@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { ChapterLines, useChapterChoice } from "../components/ChapterLines";
+import { chapterChoice, ChapterLines, listPath } from "../components/ChapterLines";
 import { EmptyState, LevelBadge, StudyCard } from "../components/ui";
 import { WeightTags } from "../components/WeightTags";
 import { useT } from "../i18n";
+import { go } from "../route";
 import { isDue } from "../srs";
 import type { Study } from "../types";
 import {
@@ -23,6 +24,7 @@ import {
 
 interface Props {
   studies: Study[];
+  path: string[];
   actions: StudyActions;
   onStartLines: (items: LineItem[]) => void;
   onStartPositions: (positions: PositionItem[]) => void;
@@ -30,10 +32,9 @@ interface Props {
 }
 
 export function Practice(props: Props) {
-  const { studies, onStartLines, onImport } = props;
+  const { studies, path, onStartLines, onImport } = props;
   const t = useT();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const open = studies.find((s) => s.id === openId);
+  const open = studies.find((s) => s.id === path[0]);
 
   if (studies.length === 0)
     return (
@@ -45,8 +46,7 @@ export function Practice(props: Props) {
       />
     );
 
-  if (open)
-    return <ChapterPractice {...props} study={open} onBack={() => setOpenId(null)} />;
+  if (open) return <ChapterPractice {...props} study={open} />;
 
   const due = onlyDue(studies.flatMap((s) => lineItems(s)));
   return (
@@ -64,7 +64,7 @@ export function Practice(props: Props) {
       {studies.map((s) => (
         <StudyCard key={s.id} study={s}>
           <Modes {...props} study={s} items={lineItems(s)} />
-          <button className="link" onClick={() => setOpenId(s.id)}>
+          <button className="link" onClick={() => go("practice", ...listPath(s))}>
             {t("practice.chooseLines")} →
           </button>
         </StudyCard>
@@ -106,10 +106,10 @@ function Modes({
   );
 }
 
-function ChapterPractice(props: Props & { study: Study; onBack: () => void }) {
-  const { study, actions, onStartLines, onBack } = props;
+function ChapterPractice(props: Props & { study: Study }) {
+  const { study, path, actions, onStartLines } = props;
   const t = useT();
-  const choice = useChapterChoice(study);
+  const choice = chapterChoice("practice", study, path[1]);
   const [trace, setTrace] = useState<{ id: string; source: Source } | null>(null);
 
   return (
@@ -117,7 +117,6 @@ function ChapterPractice(props: Props & { study: Study; onBack: () => void }) {
       study={study}
       choice={choice}
       actions={actions}
-      onBack={onBack}
       toolbar={(idx) => <Modes {...props} items={lineItems(study, idx)} />}
       renderLine={(l, text) => {
         const due = isDue(l.sched);

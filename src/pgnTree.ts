@@ -186,7 +186,9 @@ function parseLevel(
       } catch {
         throw new PgnError("illegal", move);
       }
-      const node: PgnNode = {
+      // Some files repeat a move among its variations; keep one branch.
+      const same = last.children.find((n) => n.san === mv.san);
+      const node: PgnNode = same ?? {
         san: mv.san,
         from: mv.from,
         to: mv.to,
@@ -196,7 +198,7 @@ function parseLevel(
         fenAfter: chess.fen(),
         children: [],
       };
-      last.children.push(node);
+      if (!same) last.children.push(node);
       branchParent = last;
       branchFen = fenBefore;
       last = node;

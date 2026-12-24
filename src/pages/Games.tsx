@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { EmptyState, NumberField } from "../components/ui";
 import { useT } from "../i18n";
+import { go, up } from "../route";
 import type { Study } from "../types";
 import BlunderKiller from "./games/BlunderKiller";
 import GuessTheMove from "./games/GuessTheMove";
@@ -19,13 +20,14 @@ export interface GameProps {
 // Free practice. Nothing here touches the schedule.
 export default function Games({
   studies,
+  path,
   onImport,
 }: {
   studies: Study[];
+  path: string[];
   onImport: () => void;
 }) {
   const t = useT();
-  const [active, setActive] = useState<GameId | null>(null);
   const [studyId, setStudyId] = useState(studies[0]?.id ?? "");
   const [chapterIdx, setChapterIdx] = useState<number | null>(null);
   const [startMove, setStartMove] = useState(4);
@@ -41,14 +43,14 @@ export default function Games({
       />
     );
 
-  if (active) {
-    const Game = GAMES[active];
+  if (path[0] && Object.hasOwn(GAMES, path[0])) {
+    const Game = GAMES[path[0] as GameId];
     return (
       <Game
         study={study}
         chapterIdx={chapterIdx}
         startMove={startMove}
-        onExit={() => setActive(null)}
+        onExit={() => up("games")}
       />
     );
   }
@@ -105,7 +107,7 @@ export default function Games({
         <section key={id} className="study-card">
           <h3 className="list-title">{t(`games.${id}`)}</h3>
           <p className="muted small">{t(`games.${id}Help`)}</p>
-          <button className="primary" onClick={() => setActive(id)}>
+          <button className="primary" onClick={() => go("games", id)}>
             {t("games.play")}
           </button>
         </section>

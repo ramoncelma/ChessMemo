@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { nowSrs } from "./clock";
 import type { CachedEval } from "./engineCache";
-import { buildLines } from "./pgn";
-import { mergeTrees, parsePgn, treeToPgn } from "./pgnTree";
+import { editChapter, replaceTree, type Edit, type EditError } from "./chapterEdit";
+import { mergeTrees, parsePgn } from "./pgnTree";
 import { useSettings, type Speed } from "./settings";
 import { shuffled, positionKey } from "./chessUtil";
 import { isDue } from "./srs";
@@ -89,25 +89,19 @@ export function useStudies() {
         patch(id, (s) => {
           const chapter = s.chapters[idx];
           if (!chapter) return s;
-          const merged = treeToPgn(
-            mergeTrees(parsePgn(chapter.pgn), parsePgn(pgn)),
-            chapter.name,
-          );
-          const known = new Map(
-            s.lines.filter((l) => l.chapterIdx === idx).map((l) => [sanSig(l), l]),
-          );
-          return {
-            ...s,
-            chapters: s.chapters.map((c, i) => (i === idx ? { ...c, pgn: merged } : c)),
-            lines: [
-              ...s.lines.filter((l) => l.chapterIdx !== idx),
-              ...buildLines(merged, s.orientation, idx).map((l) => {
-                const old = known.get(sanSig(l));
-                return old ? { ...old, moves: l.moves } : l;
-              }),
-            ],
-          };
+          const merged = mergeTrees(parsePgn(chapter.pgn), parsePgn(pgn));
+          return replaceTree(s, idx, merged) ?? s;
         }),
+
+      // Change notes or remove moves. Says why when it can't.
+      editChapter: (id: string, idx: number, edit: Edit): EditError | null => {
+        const study = latest.current.find((s) => s.id === id);
+        if (!study?.chapters[idx]) return "invalid";
+        const next = editChapter(study, idx, edit);
+        if (typeof next === "string") return next;
+        patch(id, () => next);
+        return null;
+      },
 
       renameChapter: (id: string, idx: number, name: string) =>
         patch(id, (s) => ({

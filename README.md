@@ -24,6 +24,7 @@ Needs Node 22.12 or later.
 npm install
 npm run dev      # development server
 npm run check    # type-check, tests and production build
+npm run e2e      # browser tests, on the last build
 ```
 
 Pushing to `claude/chess-spaced-repetition-app-bH1jZ` deploys to production.

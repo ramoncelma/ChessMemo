@@ -104,10 +104,10 @@ export default {
     "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had.\nA line counts as retained when its next review is a month or more away. These are your levels:",
   "about.practice.h": "Practice",
   "about.practice.body":
-    "You play your side's moves and ChessMemo answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.",
+    "You play your side's moves and ChessMemo answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.",
   "about.read.h": "Read",
   "about.read.body":
-    "Go through a chapter as a tree or line by line, using the buttons or the arrow keys. For each position you see how often the last move is played, the results from there and Stockfish's score. “Best moves” asks for the engine's variations.",
+    "Go through a chapter as a tree or line by line, using the buttons or the arrow keys. For each position you see how often the last move is played, the results from there and Stockfish's score. “Best moves” asks for the engine's variations.\nYou can add or change the note on any move, delete a line, or delete a move with everything after it. The other lines keep their progress.",
   "about.explorer.h": "Explorer",
   "about.explorer.body":
     "A free board. For each move you see whether it's in your repertoire, how many of your lines use it, how often it's played and how it scores. Positions are recognised even if you reach them in a different order.\n“Improve repertoire” finds common replies you have no answer to. They're sorted by how often you'd really meet them: the chance of reaching the position times the chance of the reply.",
@@ -515,4 +515,33 @@ export default {
     "Your data is safe on this device. Reload, and if it happens again, download a backup.",
   "crash.reload": "Reload",
   "about.contents": "Contents",
+  "common.edit": "Edit",
+  "common.cancel": "Cancel",
+  "edit.note": "Edit note",
+  "edit.addNote": "Add a note",
+  "edit.removeLine": "Delete this line",
+  "edit.removeLineConfirm":
+    "Delete this line? Moves it shares with other lines stay. This can't be undone.",
+  "edit.removeFrom": "Delete {san} and what follows",
+  "edit.removeFromConfirm":
+    "Delete {san} and everything after it? It affects {n} line and its progress. This can't be undone.|Delete {san} and everything after it? It affects {n} lines and their progress. This can't be undone.",
+  "edit.lastLine":
+    "A chapter needs at least one line. To remove it all, delete the chapter in Repertoire → Manage.",
+  "reminder.title": "Reminders",
+  "reminder.notify": "Notify me when there are lines to review",
+  "reminder.notifyHelp":
+    "About once a day, on this device. The browser picks the moment.",
+  "reminder.unsupported":
+    "This browser can't notify you while ChessMemo is closed. Use the calendar instead.",
+  "reminder.install":
+    "Install ChessMemo from the browser menu first: only installed apps can send reminders.",
+  "reminder.denied":
+    "Notifications are blocked for ChessMemo. Allow them in the browser's settings.",
+  "reminder.calendar": "Daily calendar reminder",
+  "reminder.calendarHelp":
+    "Adds a daily event with an alert. Works on any phone or computer.",
+  "reminder.time": "Time",
+  "reminder.otherCalendar": "Other calendar",
+  "reminder.event": "Review my chess openings",
+  "reminder.due": "{n} line to review|{n} lines to review",
 };

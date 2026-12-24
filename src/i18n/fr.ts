@@ -106,10 +106,10 @@ export default {
     "Avec les niveaux fixes, chaque révision sans faute fait monter la ligne d'un niveau et une faute la ramène au premier. Vous pouvez changer le nombre de niveaux, leurs noms et leurs délais.\nAvec Anki (FSRS), l'algorithme calcule la date d'après vos réponses et votre historique avec la ligne. Lors du changement, il part de l'intervalle que chaque ligne avait déjà.\nUne ligne est considérée comme retenue quand sa prochaine révision est dans un mois ou plus. Voici vos niveaux :",
   "about.practice.h": "Pratique",
   "about.practice.body":
-    "Vous jouez les coups de votre camp et ChessMemo répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.",
+    "Vous jouez les coups de votre camp et ChessMemo répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.",
   "about.read.h": "Lire",
   "about.read.body":
-    "Parcourez un chapitre en arbre ou ligne par ligne, avec les boutons ou les flèches du clavier. Pour chaque position, vous voyez la fréquence du dernier coup, les résultats qui suivent et l'évaluation de Stockfish. « Meilleurs coups » demande les variantes du moteur.",
+    "Parcourez un chapitre en arbre ou ligne par ligne, avec les boutons ou les flèches du clavier. Pour chaque position, vous voyez la fréquence du dernier coup, les résultats qui suivent et l'évaluation de Stockfish. « Meilleurs coups » demande les variantes du moteur.\nVous pouvez ajouter ou modifier la note de n'importe quel coup, supprimer une ligne, ou supprimer un coup et tout ce qui suit. Les autres lignes gardent leur progression.",
   "about.explorer.h": "Explorateur",
   "about.explorer.body":
     "Un échiquier libre. Pour chaque coup, vous voyez s'il est dans votre répertoire, combien de vos lignes l'utilisent, sa fréquence et son évaluation. Les positions sont reconnues même si vous y arrivez dans un autre ordre.\n« Améliorer le répertoire » cherche les réponses courantes auxquelles vous n'avez pas de réplique, classées selon la fréquence à laquelle vous les rencontreriez vraiment : la probabilité d'atteindre la position multipliée par celle de la réponse.",
@@ -526,4 +526,33 @@ export default {
     "Vos données sont en sécurité sur cet appareil. Rechargez et, si cela se reproduit, téléchargez une sauvegarde.",
   "crash.reload": "Recharger",
   "about.contents": "Sommaire",
+  "common.edit": "Modifier",
+  "common.cancel": "Annuler",
+  "edit.note": "Modifier la note",
+  "edit.addNote": "Ajouter une note",
+  "edit.removeLine": "Supprimer cette ligne",
+  "edit.removeLineConfirm":
+    "Supprimer cette ligne ? Les coups qu'elle partage avec d'autres sont conservés. Cette action est définitive.",
+  "edit.removeFrom": "Supprimer {san} et la suite",
+  "edit.removeFromConfirm":
+    "Supprimer {san} et tout ce qui suit ? Cela touche {n} ligne et sa progression. Cette action est définitive.|Supprimer {san} et tout ce qui suit ? Cela touche {n} lignes et leur progression. Cette action est définitive.",
+  "edit.lastLine":
+    "Un chapitre doit garder au moins une ligne. Pour l'enlever entièrement, supprimez-le dans Répertoire → Gérer.",
+  "reminder.title": "Rappels",
+  "reminder.notify": "M'avertir quand il y a des lignes à réviser",
+  "reminder.notifyHelp":
+    "Environ une fois par jour, sur cet appareil. Le navigateur choisit le moment.",
+  "reminder.unsupported":
+    "Ce navigateur ne peut pas vous avertir quand ChessMemo est fermé. Utilisez le calendrier.",
+  "reminder.install":
+    "Installez d'abord ChessMemo depuis le menu du navigateur : seules les applications installées peuvent envoyer des rappels.",
+  "reminder.denied":
+    "Les notifications de ChessMemo sont bloquées. Autorisez-les dans les réglages du navigateur.",
+  "reminder.calendar": "Rappel quotidien dans le calendrier",
+  "reminder.calendarHelp":
+    "Ajoute un événement quotidien avec alerte. Fonctionne sur tout téléphone ou ordinateur.",
+  "reminder.time": "Heure",
+  "reminder.otherCalendar": "Autre calendrier",
+  "reminder.event": "Réviser mes ouvertures d'échecs",
+  "reminder.due": "{n} ligne à réviser|{n} lignes à réviser",
 } satisfies Dict;

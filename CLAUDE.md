@@ -25,14 +25,16 @@ npm run check                    # typecheck + tests + build: run before every p
 npm test                         # vitest, all tests
 npx vitest run test/srs.test.ts  # one file
 npx vitest run -t "coverage"     # tests whose name matches
+npm run e2e                      # browser tests, on the last build (run `npm run build` first)
 npm run preview                  # serve the production build, with CSP and service worker
 ```
 
-Tests cover the core logic only (`test/`, in Node with fake-indexeddb). For UI changes,
-also run the production build in a browser: a blocked CSP host or a React error only
-shows up there. Playwright is not a dependency; cloud sessions have it preinstalled.
-Those containers usually can't reach Lichess, Chess.com or jsDelivr, so mock them with
-`context.route`, and say so when you report what you verified.
+`test/` covers the core logic, in Node with fake-indexeddb. `e2e/` covers the main flows
+in a browser, on the production build, because a blocked CSP host or a React error only
+shows up there; run it for any UI change. It never touches the network: `e2e/fixtures.ts`
+stands in for Lichess, GitHub and jsDelivr, and fails on any other host. Say so when you
+report what you verified. Keep `@playwright/test` at the version whose browser is
+preinstalled in cloud sessions, and don't run `playwright install` there.
 
 ## Invariants
 
@@ -71,6 +73,8 @@ Those containers usually can't reach Lichess, Chess.com or jsDelivr, so mock the
   it is silently dropped.
 - **Network**: use the queues in `engine.ts` and `weights.ts`; never call `fetch` for
   Lichess from a component. A new host must be added to the CSP in `vite.config.ts`.
+- **Navigation**: screens and sub-screens live in the URL (`route.ts`), not in `useState`,
+  so Back works. Every part of the address may be invalid.
 - **Links to games** go through `safeGameUrl`.
 - **Text**: every visible string is `t("key")` and exists in all six files in `src/i18n/`
   (tests fail otherwise). `"one|other"` picks a plural by the parameter `n`. Write plain,

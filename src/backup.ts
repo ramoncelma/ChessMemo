@@ -186,10 +186,11 @@ export function hasUserData(b: Backup): boolean {
   return (b.data[STUDIES] as unknown[] | undefined)?.length ? true : false;
 }
 
-export function downloadJson(filename: string, value: unknown): void {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(value)], { type: "application/json" }),
-  );
+export const downloadJson = (filename: string, value: unknown): void =>
+  downloadFile(filename, JSON.stringify(value), "application/json");
+
+export function downloadFile(filename: string, content: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;

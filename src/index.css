@@ -269,6 +269,7 @@ main {
 /* --- Controls --------------------------------------------------------------- */
 
 button,
+.btn,
 .file-btn {
   display: inline-flex;
   align-items: center;
@@ -285,6 +286,7 @@ button,
   touch-action: manipulation;
 }
 button:hover:not(:disabled),
+.btn:hover,
 .file-btn:hover {
   border-color: var(--accent);
 }
@@ -310,7 +312,8 @@ button.big {
   min-height: 52px;
   font-size: 1.05rem;
 }
-button.small {
+button.small,
+.btn.small {
   min-height: 38px;
   padding: 6px 12px;
   font-size: 0.86rem;
@@ -339,6 +342,12 @@ button.again {
 .back-btn {
   align-self: flex-start;
   margin-left: -8px;
+}
+.btn {
+  text-decoration: none;
+}
+.time-input {
+  width: auto;
 }
 .file-btn input {
   position: absolute;
@@ -1195,12 +1204,31 @@ button.no { color: var(--bad); border-color: var(--bad); }
   font-size: 0.9rem;
   text-decoration: none;
 }
+.read-page > .row > .back-btn {
+  margin-right: auto;
+}
+.read-page > .row > .grow {
+  order: 1; /* on its own line: buttons and a long name don't fit together */
+  flex-basis: 100%;
+}
 .read-comment {
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--info-bg);
   font-size: 0.94rem;
   text-align: left;
+}
+.note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.note > * {
+  width: 100%;
+}
+.note > .link {
+  width: auto;
 }
 .move-choices {
   display: flex;
@@ -1347,6 +1375,10 @@ button.no { color: var(--bad); border-color: var(--bad); }
 }
 
 @media (min-width: 1080px) {
+  .read-page > .row > .grow {
+    order: 0;
+    flex-basis: 0;
+  }
   .read-layout,
   .explorer-layout {
     flex-direction: row;

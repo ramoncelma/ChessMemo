@@ -16,8 +16,8 @@ storage  persistentCache  validate  backup  crypto
 
 | Area | Files | Notes |
 | --- | --- | --- |
-| Shell | `App.tsx`, `useTab.ts` | Tabs are URL hashes, so the browser's Back button works between them. Pages load on demand. |
-| Repertoires | `pgnTree.ts`, `pgn.ts`, `addToRepertoire.ts`, `useStudies.ts` | PGN → tree → lines. `useStudies` owns every change. |
+| Shell | `App.tsx`, `route.ts` | The screen is in the URL hash, e.g. `#read/<study>/<chapter>/<line>`. `go` opens a screen, `swap` changes it without a history step, `up` is the app's own Back. Pages load on demand. |
+| Repertoires | `pgnTree.ts`, `pgn.ts`, `chapterEdit.ts`, `addToRepertoire.ts`, `useStudies.ts` | PGN → tree → lines. `useStudies` owns every change. `replaceTree` rewrites a chapter and keeps the progress of the lines that remain. |
 | Scheduling | `srs.ts`, `clock.ts`, `stats.ts` | Fixed levels or FSRS. `clock.ts` freezes time during vacations. |
 | Probabilities | `weights.ts`, `coverage.ts` | Explorer client, line probability, coverage. |
 | Engine | `engine.ts`, `engineCache.ts` | Lichess Cloud Eval. `moveLoss` compares two moves. |
@@ -25,6 +25,7 @@ storage  persistentCache  validate  backup  crypto
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
 | Sync | `sync.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
+| Reminders | `reminder.ts`, `public/reminder-sw.js` | The second file is loaded by the service worker. It reads IndexedDB directly, so it depends on the keys and shape of `chessmemo.studies`. |
 | Text | `i18n/` | One file per language; all but English load on demand. |
 
 ## How key things work
@@ -64,6 +65,7 @@ IndexedDB (`idb-keyval`):
 | `chessmemo.lichessGames`, `chessmemo.manualGames` | games | yes |
 | `chessmemo.mastersCache.v3`, `chessmemo.lichessCache.v2` | explorer results, keyed `filters::position` | current filters only |
 | `chessmemo.evalCache.v2` | engine scores | yes |
+| `chessmemo.reminder` | text for the reminder notification | no |
 | `chessmemo.syncKey` | encryption key, not extractable | **no** |
 
 localStorage:
@@ -98,5 +100,6 @@ Lichess details that have caused bugs:
 
 ## Build and deployment
 
-`.github/workflows/deploy.yml` installs, tests, builds and publishes to GitHub Pages. The
+`.github/workflows/deploy.yml` installs, tests, builds, runs the browser
+tests on that build and publishes it to GitHub Pages. Pull requests are only tested. The
 CSP is added by a small plugin in `vite.config.ts`, only in production builds.

@@ -23,6 +23,9 @@ same address, each with their own data and tokens.
 - R4. Build lines by playing them on a board.
 - R5. Rename and delete repertoires and chapters. Pause and resume lines. Pause all lines
   rarer than a chosen limit.
+- R6. Edit a chapter while reading it: add or change a move's note, delete a line, or delete
+  a move and what follows. Other lines keep their progress; a line cut short takes that of
+  the weakest line it was part of. A chapter keeps at least one line.
 
 ### Practice
 
@@ -41,6 +44,8 @@ same address, each with their own data and tokens.
 - P9. Position practice: single positions in random order. Doesn't affect the schedule
   unless the user turns that on.
 - P10. Vacation mode: nothing new comes due, and there's no backlog on return.
+- P11. Optional reminders: a notification with the number of lines due (installed Chromium
+  apps only), or a daily event for the user's calendar.
 
 ### Scheduling (Settings → Method)
 
@@ -111,4 +116,5 @@ same address, each with their own data and tokens.
 - Usable from 340 px wide, with touch, mouse and keyboard; zoom allowed; light and dark.
 - Contact only the hosts listed in `docs/ARCHITECTURE.md`. No analytics.
 - Respect Lichess's limits: one request at a time, and wait a minute after a 429.
+- The browser's Back button goes up one level at a time, as the app's own does.
 - An update never interrupts a practice session: the app offers it and the user chooses.

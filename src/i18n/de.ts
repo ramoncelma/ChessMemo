@@ -107,10 +107,10 @@ export default {
     "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
   "about.practice.h": "Üben",
   "about.practice.body":
-    "Du spielst die Züge deiner Seite, ChessMemo antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.",
+    "Du spielst die Züge deiner Seite, ChessMemo antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.",
   "about.read.h": "Lesen",
   "about.read.body":
-    "Geh ein Kapitel als Baum oder Linie für Linie durch, mit den Schaltflächen oder den Pfeiltasten. Zu jeder Stellung siehst du, wie oft der letzte Zug gespielt wird, die Ergebnisse danach und die Bewertung von Stockfish. „Beste Züge“ fragt die Varianten der Engine ab.",
+    "Geh ein Kapitel als Baum oder Linie für Linie durch, mit den Schaltflächen oder den Pfeiltasten. Zu jeder Stellung siehst du, wie oft der letzte Zug gespielt wird, die Ergebnisse danach und die Bewertung von Stockfish. „Beste Züge“ fragt die Varianten der Engine ab.\nDu kannst zu jedem Zug eine Notiz hinzufügen oder ändern, eine Linie löschen oder einen Zug mit allem danach löschen. Die übrigen Linien behalten ihren Fortschritt.",
   "about.explorer.h": "Explorer",
   "about.explorer.body":
     "Ein freies Brett. Zu jedem Zug siehst du, ob er in deinem Repertoire ist, wie viele deiner Linien ihn nutzen, wie oft er gespielt wird und wie er bewertet ist. Stellungen werden auch bei anderer Zugfolge erkannt.\n„Repertoire verbessern“ findet häufige Antworten, auf die du nichts vorbereitet hast. Sortiert wird danach, wie oft du ihnen wirklich begegnest: Wahrscheinlichkeit der Stellung mal Wahrscheinlichkeit der Antwort.",
@@ -525,4 +525,33 @@ export default {
     "Deine Daten sind auf diesem Gerät sicher. Lade neu und lade bei erneutem Auftreten eine Sicherung herunter.",
   "crash.reload": "Neu laden",
   "about.contents": "Inhalt",
+  "common.edit": "Bearbeiten",
+  "common.cancel": "Abbrechen",
+  "edit.note": "Notiz bearbeiten",
+  "edit.addNote": "Notiz hinzufügen",
+  "edit.removeLine": "Diese Linie löschen",
+  "edit.removeLineConfirm":
+    "Diese Linie löschen? Züge, die sie mit anderen teilt, bleiben erhalten. Das lässt sich nicht rückgängig machen.",
+  "edit.removeFrom": "{san} und Folgezüge löschen",
+  "edit.removeFromConfirm":
+    "{san} und alles danach löschen? Betrifft {n} Linie und ihren Fortschritt. Das lässt sich nicht rückgängig machen.|{san} und alles danach löschen? Betrifft {n} Linien und ihren Fortschritt. Das lässt sich nicht rückgängig machen.",
+  "edit.lastLine":
+    "Ein Kapitel braucht mindestens eine Linie. Um es ganz zu entfernen, lösche es unter Repertoire → Verwalten.",
+  "reminder.title": "Erinnerungen",
+  "reminder.notify": "Benachrichtigen, wenn Linien fällig sind",
+  "reminder.notifyHelp":
+    "Etwa einmal am Tag, auf diesem Gerät. Den Zeitpunkt wählt der Browser.",
+  "reminder.unsupported":
+    "Dieser Browser kann dich nicht benachrichtigen, wenn ChessMemo geschlossen ist. Nutze den Kalender.",
+  "reminder.install":
+    "Installiere ChessMemo zuerst über das Browsermenü: Nur installierte Apps können erinnern.",
+  "reminder.denied":
+    "Benachrichtigungen von ChessMemo sind blockiert. Erlaube sie in den Browsereinstellungen.",
+  "reminder.calendar": "Tägliche Erinnerung im Kalender",
+  "reminder.calendarHelp":
+    "Fügt einen täglichen Termin mit Hinweis hinzu. Geht auf jedem Handy oder Computer.",
+  "reminder.time": "Uhrzeit",
+  "reminder.otherCalendar": "Anderer Kalender",
+  "reminder.event": "Meine Schacheröffnungen wiederholen",
+  "reminder.due": "{n} Linie zu wiederholen|{n} Linien zu wiederholen",
 } satisfies Dict;

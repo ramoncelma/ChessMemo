@@ -1,15 +1,17 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon, type IconName } from "./components/Icon";
 import { SyncBanner, UpdateBanner } from "./components/Banners";
+import { listPath } from "./components/ChapterLines";
 import { Toasts } from "./components/ui";
 import { I18nContext, loadT, useT, type Key, type TFn } from "./i18n";
 import { Dashboard } from "./pages/Dashboard";
 import { Practice } from "./pages/Practice";
+import { updateReminder } from "./reminder";
+import { go, TABS, useRoute, type Tab } from "./route";
 import { useSettings } from "./settings";
 import { getProfile, startAutoSync, syncOnStart } from "./sync";
 import { useStudies, type LineItem, type PositionItem } from "./useStudies";
-import { TABS, useTab, type Tab } from "./useTab";
 
 const ReadList = lazy(() => import("./pages/ReadList"));
 const ReadView = lazy(() => import("./pages/ReadView"));
@@ -91,21 +93,35 @@ const NAV: Record<(typeof TABS)[number], { icon: IconName; label: Key }> = {
 const MAIN: readonly Tab[] = ["dashboard", "practice", "read", "explorer"];
 
 function Shell() {
-  const [tab, go] = useTab();
+  const t = useT();
+  const route = useRoute();
+  const { tab, path } = route;
   const { studies, actions } = useStudies();
   const settings = useSettings();
-  const [reading, setReading] = useState<{ id: string; lineId?: string } | null>(null);
   const [drill, setDrill] = useState<Drill | null>(null);
-  const [explorerStart, setExplorerStart] = useState<{
-    studyId: string;
-    sans: string[];
-  } | null>(null);
+  const main = useRef<HTMLElement>(null);
+  const scrolls = useRef(new Map<string, number>());
 
   // Leaving the drill screen by any route (including "back") ends the session.
   useEffect(() => {
     if (tab !== "drill") setDrill(null);
-    document.querySelector("main")?.scrollTo(0, 0);
   }, [tab]);
+
+  // New screens start at the top; going back returns to where the user was.
+  useLayoutEffect(() => {
+    const top = route.back ? (scrolls.current.get(window.location.hash) ?? 0) : 0;
+    main.current?.scrollTo(0, top);
+  }, [route]);
+
+  const vacation = settings.vacationStartedAt !== null;
+  useEffect(() => {
+    if (!studies) return;
+    const run = () => void updateReminder(t, studies, vacation);
+    run();
+    // More lines may have come due while the app was open.
+    document.addEventListener("visibilitychange", run);
+    return () => document.removeEventListener("visibilitychange", run);
+  }, [t, studies, vacation]);
 
   if (!studies) return null;
 
@@ -120,20 +136,15 @@ function Shell() {
     go("drill");
   };
   const openRead = (id: string, lineId?: string) => {
-    setReading({ id, lineId });
-    go("read");
+    const study = studies.find((s) => s.id === id);
+    const line = study?.lines.find((l) => l.id === lineId);
+    if (line) go("read", id, line.chapterIdx, line.id);
+    else if (study) go("read", ...listPath(study));
   };
-  const openExplorer = (studyId: string, sans: string[]) => {
-    setExplorerStart({ studyId, sans });
-    go("explorer");
-  };
-  const open = (next: Tab) => {
-    if (next === "read") setReading(null);
-    if (next === "explorer") setExplorerStart(null);
-    go(next);
-  };
+  const openExplorer = (studyId: string, sans: string[]) =>
+    go("explorer", studyId, ...sans);
 
-  const readingStudy = studies.find((s) => s.id === reading?.id);
+  const readingStudy = studies.find((s) => s.id === path[0]);
   const toImport = () => go("repertoire");
   const inDrill = tab === "drill" && drill !== null;
   const shown: Tab = tab === "drill" && !drill ? "dashboard" : tab;
@@ -161,6 +172,7 @@ function Shell() {
         return (
           <Practice
             studies={studies}
+            path={path}
             actions={actions}
             onStartLines={startLines}
             onStartPositions={startPositions}
@@ -172,9 +184,8 @@ function Shell() {
           <ReadView
             key={readingStudy.id}
             study={readingStudy}
-            initialLineId={reading?.lineId}
+            path={path.slice(1)}
             actions={actions}
-            onBack={() => setReading(null)}
             onPractice={startLines}
             onExplore={openExplorer}
           />
@@ -189,28 +200,39 @@ function Shell() {
       case "explorer":
         return (
           <Explorer
-            key={explorerStart ? explorerStart.studyId + explorerStart.sans.join() : ""}
+            key={path.join("/")}
             studies={studies}
-            start={explorerStart}
+            start={path.length ? { studyId: path[0], sans: path.slice(1) } : null}
           />
         );
       case "realgames":
-        return <RealGames studies={studies} onSettings={() => go("settings")} />;
+        return (
+          <RealGames
+            studies={studies}
+            path={path}
+            onSettings={() => go("settings", "sync")}
+          />
+        );
       case "games":
-        return <Games studies={studies} onImport={toImport} />;
+        return <Games studies={studies} path={path} onImport={toImport} />;
       case "repertoire":
         return (
-          <Repertoire studies={studies} actions={actions} onDone={() => go("practice")} />
+          <Repertoire
+            studies={studies}
+            path={path}
+            actions={actions}
+            onDone={() => go("practice")}
+          />
         );
       case "settings":
-        return <Settings actions={actions} />;
+        return <Settings path={path} actions={actions} />;
       default:
         return (
           <Dashboard
             studies={studies}
-            onOpen={open}
+            onOpen={go}
             onStartLines={startLines}
-            vacation={settings.vacationStartedAt !== null}
+            vacation={vacation}
           />
         );
     }
@@ -218,16 +240,21 @@ function Shell() {
 
   return (
     <div className="app">
-      <main>
+      <main
+        ref={main}
+        onScroll={(e) =>
+          scrolls.current.set(window.location.hash, e.currentTarget.scrollTop)
+        }
+      >
         <UpdateBanner />
-        <SyncBanner onOpenSettings={() => go("settings")} />
+        <SyncBanner onOpenSettings={() => go("settings", "sync")} />
         <ErrorBoundary key={shown + String(inDrill)}>
           <Suspense fallback={<div className="page center muted">…</div>}>
             {screen()}
           </Suspense>
         </ErrorBoundary>
       </main>
-      {!inDrill && <Nav tab={shown} onOpen={open} />}
+      {!inDrill && <Nav tab={shown} onOpen={go} />}
     </div>
   );
 }

@@ -74,6 +74,7 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        importScripts: ["reminder-sw.js"], // daily reminder, in public/
         runtimeCaching: [
           {
             // Piece images are pinned to a commit, so they never change.

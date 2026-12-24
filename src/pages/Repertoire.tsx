@@ -4,6 +4,7 @@ import { SpeedChips, TargetPicker, useTarget } from "../components/TargetPicker"
 import { Segmented, toast } from "../components/ui";
 import { useT } from "../i18n";
 import { PgnError } from "../pgnTree";
+import { go, swap } from "../route";
 import { SAMPLE_PGN } from "../sample";
 import type { Study } from "../types";
 import type { StudyActions } from "../useStudies";
@@ -11,26 +12,25 @@ import { ManualBuilder } from "./ManualBuilder";
 
 interface Props {
   studies: Study[];
+  path: string[];
   actions: StudyActions;
   onDone: () => void;
 }
 
-export default function Repertoire({ studies, actions, onDone }: Props) {
+const MODES = ["import", "create", "manage"] as const;
+
+export default function Repertoire({ studies, path, actions, onDone }: Props) {
   const t = useT();
-  const [mode, setMode] = useState<"import" | "create" | "manage">("import");
+  const mode = MODES.find((m) => m === path[0]) ?? "import";
   return (
     <div className="page">
       <h2>{t("repertoire.title")}</h2>
       <div className="scroll-x">
-      <Segmented
-        value={mode}
-        options={[
-          { value: "import", label: t("repertoire.importTab") },
-          { value: "create", label: t("repertoire.createTab") },
-          { value: "manage", label: t("repertoire.manageTab") },
-        ]}
-        onChange={setMode}
-      />
+        <Segmented
+          value={mode}
+          options={MODES.map((m) => ({ value: m, label: t(`repertoire.${m}Tab`) }))}
+          onChange={(m) => swap("repertoire", m)}
+        />
       </div>
       {mode === "import" && <Import {...{ studies, actions, onDone }} />}
       {mode === "create" && <ManualBuilder {...{ studies, actions, onDone }} />}
@@ -39,7 +39,7 @@ export default function Repertoire({ studies, actions, onDone }: Props) {
   );
 }
 
-function Import({ studies, actions, onDone }: Props) {
+function Import({ studies, actions, onDone }: Omit<Props, "path">) {
   const t = useT();
   const target = useTarget(studies);
   const [pgn, setPgn] = useState("");
@@ -107,7 +107,7 @@ function Import({ studies, actions, onDone }: Props) {
   );
 }
 
-function Manage({ studies, actions }: Omit<Props, "onDone">) {
+function Manage({ studies, actions }: Omit<Props, "path" | "onDone">) {
   const t = useT();
   if (studies.length === 0) return <p className="muted">{t("practice.nothingSub")}</p>;
   const rename = (key: "import.renamePrompt" | "import.renameChapterPrompt", old: string, fn: (s: string) => void) => {
@@ -149,6 +149,12 @@ function Manage({ studies, actions }: Omit<Props, "onDone">) {
               <li key={i} className="chapter-row">
                 <span>{ch.name}</span>
                 <span className="nowrap">
+                  <button
+                    className="link small"
+                    onClick={() => go("read", s.id, i, "all")}
+                  >
+                    {t("common.edit")}
+                  </button>
                   <button
                     className="link small"
                     onClick={() =>

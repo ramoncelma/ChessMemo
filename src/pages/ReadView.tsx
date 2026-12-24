@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { removeFrom, removeLine, setNote, type EditError } from "../chapterEdit";
 import { Board } from "../components/Board";
-import { ChapterLines, useChapterChoice } from "../components/ChapterLines";
+import { chapterChoice, ChapterLines } from "../components/ChapterLines";
 import { EnginePanel, useEngine } from "../components/EnginePanel";
 import { Icon, type IconName } from "../components/Icon";
 import { MoveTree } from "../components/MoveTree";
 import { PositionInfo } from "../components/PositionInfo";
-import { BackButton, LevelBadge } from "../components/ui";
+import { BackButton, LevelBadge, toast } from "../components/ui";
 import { EvalTag, WeightTags } from "../components/WeightTags";
-import { formatUntil, useT } from "../i18n";
+import { formatUntil, useT, type TFn } from "../i18n";
 import { lichessAnalysisUrl } from "../lichess";
 import { parsePgn, type PgnNode } from "../pgnTree";
+import { go, up } from "../route";
 import { isDue } from "../srs";
 import { summarizeTimes, type TimeSummary } from "../stats";
 import type { Line, LineMove, Study } from "../types";
@@ -17,27 +19,36 @@ import { lineItems, type LineItem, type StudyActions } from "../useStudies";
 
 interface Props {
   study: Study;
-  initialLineId?: string;
+  path: string[]; // [chapter, line id or "all"]
   actions: StudyActions;
-  onBack: () => void;
   onPractice: (items: LineItem[]) => void;
   onExplore: (studyId: string, sans: string[]) => void;
 }
 
 export default function ReadView(props: Props) {
-  const { study, initialLineId, actions, onBack, onPractice, onExplore } = props;
+  const { study, path, actions, onPractice, onExplore } = props;
   const t = useT();
-  const start = study.lines.find((l) => l.id === initialLineId);
-  const choice = useChapterChoice(study, start?.chapterIdx);
-  const [openId, setOpenId] = useState(start?.id ?? null);
-  const [tree, setTree] = useState(false);
-  const line = study.lines.find((l) => l.id === openId);
+  const choice = chapterChoice("read", study, path[0]);
+  const { chapter } = choice;
+  const line = study.lines.find((l) => l.id === path[1]);
 
   if (line)
-    return <LineReader {...props} line={line} onBack={() => setOpenId(null)} />;
-  if (tree && choice.chapter !== null)
     return (
-      <ChapterReader {...props} chapterIdx={choice.chapter} onBack={() => setTree(false)} />
+      <LineReader
+        key={line.id}
+        {...props}
+        line={line}
+        onBack={() => up("read", study.id, line.chapterIdx)}
+      />
+    );
+  if (path[1] === "all" && chapter !== null)
+    return (
+      <ChapterReader
+        key={chapter}
+        {...props}
+        chapterIdx={chapter}
+        onBack={() => up("read", study.id, chapter)}
+      />
     );
 
   return (
@@ -45,10 +56,9 @@ export default function ReadView(props: Props) {
       study={study}
       choice={choice}
       actions={actions}
-      onBack={onBack}
       toolbar={(idx) => (
         <div className="practice-modes">
-          <button className="primary" onClick={() => setTree(true)}>
+          <button className="primary" onClick={() => go("read", study.id, idx, "all")}>
             {t("read.allLines")}
           </button>
           <button onClick={() => onPractice(lineItems(study, idx))}>
@@ -61,7 +71,7 @@ export default function ReadView(props: Props) {
         const due = isDue(l.sched);
         return (
           <li key={l.id} className={`line-row ${l.paused ? "paused" : ""}`}>
-            <button className="line-open" onClick={() => setOpenId(l.id)}>
+            <button className="line-open" onClick={() => go("read", study.id, l.chapterIdx, l.id)}>
               {text}
             </button>
             <div className="line-status">
@@ -108,6 +118,9 @@ export default function ReadView(props: Props) {
 
 function Reader({
   study,
+  chapterIdx,
+  actions,
+  remove,
   title,
   path,
   startFen,
@@ -121,6 +134,9 @@ function Reader({
   side,
 }: {
   study: Study;
+  chapterIdx: number;
+  actions: StudyActions;
+  remove?: { label: string; run: () => void };
   title: string;
   path: (LineMove | PgnNode)[];
   startFen: string;
@@ -190,7 +206,15 @@ function Reader({
             </a>
           </div>
           {below}
-          {last?.comment && <p className="read-comment">{last.comment}</p>}
+          {last && (
+            <Note
+              key={sans.join(" ")}
+              text={last.comment ?? ""}
+              onSave={(note) =>
+                editError(t, actions.editChapter(study.id, chapterIdx, setNote(sans, note)))
+              }
+            />
+          )}
           <PositionInfo
             fen={fen}
             sans={sans.join(" ")}
@@ -198,6 +222,11 @@ function Reader({
             lastMove={last}
           />
           <EnginePanel value={engine.value} analyse={engine.analyse} />
+          {remove && (
+            <button className="link danger small" onClick={remove.run}>
+              {remove.label}
+            </button>
+          )}
         </div>
         <div className="read-panel">{side}</div>
       </div>
@@ -205,13 +234,58 @@ function Reader({
   );
 }
 
+// Show why an edit wasn't made. True if it was.
+function editError(t: TFn, error: EditError | null): boolean {
+  if (error) toast(t(error === "last" ? "edit.lastLine" : "import.errInvalid"));
+  return !error;
+}
+
+function Note({ text, onSave }: { text: string; onSave: (note: string) => boolean }) {
+  const t = useT();
+  const [draft, setDraft] = useState<string | null>(null);
+  if (draft === null)
+    return (
+      <div className="note">
+        {text && <p className="read-comment">{text}</p>}
+        <button className="link small" onClick={() => setDraft(text)}>
+          {t(text ? "edit.note" : "edit.addNote")}
+        </button>
+      </div>
+    );
+  return (
+    <form
+      className="note"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (onSave(draft)) setDraft(null);
+      }}
+    >
+      <textarea
+        className="pgn-input"
+        rows={3}
+        autoFocus
+        aria-label={t("manual.comment")}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      <div className="row">
+        <button type="button" className="link small" onClick={() => setDraft(null)}>
+          {t("common.cancel")}
+        </button>
+        <button className="primary small">{t("common.save")}</button>
+      </div>
+    </form>
+  );
+}
+
 function ChapterReader({
   study,
+  actions,
   chapterIdx,
   onBack,
   onPractice,
   onExplore,
-}: Props & { chapterIdx: number }) {
+}: Props & { chapterIdx: number; onBack: () => void }) {
   const t = useT();
   const chapter = study.chapters[chapterIdx];
   const tree = useMemo(() => {
@@ -221,7 +295,9 @@ function ChapterReader({
       return null;
     }
   }, [chapter]);
-  const [path, setPath] = useState<PgnNode[]>([]);
+  // Kept as moves, not nodes: editing the chapter builds a new tree.
+  const [sans, setSans] = useState<string[]>([]);
+  const setPath = (nodes: PgnNode[]) => setSans(nodes.map((n) => n.san));
 
   if (!tree)
     return (
@@ -231,9 +307,31 @@ function ChapterReader({
       </div>
     );
 
-  const next = path.at(-1)?.children ?? tree.children;
+  const path: PgnNode[] = [];
+  let next = tree.children;
+  for (const san of sans) {
+    const node = next.find((n) => n.san === san);
+    if (!node) break;
+    path.push(node);
+    next = node.children;
+  }
+  const last = path.at(-1);
+
+  function removeHere() {
+    const here = path.map((n) => n.san);
+    const n = study.lines.filter(
+      (l) => l.chapterIdx === chapterIdx && here.every((san, i) => l.moves[i]?.san === san),
+    ).length;
+    if (!confirm(t("edit.removeFromConfirm", { san: last!.san, n }))) return;
+    if (editError(t, actions.editChapter(study.id, chapterIdx, removeFrom(here))))
+      setPath(path.slice(0, -1));
+  }
+
   return (
     <Reader
+      chapterIdx={chapterIdx}
+      actions={actions}
+      remove={last && { label: t("edit.removeFrom", { san: last.san }), run: removeHere }}
       study={study}
       title={chapter.name}
       path={path}
@@ -241,7 +339,7 @@ function ChapterReader({
       onBack={onBack}
       onExplore={onExplore}
       onFirst={() => setPath([])}
-      onPrev={() => setPath((p) => p.slice(0, -1))}
+      onPrev={() => setPath(path.slice(0, -1))}
       onNext={next.length ? () => setPath([...path, next[0]]) : undefined}
       onPractice={
         <button
@@ -266,18 +364,19 @@ function ChapterReader({
           </div>
         )
       }
-      side={<MoveTree children={tree.children} current={path.at(-1) ?? null} onSelect={setPath} />}
+      side={<MoveTree children={tree.children} current={last ?? null} onSelect={setPath} />}
     />
   );
 }
 
 function LineReader({
   study,
+  actions,
   line,
   onBack,
   onPractice,
   onExplore,
-}: Props & { line: Line }) {
+}: Props & { line: Line; onBack: () => void }) {
   const t = useT();
   const [ply, setPly] = useState(0);
   const due = isDue(line.sched);
@@ -294,8 +393,17 @@ function LineReader({
       </div>
     );
 
+  function remove() {
+    if (!confirm(t("edit.removeLineConfirm"))) return;
+    const edit = removeLine(line.moves.map((m) => m.san));
+    if (editError(t, actions.editChapter(study.id, line.chapterIdx, edit))) onBack();
+  }
+
   return (
     <Reader
+      chapterIdx={line.chapterIdx}
+      actions={actions}
+      remove={{ label: t("edit.removeLine"), run: remove }}
       study={study}
       title={study.chapters[line.chapterIdx]?.name ?? ""}
       path={line.moves.slice(0, ply)}
