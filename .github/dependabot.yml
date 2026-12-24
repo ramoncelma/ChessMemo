@@ -11,6 +11,11 @@ updates:
       # A new major changes how reviews are scheduled. See docs/ROADMAP.md.
       - dependency-name: ts-fsrs
         update-types: [version-update:semver-major]
+      # Must match the Node version in use.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # Must match the browser preinstalled in cloud sessions.
+      - dependency-name: "@playwright/test"
   - package-ecosystem: github-actions
     directory: /
     schedule:

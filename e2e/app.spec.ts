@@ -1,0 +1,152 @@
+import { expect, importPgn, mockServices, play, test, watch } from "./fixtures";
+
+test("import: names the bad move and saves nothing, then accepts a good PGN", async ({ page }) => {
+  await page.goto("./#repertoire");
+  await page.getByLabel("PGN", { exact: true }).fill("1. e4 e5 2. Ke3");
+  await page.getByRole("button", { name: "Create repertoire" }).click();
+  await expect(page.getByRole("alert")).toContainText("Ke3");
+  await page.goto("./#practice");
+  await expect(page.getByText("Nothing to practice")).toBeVisible();
+
+  await importPgn(page);
+  await expect(page.getByText("3 lines · you play White")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Review all due (3)" })).toBeVisible();
+});
+
+test("practise: a miss comes back at the end and the schedule is saved", async ({ page }) => {
+  await importPgn(page, "1. e4 e5 2. Nf3", "Short");
+  await page.getByRole("button", { name: "Review all due (1)" }).click();
+  await play(page, "d2", "d4");
+  await expect(page.getByText("The repertoire plays e4")).toBeVisible();
+  await page.getByRole("button", { name: "Continue line" }).click();
+  await expect(page.locator(".line-context")).toHaveText("e4 e5");
+  await play(page, "g1", "f3");
+  await expect(page.getByText("Line had a mistake")).toBeVisible();
+  await page.getByRole("button", { name: /^Again/ }).click();
+
+  await expect(page.getByText("Second chance")).toBeVisible();
+  await play(page, "e2", "e4");
+  await expect(page.locator(".line-context")).toHaveText("e4 e5");
+  await play(page, "g1", "f3");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByText("Session complete")).toBeVisible();
+
+  await page.goto("./#practice");
+  await expect(page.getByRole("button", { name: "All caught up" })).toBeDisabled();
+});
+
+test("back goes up one level at a time", async ({ page }) => {
+  await importPgn(page);
+  await page.goto("./#read");
+  await page.getByRole("button", { name: "Read chapters" }).click();
+  await page.getByRole("button", { name: /Nxe5/ }).click();
+  await expect(page.getByRole("button", { name: "Delete this line" })).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Read all lines" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Read", exact: true })).toBeVisible();
+
+  // The app's own button leaves no duplicate steps behind.
+  await page.getByRole("button", { name: "Read chapters" }).click();
+  await page.getByRole("button", { name: "Read all lines" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Read all lines" })).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Read", exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Practice", exact: true })).toBeVisible();
+});
+
+test("edit a chapter: notes, a move, a line", async ({ page }) => {
+  page.on("dialog", (d) => d.accept());
+  await importPgn(page);
+  await page.goto("./#repertoire/manage");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+
+  await page.getByRole("button", { name: "Next move" }).click();
+  await expect(page.getByText("King's pawn")).toBeVisible();
+  await page.getByRole("button", { name: "Edit note" }).click();
+  await page.getByLabel("Comment for this move").fill("Best by test");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Best by test")).toBeVisible();
+
+  await page.getByRole("button", { name: "1… c5" }).click();
+  await page.getByRole("button", { name: "Delete c5 and what follows" }).click();
+  await expect(page.getByRole("button", { name: "1… c5" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.locator(".line-row")).toHaveCount(2);
+  await page.getByRole("button", { name: /Nxe5/ }).click();
+  await page.getByRole("button", { name: "Delete this line" }).click();
+  await expect(page.locator(".line-row")).toHaveCount(1);
+
+  await page.locator(".line-open").click();
+  await page.getByRole("button", { name: "Delete this line" }).click();
+  await expect(page.getByText("A chapter needs at least one line")).toBeVisible();
+});
+
+test("sync: changes on two devices are combined, not overwritten", async ({ page, browser, gists, problems }) => {
+  const account = async (p: typeof page, button: string) => {
+    await p.goto("./#settings/sync");
+    await p.getByLabel("Profile name").fill("me");
+    await p.getByLabel("GitHub token").fill("ghp_test");
+    await p.getByRole("button", { name: button }).click();
+    await expect(p.getByText("Up to date")).toBeVisible();
+  };
+  await importPgn(page, "1. e4 e5", "From phone");
+  await account(page, "Create a new profile");
+
+  const other = await browser.newContext();
+  await mockServices(other, gists, problems);
+  const laptop = await other.newPage();
+  watch(laptop, problems);
+  await account(laptop, "Use my existing profile");
+  await importPgn(laptop, "1. d4 d5", "From laptop");
+  await laptop.goto("./#settings/sync");
+  await laptop.getByRole("button", { name: "Upload now" }).click();
+  await expect(laptop.getByText("Saved to the cloud")).toBeVisible();
+
+  await importPgn(page, "1. c4 e5", "Later on phone");
+  await page.goto("./#settings/sync");
+  await page.getByRole("button", { name: "Upload now" }).click();
+  await page.getByRole("button", { name: "Combine both" }).click();
+  await expect(page.getByText("Up to date")).toBeVisible();
+  await page.goto("./#practice");
+  for (const name of ["From phone", "From laptop", "Later on phone"])
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+
+  const cloud = [...gists.values()][0].versions.at(-1)!;
+  expect(cloud).toContain("From laptop");
+  expect(cloud).not.toContain("ghp_test");
+  await other.close();
+});
+
+test("every screen opens, at the narrowest width, without errors", async ({ page }) => {
+  await importPgn(page);
+  await page.setViewportSize({ width: 340, height: 640 });
+  const screens = [
+    "dashboard", "practice", "read", "explorer", "realgames", "realgames/add", "realgames/fix",
+    "games", "games/guess", "repertoire", "repertoire/create", "repertoire/manage",
+    ...["appearance", "practice", "method", "data", "sync", "about"].map((s) => `settings/${s}`),
+    "read/unknown/9/x", "practice/unknown", "explorer/unknown/Ke9", "games/toString", "drill",
+  ];
+  for (const s of screens) {
+    await page.goto("about:blank"); // load it afresh, as from a link
+    await page.goto(`./#${s}`);
+    await expect(page.locator("main .page:not(.muted)")).toBeVisible();
+    await expect(page.getByText("Something went wrong")).toHaveCount(0);
+    const extra = await page.locator("main").evaluate((m) => m.scrollWidth - m.clientWidth);
+    expect(extra, `${s} is too wide`).toBeLessThanOrEqual(1);
+  }
+});
+
+test("a daily event can be added to a calendar", async ({ page }) => {
+  await page.goto("./#settings/practice");
+  await page.getByLabel("Time", { exact: true }).fill("08:30");
+  await expect(page.getByRole("link", { name: "Google Calendar" })).toHaveAttribute("href", /T083000/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Other calendar" }).click();
+  expect((await download).suggestedFilename()).toBe("chessmemo.ics");
+});

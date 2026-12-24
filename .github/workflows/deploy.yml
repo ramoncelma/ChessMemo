@@ -1,7 +1,9 @@
 name: Deploy to GitHub Pages
 
-# Every push to this branch goes straight to production.
+# Every push to this branch goes straight to production. Pull requests are only
+# built and tested.
 on:
+  pull_request:
   push:
     branches:
       - claude/chess-spaced-repetition-app-bH1jZ
@@ -11,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event.pull_request.number || 'deploy' }}
   cancel-in-progress: true
 
 # Actions are pinned to a commit so a moved tag can't change what runs here.
@@ -39,12 +41,19 @@ jobs:
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
 
+      # On the build that will be published, with the Chrome of the runner's image.
+      - run: npm run e2e
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
