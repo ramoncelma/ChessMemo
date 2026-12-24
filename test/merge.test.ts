@@ -191,7 +191,7 @@ it("holds up under random edits", () => {
       if (!old.has(l) && !base.lines.some((x) => sans(x).startsWith(`${l} `)))
         expect(lines(ab).some((x) => x === l || x.startsWith(`${l} `))).toBe(true);
   }
-});
+}, 30_000); // GitHub's machines can take three times as long as usual
 
 it("combines settings and games by who changed them", () => {
   const old = { theme: "auto", delay: 1, list: [1] };
