@@ -1,6 +1,6 @@
 import { chapterNameFromPgn, headerOf, splitPgn } from "./pgn";
 import { parsePgn, PgnError } from "./pgnTree";
-import type { Orientation } from "./types";
+import type { Chapter, Orientation, StudyOrigin } from "./types";
 
 // Public and unlisted Lichess studies, from their link. The request goes without the
 // user's token: reading private ones would need a permission that ChessMemo doesn't ask for.
@@ -11,6 +11,26 @@ const LINK =
 
 export const studyIdFrom = (text: string): string | null => LINK.exec(text.trim())?.[1] ?? null;
 export const isLink = (text: string): boolean => /^(https?:\/\/|(www\.)?lichess\.org\/)\S*$/i.test(text.trim());
+
+// Lichess's own export says which chapter it is, so a chapter that hasn't been edited here
+// needs nothing else. Editing it rewrites the PGN, and then it goes in `origin`.
+const HEADER =
+  /^\s*\[(?:ChapterURL|Site)\s+"https:\/\/lichess\.org\/study\/([A-Za-z0-9]{8})\/([A-Za-z0-9]{8})"\]/m;
+
+export function originOf(c: Pick<Chapter, "pgn" | "origin">): StudyOrigin | undefined {
+  if (c.origin) return c.origin;
+  const m = HEADER.exec(c.pgn);
+  return m ? { study: m[1], chapter: m[2], pgn: c.pgn } : undefined;
+}
+
+export function linkedTo(c: Chapter, origin: StudyOrigin | undefined): Chapter {
+  const { origin: _old, ...chapter } = c;
+  const own = originOf(chapter);
+  return !origin ||
+    (own?.study === origin.study && own.chapter === origin.chapter && own.pgn === origin.pgn)
+    ? chapter
+    : { ...chapter, origin };
+}
 
 export interface StudyChapter {
   name: string;

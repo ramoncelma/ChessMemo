@@ -100,7 +100,7 @@ export default {
     "ChessMemo vous aide à mémoriser vos ouvertures d'échecs et à vous en souvenir en partie. Tout se passe dans votre navigateur : il n'y a ni compte ni serveur ChessMemo. Vous pouvez l'installer depuis le menu du navigateur et vous entraîner hors ligne.",
   "about.repertoires.h": "Répertoires, chapitres et lignes",
   "about.repertoires.body":
-    "Un répertoire est une ouverture pour une couleur, divisée en chapitres. Chaque chapitre vient d'un PGN avec ses variantes.\nChaque chemin du premier coup à la fin d'une variante est une ligne. Ce sont les lignes que vous révisez : chacune a son niveau, sa date et son historique. Vous pouvez suspendre celles que vous ne voulez pas réviser.",
+    "Un répertoire est une ouverture pour une couleur, divisée en chapitres. Chaque chapitre vient d'un PGN avec ses variantes.\nChaque chemin du premier coup à la fin d'une variante est une ligne. Ce sont les lignes que vous révisez : chacune a son niveau, sa date et son historique. Vous pouvez suspendre celles que vous ne voulez pas réviser.\nSi un chapitre vient d'une étude Lichess, « Répertoire → Gérer » permet de récupérer ce qui y a changé. Votre progression et vos propres modifications sont conservées, et une ligne devenue plus longue revient en révision.",
   "about.method.h": "Méthode de mémorisation",
   "about.method.body":
     "Avec les niveaux fixes, chaque révision sans faute fait monter la ligne d'un niveau et une faute la ramène au premier. Vous pouvez changer le nombre de niveaux, leurs noms et leurs délais.\nAvec Anki (FSRS), l'algorithme calcule la date d'après vos réponses et votre historique avec la ligne. Lors du changement, il part de l'intervalle que chaque ligne avait déjà. Le but est que vous reteniez 90 % des lignes à leur date ; à partir de 100 révisions, les délais s'adaptent aussi à votre propre mémoire.\nUne ligne est considérée comme retenue quand sa prochaine révision est dans un mois ou plus. Voici vos niveaux :",
@@ -243,6 +243,17 @@ export default {
   "import.study.private": "Cette étude est privée. Changez sa visibilité sur Lichess, ou téléchargez son PGN et ouvrez le fichier ici.",
   "import.study.busy": "Lichess demande d'attendre. Réessayez dans une minute.",
   "import.study.offline": "Impossible d'obtenir l'étude depuis Lichess. Vérifiez votre connexion.",
+  "fromStudy.check": "Mettre à jour depuis Lichess",
+  "fromStudy.intro": "Ce qui a changé dans l'étude Lichess. Votre progression et vos modifications ici sont conservées. Les lignes supprimées là-bas le sont aussi ici.",
+  "fromStudy.none": "Rien n'a changé dans l'étude Lichess.",
+  "fromStudy.added": "{n} nouvelle ligne|{n} nouvelles lignes",
+  "fromStudy.changed": "{n} ligne plus longue ou plus courte|{n} lignes plus longues ou plus courtes",
+  "fromStudy.removed": "{n} ligne supprimée|{n} lignes supprimées",
+  "fromStudy.notes": "notes",
+  "fromStudy.fresh": "absent de ce répertoire",
+  "fromStudy.left": "Absents de l'étude ou inutilisables pour l'instant. Ici, ils restent tels quels : {names}",
+  "fromStudy.apply": "Mettre à jour",
+  "fromStudy.done": "Répertoire mis à jour",
   "import.errMove":
     "Le coup « {move} » n'est pas légal à cet endroit. Vérifiez cette partie du PGN.",
   "import.errStart":

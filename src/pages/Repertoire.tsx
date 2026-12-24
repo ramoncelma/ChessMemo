@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { addPgn } from "../addToRepertoire";
+import { StudyUpdate } from "../components/StudyUpdate";
 import { SpeedChips, TargetPicker, useTarget } from "../components/TargetPicker";
 import { Segmented, toast } from "../components/ui";
 import { useT } from "../i18n";
@@ -259,6 +260,7 @@ function Manage({ studies, actions }: Omit<Props, "path" | "onDone">) {
             value={s.categories}
             onChange={(c) => actions.setCategories(s.id, c)}
           />
+          <StudyUpdate study={s} actions={actions} />
           <ul className="chapter-list">
             {s.chapters.map((ch, i) => (
               <li key={i} className="chapter-row">

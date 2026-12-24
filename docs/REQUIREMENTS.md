@@ -21,6 +21,10 @@ same address, each with their own data and tokens.
 - R7. Import a public or unlisted Lichess study by pasting its link, choosing chapters. Those
   that can't be used (another starting position, variants, no moves) are set apart, never a
   reason to refuse the rest. The name and side come from the study.
+- R8. Update a repertoire from the Lichess study it came from, when asked to. The user sees
+  what has changed and chooses the chapters. Progress and the user's own changes are kept; a
+  line that is now longer keeps its progress but is due at once. What was removed there is
+  removed here, unless the user had changed it. Chapters gone from the study stay.
 - R3. Add to an existing chapter by merging: shared moves aren't repeated and existing
   progress is kept.
 - R4. Build lines by playing them on a board.

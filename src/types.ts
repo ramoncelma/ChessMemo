@@ -54,6 +54,15 @@ export interface Line {
 export interface Chapter {
   name: string;
   pgn: string;
+  // The Lichess study chapter it was made from, once its own PGN no longer says so.
+  // Read it with `originOf`.
+  origin?: StudyOrigin;
+}
+
+export interface StudyOrigin {
+  study: string; // Lichess ids
+  chapter: string;
+  pgn: string; // as it was when last taken from there
 }
 
 export interface Study {

@@ -996,6 +996,13 @@ button.line-open:hover .line-unique {
   overflow-wrap: normal;
 }
 
+.study-update {
+  margin: 8px 0;
+}
+.study-update .row {
+  margin-top: 10px;
+}
+
 .chapter-row {
   display: flex;
   align-items: center;

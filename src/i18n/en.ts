@@ -98,7 +98,7 @@ export default {
     "ChessMemo helps you memorise your chess openings and remember them when you play. It runs entirely in your browser: there's no ChessMemo account and no ChessMemo server. You can install it from the browser menu and practise without a connection.",
   "about.repertoires.h": "Repertoires, chapters and lines",
   "about.repertoires.body":
-    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.",
+    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.",
   "about.method.h": "Memorisation method",
   "about.method.body":
     "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had. It aims for you to remember 90% of lines on their date; after 100 reviews it also adapts the waits to your own memory.\nA line counts as retained when its next review is a month or more away. These are your levels:",
@@ -239,6 +239,17 @@ export default {
   "import.study.private": "This study is private. Change its visibility on Lichess, or download its PGN and open the file here.",
   "import.study.busy": "Lichess is asking to wait. Try again in a minute.",
   "import.study.offline": "Couldn't get the study from Lichess. Check your connection.",
+  "fromStudy.check": "Update from Lichess",
+  "fromStudy.intro": "What has changed in the Lichess study. Your progress and what you've changed here are kept. Lines removed there are removed here too.",
+  "fromStudy.none": "Nothing has changed in the Lichess study.",
+  "fromStudy.added": "{n} new line|{n} new lines",
+  "fromStudy.changed": "{n} line longer or shorter|{n} lines longer or shorter",
+  "fromStudy.removed": "{n} line removed|{n} lines removed",
+  "fromStudy.notes": "notes",
+  "fromStudy.fresh": "not in this repertoire",
+  "fromStudy.left": "No longer in the study, or can't be used now. They stay as they are here: {names}",
+  "fromStudy.apply": "Update",
+  "fromStudy.done": "Repertoire updated",
   "import.errMove":
     "The move “{move}” isn't legal where it appears. Check that part of the PGN.",
   "import.errStart":

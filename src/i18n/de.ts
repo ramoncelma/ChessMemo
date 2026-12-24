@@ -101,7 +101,7 @@ export default {
     "ChessMemo hilft dir, deine Schacheröffnungen zu lernen und dich beim Spielen an sie zu erinnern. Alles läuft in deinem Browser: Es gibt weder ein ChessMemo-Konto noch einen ChessMemo-Server. Du kannst die App über das Browsermenü installieren und offline üben.",
   "about.repertoires.h": "Repertoires, Kapitel und Linien",
   "about.repertoires.body":
-    "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.",
+    "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.",
   "about.method.h": "Lernmethode",
   "about.method.body":
     "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte. Ziel ist, dass du zum Termin 90 % der Linien noch weißt; ab 100 Wiederholungen passt er die Wartezeiten auch an dein eigenes Gedächtnis an.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
@@ -244,6 +244,17 @@ export default {
   "import.study.private": "Diese Studie ist privat. Ändere ihre Sichtbarkeit auf Lichess, oder lade ihr PGN herunter und öffne die Datei hier.",
   "import.study.busy": "Lichess bittet zu warten. Versuche es in einer Minute erneut.",
   "import.study.offline": "Die Studie konnte nicht von Lichess geladen werden. Prüfe deine Verbindung.",
+  "fromStudy.check": "Von Lichess aktualisieren",
+  "fromStudy.intro": "Das hat sich in der Lichess-Studie geändert. Dein Fortschritt und deine Änderungen hier bleiben erhalten. Dort entfernte Linien werden auch hier entfernt.",
+  "fromStudy.none": "In der Lichess-Studie hat sich nichts geändert.",
+  "fromStudy.added": "{n} neue Linie|{n} neue Linien",
+  "fromStudy.changed": "{n} Linie länger oder kürzer|{n} Linien länger oder kürzer",
+  "fromStudy.removed": "{n} Linie entfernt|{n} Linien entfernt",
+  "fromStudy.notes": "Notizen",
+  "fromStudy.fresh": "nicht in diesem Repertoire",
+  "fromStudy.left": "Nicht mehr in der Studie oder zurzeit nicht nutzbar. Hier bleiben sie, wie sie sind: {names}",
+  "fromStudy.apply": "Aktualisieren",
+  "fromStudy.done": "Repertoire aktualisiert",
   "import.errMove":
     "Der Zug „{move}“ ist an dieser Stelle nicht möglich. Prüfe diesen Teil des PGN.",
   "import.errStart":

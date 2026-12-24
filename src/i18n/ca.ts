@@ -100,7 +100,7 @@ export default {
     "ChessMemo t'ajuda a memoritzar les teves obertures d'escacs i a recordar-les quan jugues. Funciona completament al teu navegador: no hi ha cap compte ni servidor de ChessMemo. La pots instal·lar des del menú del navegador i practicar sense connexió.",
   "about.repertoires.h": "Repertoris, capítols i línies",
   "about.repertoires.body":
-    "Un repertori és una obertura per a un color, dividida en capítols. Cada capítol surt d'un PGN amb les seves variants.\nCada camí des de la primera jugada fins al final d'una variant és una línia. El que repasses són les línies: cadascuna té el seu nivell, la seva data i el seu historial. Pots pausar les que no vulguis repassar.",
+    "Un repertori és una obertura per a un color, dividida en capítols. Cada capítol surt d'un PGN amb les seves variants.\nCada camí des de la primera jugada fins al final d'una variant és una línia. El que repasses són les línies: cadascuna té el seu nivell, la seva data i el seu historial. Pots pausar les que no vulguis repassar.\nSi un capítol ve d'un estudi de Lichess, a «Repertori → Gestiona» pots portar el que hi hagi canviat. Es conserven el teu progrés i els teus canvis, i una línia que ara sigui més llarga torna a sortir per repassar.",
   "about.method.h": "Mètode de memorització",
   "about.method.body":
     "Amb nivells fixos, cada repàs sense errors puja la línia un nivell i un error la torna al primer. Pots canviar quants nivells hi ha, els noms i les esperes.\nAmb Anki (FSRS), l'algorisme calcula la data a partir de les teves respostes i del teu historial amb aquella línia. En canviar de mètode, parteix de l'interval que cada línia ja tenia. Busca que recordis el 90 % de les línies en la seva data; a partir de 100 repassos, també adapta les esperes a la teva memòria.\nUna línia es considera retinguda quan el pròxim repàs és d'aquí a un mes o més. Aquests són els teus nivells:",
@@ -242,6 +242,17 @@ export default {
   "import.study.private": "Aquest estudi és privat. Canvia'n la visibilitat a Lichess, o descarrega'n el PGN i obre aquí el fitxer.",
   "import.study.busy": "Lichess demana esperar. Torna-ho a provar d'aquí a un minut.",
   "import.study.offline": "No s'ha pogut obtenir l'estudi de Lichess. Comprova la connexió.",
+  "fromStudy.check": "Actualitza des de Lichess",
+  "fromStudy.intro": "El que ha canviat a l'estudi de Lichess. Es conserven el teu progrés i el que hagis canviat aquí. Les línies eliminades allà també s'eliminen aquí.",
+  "fromStudy.none": "No ha canviat res a l'estudi de Lichess.",
+  "fromStudy.added": "{n} línia nova|{n} línies noves",
+  "fromStudy.changed": "{n} línia més llarga o més curta|{n} línies més llargues o més curtes",
+  "fromStudy.removed": "{n} línia eliminada|{n} línies eliminades",
+  "fromStudy.notes": "notes",
+  "fromStudy.fresh": "no és en aquest repertori",
+  "fromStudy.left": "Ja no són a l'estudi o ara no es poden fer servir. Aquí es queden com estan: {names}",
+  "fromStudy.apply": "Actualitza",
+  "fromStudy.done": "Repertori actualitzat",
   "import.errMove":
     "La jugada «{move}» no és legal on apareix. Revisa aquesta part del PGN.",
   "import.errStart":

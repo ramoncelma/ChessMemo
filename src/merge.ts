@@ -1,7 +1,8 @@
 import { rebuildLines } from "./chapterEdit";
+import { linkedTo, originOf } from "./lichessStudy";
 import { buildLines } from "./pgn";
 import { mergeTrees, parsePgn, treeToPgn, type PgnNode } from "./pgnTree";
-import type { Chapter, Line, Study } from "./types";
+import type { Chapter, Line, Orientation, Study } from "./types";
 
 // Combining two devices' repertoires. `base` is the copy both started from: what
 // it has and one side lacks was deleted there, and what differs from it on one
@@ -79,7 +80,13 @@ function mergeNodes(a: PgnNode[], b: PgnNode[], base: PgnNode[]): PgnNode[] {
   ];
 }
 
-function mergePgn(a: string, b: string, base: string | undefined, study: Study, name: string) {
+export function mergePgn(
+  a: string,
+  b: string,
+  base: string | undefined,
+  side: Orientation,
+  name: string,
+): string {
   if (a === b || b === base) return a;
   if (a === base) return b;
   try {
@@ -90,7 +97,7 @@ function mergePgn(a: string, b: string, base: string | undefined, study: Study, 
       name,
     );
     // Each side deleted what the other kept: better too much than nothing.
-    return buildLines(merged, study.orientation).length > 0
+    return buildLines(merged, side).length > 0
       ? merged
       : treeToPgn(mergeTrees(ta, tb), name);
   } catch {
@@ -173,8 +180,10 @@ function mergeStudy(a: Study, b: Study, base?: Study): Study {
     }
     const other = b.chapters[j];
     const name = pick(ch.name, other.name, old?.name);
-    const pgn = mergePgn(ch.pgn, other.pgn, old?.pgn, a, name);
-    toA[i] = toB[j] = chapters.push({ name, pgn }) - 1;
+    const pgn = mergePgn(ch.pgn, other.pgn, old?.pgn, a.orientation, name);
+    const [oa, ob] = [originOf(ch), originOf(other)];
+    const origin = oa && ob ? pick(oa, ob, old && originOf(old)) : (oa ?? ob);
+    toA[i] = toB[j] = chapters.push(linkedTo({ name, pgn }, origin)) - 1;
     if (ch.pgn !== other.pgn) rebuild.push(toA[i]);
   });
   b.chapters.forEach((ch, j) => {

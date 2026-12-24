@@ -9,12 +9,17 @@ export { expect };
 export type Gists = Map<string, { description: string; file: string; versions: string[] }>;
 
 const chapter = (name: string, moves: string, side: string, extra = "") =>
-  `[StudyName "My French"]\n[ChapterName "${name}"]\n${extra}[Orientation "${side}"]\n\n${moves} *\n\n\n`;
+  `[StudyName "My French"]\n[ChapterName "${name}"]\n[ChapterURL "https://lichess.org/study/Study123/${name.replace(/ /g, "").padEnd(8, "x").slice(0, 8)}"]\n${extra}[Orientation "${side}"]\n\n${moves} *\n\n\n`;
 const STUDY =
   chapter("Classical", "1. e4 e6 2. d4 d5 3. Nc3 (3. e5 c5) 3... Nf6", "black") +
   chapter("An endgame", "1. Kf2", "white", '[FEN "4k3/8/8/8/8/8/8/4K3 w - - 0 1"]\n') +
   chapter("Against it", "1. e4 e6 2. d4 d5 3. exd5", "white") +
   chapter("Exchange", "1. e4 e6 2. d4 d5 3. exd5 exd5", "black");
+// The same study after its author has worked on it.
+export const STUDY_LATER =
+  chapter("Classical", "1. e4 {King's pawn} e6 2. d4 d5 3. Nc3 (3. e5 c5 4. c3) (3. Nd2 c5) 3... Nf6", "black") +
+  chapter("Against it", "1. e4 e6 2. d4 d5 3. exd5", "white") +
+  chapter("Advance", "1. e4 e6 2. d4 d5 3. e5 c5 4. Nf3 Nc6", "black");
 
 export async function mockServices(context: BrowserContext, gists: Gists, problems: string[]) {
   const headers = {

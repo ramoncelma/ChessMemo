@@ -23,7 +23,7 @@ storage  persistentCache  validate  backup  crypto
 | Engine | `engine.ts`, `localEngine.ts`, `engineCache.ts` | Lichess Cloud Eval first, then Stockfish on the device. `lookupEval` gives a position's score, `lookupPair` two that can be compared, `moveLoss` compares two moves. |
 | Background work | `studyJobs.ts`, `requestQueue.ts` | Fills in probabilities and scores. What the user is looking at goes first. |
 | Lichess sign-in | `lichessAuth.ts` | OAuth with PKCE. Lichess comes back to the app's address with `?code=…`, which `App.tsx` handles before drawing the first screen. |
-| Lichess studies | `lichessStudy.ts` | Reading a study from its link. |
+| Lichess studies | `lichessStudy.ts`, `studyUpdate.ts` | Reading a study from its link, and updating the repertoire made from it with the same three-way merge as sync (`mergePgn`). The common copy is the chapter's own PGN while it's unedited (its headers say where it came from), and `Chapter.origin` after that: always read it with `originOf`, and rewrite a PGN through `linkedTo`. |
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
 | Sync | `sync.ts`, `syncStats.ts`, `gist.ts`, `compact.ts`, `merge.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |

@@ -1,4 +1,4 @@
-import { expect, importPgn, mockServices, play, test, watch } from "./fixtures";
+import { expect, importPgn, mockServices, play, STUDY_LATER, test, watch } from "./fixtures";
 
 test("import: names the bad move and saves nothing, then accepts a good PGN", async ({ page }) => {
   await page.goto("./#repertoire");
@@ -327,4 +327,46 @@ test("two tabs syncing don't take each other for another device", async ({ page,
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(other.getByRole("button", { name: "Create a new profile" })).toBeVisible();
+});
+
+test("update a repertoire when its Lichess study changes", async ({ page, context }) => {
+  await page.goto("./#repertoire");
+  await page.getByLabel("PGN", { exact: true }).fill("https://lichess.org/study/Study123");
+  await page.getByRole("button", { name: "Open the study" }).click();
+  await page.getByRole("button", { name: "Create repertoire" }).click();
+  await expect(page.getByText("3 lines · you play Black")).toBeVisible();
+
+  // Edited here, which rewrites the chapter: it still knows where it came from.
+  await page.goto("./#repertoire/manage");
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  await page.getByRole("button", { name: "Next move" }).click();
+  await page.getByRole("button", { name: /note/ }).click();
+  await page.getByLabel("Comment for this move").fill("My own note");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("My own note")).toBeVisible();
+
+  const check = page.getByRole("button", { name: "Update from Lichess" });
+  await page.goto("./#repertoire/manage");
+  await check.click();
+  await expect(page.getByLabel(/^Against it/)).not.toBeChecked(); // not taken before either
+  await expect(page.getByRole("button", { name: "Update", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  await context.route("https://lichess.org/api/study/Study123.pgn*", (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*" }, body: STUDY_LATER }),
+  );
+  await check.click();
+  await expect(page.getByLabel(/^Classical/)).toBeChecked();
+  await expect(page.getByText("1 new line · 1 line longer or shorter", { exact: true })).toBeVisible();
+  await expect(page.getByLabel(/^Advance/)).not.toBeChecked();
+  await expect(page.getByText(/stay as they are here: Exchange/)).toBeVisible();
+  await page.getByLabel(/^Advance/).check();
+  await page.getByRole("button", { name: "Update", exact: true }).click();
+  await expect(page.getByText("Repertoire updated")).toBeVisible();
+  await page.goto("./#practice");
+  await expect(page.getByText("5 lines · you play Black")).toBeVisible();
+  await page.goto("./#repertoire/manage");
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  await page.getByRole("button", { name: "Next move" }).click();
+  await expect(page.getByText("My own note")).toBeVisible();
 });

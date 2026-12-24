@@ -106,6 +106,14 @@ function line(v: unknown, chapters: number): Line | null {
   };
 }
 
+// The ids end up in a request to Lichess.
+function studyOrigin(v: unknown): Pick<Chapter, "origin"> {
+  if (!isObj(v) || !str(v.pgn)) return {};
+  const [study, chapter] = [str(v.study), str(v.chapter)];
+  if (![study, chapter].every((id) => /^[A-Za-z0-9]{8}$/.test(id))) return {};
+  return { origin: { study, chapter, pgn: str(v.pgn) } };
+}
+
 export function sanitizeStudies(raw: unknown): Study[] {
   const out: Study[] = [];
   for (const s of list(raw)) {
@@ -114,7 +122,11 @@ export function sanitizeStudies(raw: unknown): Study[] {
     const chapters: Chapter[] = Array.isArray(s.chapters)
       ? s.chapters
           .filter(isObj)
-          .map((c, i) => ({ name: str(c.name, `Chapter ${i + 1}`), pgn: str(c.pgn) }))
+          .map((c, i) => ({
+            name: str(c.name, `Chapter ${i + 1}`),
+            pgn: str(c.pgn),
+            ...studyOrigin(c.origin),
+          }))
       : typeof s.pgn === "string" // first versions: a single PGN per study
         ? [{ name: "Chapter 1", pgn: s.pgn }]
         : [];

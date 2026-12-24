@@ -99,7 +99,7 @@ export default {
     "O ChessMemo ajuda-te a memorizar as tuas aberturas de xadrez e a lembrá-las quando jogas. Funciona inteiramente no teu navegador: não há conta nem servidor do ChessMemo. Podes instalá-lo a partir do menu do navegador e praticar sem ligação.",
   "about.repertoires.h": "Repertórios, capítulos e linhas",
   "about.repertoires.body":
-    "Um repertório é uma abertura para uma cor, dividida em capítulos. Cada capítulo vem de um PGN com as suas variantes.\nCada caminho desde o primeiro lance até ao fim de uma variante é uma linha. O que revês são as linhas: cada uma tem o seu nível, a sua data e o seu histórico. Podes pausar as que não queres rever.",
+    "Um repertório é uma abertura para uma cor, dividida em capítulos. Cada capítulo vem de um PGN com as suas variantes.\nCada caminho desde o primeiro lance até ao fim de uma variante é uma linha. O que revês são as linhas: cada uma tem o seu nível, a sua data e o seu histórico. Podes pausar as que não queres rever.\nSe um capítulo vem de um estudo do Lichess, em «Repertório → Gerir» podes trazer o que lá mudou. O teu progresso e as tuas alterações mantêm-se, e uma linha que agora seja mais longa volta a aparecer para rever.",
   "about.method.h": "Método de memorização",
   "about.method.body":
     "Com níveis fixos, cada revisão sem erros sobe a linha um nível e um erro devolve-a ao primeiro. Podes mudar quantos níveis há, os nomes e as esperas.\nCom Anki (FSRS), o algoritmo calcula a data a partir das tuas respostas e do teu histórico com essa linha. Ao mudar de método, parte do intervalo que cada linha já tinha. O objetivo é recordares 90 % das linhas na sua data; a partir de 100 revisões, adapta também as esperas à tua própria memória.\nUma linha considera-se retida quando a próxima revisão é daqui a um mês ou mais. Estes são os teus níveis:",
@@ -242,6 +242,17 @@ export default {
   "import.study.private": "Este estudo é privado. Muda a visibilidade no Lichess, ou descarrega o PGN e abre aqui o ficheiro.",
   "import.study.busy": "O Lichess pede para esperar. Tenta de novo daqui a um minuto.",
   "import.study.offline": "Não foi possível obter o estudo do Lichess. Verifica a tua ligação.",
+  "fromStudy.check": "Atualizar a partir do Lichess",
+  "fromStudy.intro": "O que mudou no estudo do Lichess. O teu progresso e o que mudaste aqui mantêm-se. As linhas eliminadas lá também são eliminadas aqui.",
+  "fromStudy.none": "Nada mudou no estudo do Lichess.",
+  "fromStudy.added": "{n} linha nova|{n} linhas novas",
+  "fromStudy.changed": "{n} linha mais longa ou mais curta|{n} linhas mais longas ou mais curtas",
+  "fromStudy.removed": "{n} linha eliminada|{n} linhas eliminadas",
+  "fromStudy.notes": "notas",
+  "fromStudy.fresh": "não está neste repertório",
+  "fromStudy.left": "Já não estão no estudo ou agora não se podem usar. Aqui ficam como estão: {names}",
+  "fromStudy.apply": "Atualizar",
+  "fromStudy.done": "Repertório atualizado",
   "import.errMove":
     "O lance «{move}» não é legal onde aparece. Verifica essa parte do PGN.",
   "import.errStart":

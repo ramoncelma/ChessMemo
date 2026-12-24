@@ -5,7 +5,8 @@ web app that runs entirely in the browser: no account, no server.
 
 **Use it:** https://ramoncelma.github.io/ChessMemo/
 
-- Import a PGN or a whole Lichess study, or build lines on a board.
+- Import a PGN or a whole Lichess study, and update it when the study changes, or build
+  lines on a board.
 - Practise complete lines, scheduled by fixed levels you can edit or by FSRS
   (the algorithm Anki uses).
 - See how often each line is played by masters and by Lichess players, and what

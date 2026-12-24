@@ -7,7 +7,9 @@ import { useSettings, type Speed } from "./settings";
 import { shuffled, positionKey } from "./chessUtil";
 import { isDue } from "./srs";
 import { getStudies, openStudies, subscribeStudies, updateStudies as update } from "./studyStore";
+import { updateFromStudy } from "./studyUpdate";
 import { scheduleEvals, scheduleWeights, subscribeJobs } from "./studyJobs";
+import type { StudyChapter } from "./lichessStudy";
 import type { Chapter, Line, Orientation, Study } from "./types";
 import { weightOf } from "./coverage";
 import { WEIGHTS_VERSION, type Source, type WeightsResult } from "./weights";
@@ -89,6 +91,10 @@ export function useStudies() {
           const merged = mergeTrees(parsePgn(s.chapters[i].pgn), parsePgn(pgn));
           return replaceTree(s, i, merged) ?? s;
         }),
+
+      // Bring in what has changed in chapters of a Lichess study.
+      updateFromLichess: (id: string, sources: StudyChapter[]) =>
+        patch(id, (s) => updateFromStudy(s, sources)),
 
       // Change notes or remove moves. Says why when it can't.
       editChapter: (id: string, idx: number, edit: Edit): EditError | null => {

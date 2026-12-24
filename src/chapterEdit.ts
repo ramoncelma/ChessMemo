@@ -1,3 +1,4 @@
+import { linkedTo, originOf } from "./lichessStudy";
 import { buildLines } from "./pgn";
 import { parsePgn, treeToPgn, type PgnNode, type PgnTree } from "./pgnTree";
 import type { Line, Study } from "./types";
@@ -40,7 +41,7 @@ export function replaceTree(study: Study, idx: number, tree: PgnTree): Study | n
 
   return {
     ...study,
-    chapters: study.chapters.map((c, i) => (i === idx ? { ...c, pgn } : c)),
+    chapters: study.chapters.map((c, i) => (i === idx ? linkedTo({ ...c, pgn }, originOf(c)) : c)),
     lines: rebuildLines(study.lines, built, idx),
   };
 }

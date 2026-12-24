@@ -19,7 +19,6 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 
 **Later**
 
-- Update a repertoire from the Lichess study it came from, when the study changes.
 - Fit all of FSRS's parameters to the user, instead of one correction (`adapt.ts`). The review
   log has what it takes since December 2026, but it needs 1,000 reviews or more.
 - A custom domain, which would also isolate the app's storage (see `SECURITY.md`).
