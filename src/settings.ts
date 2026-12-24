@@ -123,6 +123,7 @@ export interface Settings {
   opponentDelayMs: number;
   engineLines: 1 | 2 | 3;
   engineArrows: boolean;
+  localEngine: boolean; // analyse here what Lichess hasn't analysed
   replayFromStartOnMiss: boolean;
   vacationStartedAt: number | null;
   chapterView: "list" | "grid";
@@ -165,6 +166,7 @@ const DEFAULTS: Settings = {
   opponentDelayMs: 350,
   engineLines: 1,
   engineArrows: true,
+  localEngine: true,
   replayFromStartOnMiss: false,
   vacationStartedAt: null,
   chapterView: "list",
@@ -279,6 +281,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     opponentDelayMs: num(r.opponentDelayMs, d.opponentDelayMs, 0, 5000),
     engineLines: oneOf<1 | 2 | 3>(r.engineLines, [1, 2, 3], d.engineLines),
     engineArrows: bool(r.engineArrows, d.engineArrows),
+    localEngine: bool(r.localEngine, d.localEngine),
     replayFromStartOnMiss: bool(r.replayFromStartOnMiss, false),
     vacationStartedAt:
       typeof r.vacationStartedAt === "number" ? r.vacationStartedAt : null,

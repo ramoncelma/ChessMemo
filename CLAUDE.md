@@ -42,7 +42,7 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
   or a position. A chapter's PGN is the source of truth; lines are derived from it.
 - **Engine scores are from White's point of view**, whoever is to move, as Lichess
   returns them. Compare moves with `lossFor(side, best, played)`; never flip signs by
-  hand.
+  hand. (UCI is the other way round; only `readInfo` in `localEngine.ts` converts it.)
 - **Unknown is not zero.** "Couldn't ask", "never analysed" and "no games" are three
   different results. Failed requests are never cached, and a missing weight is
   `undefined`, not `0`.
@@ -72,7 +72,7 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
   `sanitizeSettings`. A new field in `Line`, `Study` or `Settings` must be added there or
   it is silently dropped.
 - **Network**: use the queues in `engine.ts` and `weights.ts`; never call `fetch` for
-  Lichess from a component. A new host must be added to the CSP in `vite.config.ts`.
+  Lichess from a component. For a score use `lookupEval`, and `lookupPair` to compare two. A new host must be added to the CSP in `vite.config.ts`.
 - **Navigation**: screens and sub-screens live in the URL (`route.ts`), not in `useState`,
   so Back works. Every part of the address may be invalid.
 - **Links to games** go through `safeGameUrl`.

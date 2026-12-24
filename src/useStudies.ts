@@ -262,6 +262,7 @@ export function useStudies() {
     settings.lichessRatings,
     settings.lichessSinceYear,
     settings.lichessUntilYear,
+    settings.localEngine,
     applyWeights,
     applyEvals,
   ]);

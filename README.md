@@ -9,7 +9,7 @@ web app that runs entirely in the browser: no account, no server.
 - Practise complete lines, scheduled by fixed levels you can edit or by FSRS
   (the algorithm Anki uses).
 - See how often each line is played by masters and by Lichess players, and what
-  Stockfish thinks of it.
+  Stockfish thinks of it, from Lichess or worked out on your device.
 - Explore positions, find gaps in your repertoire, and check your real Lichess and
   Chess.com games against it.
 - Optionally sync devices through a secret GitHub gist, with end-to-end encryption
@@ -28,6 +28,10 @@ npm run e2e      # browser tests, on the last build
 ```
 
 Pushing to `claude/chess-spaced-repetition-app-bH1jZ` deploys to production.
+
+## Credits
+
+Includes [Stockfish.js](public/engine/README.md), under the GNU GPL v3.
 
 ## Documentation
 

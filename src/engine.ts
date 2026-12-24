@@ -13,6 +13,7 @@ export interface PvLine extends Score {
 export interface EvalResult {
   depth?: number;
   lines: PvLine[];
+  local?: boolean; // worked out on this device, not by Lichess
 }
 
 // "miss" = Lichess has never analysed the position. "error" = we couldn't ask
@@ -37,7 +38,7 @@ function toStandardUci(chess: Chess, uci: string): string {
   return uci;
 }
 
-function readPv(fen: string, moves: string): { pv: string[]; firstUci?: string } {
+export function readPv(fen: string, moves: string): { pv: string[]; firstUci?: string } {
   const chess = new Chess(fen);
   const pv: string[] = [];
   let firstUci: string | undefined;

@@ -116,7 +116,7 @@ export default {
     "Ein freies Brett. Zu jedem Zug siehst du, ob er in deinem Repertoire ist, wie viele deiner Linien ihn nutzen, wie oft er gespielt wird und wie er bewertet ist. Stellungen werden auch bei anderer Zugfolge erkannt.\n„Repertoire verbessern“ findet häufige Antworten, auf die du nichts vorbereitet hast. Sortiert wird danach, wie oft du ihnen wirklich begegnest: Wahrscheinlichkeit der Stellung mal Wahrscheinlichkeit der Antwort.",
   "about.games.h": "Spiele",
   "about.games.body":
-    "Errate den Zug: Finde den Zug deines Repertoires in einer Stellung aus einer zufälligen Linie.\nIst das richtig?: Entscheide, ob ein Zug zu deinem Repertoire gehört. Die falschen sind um mindestens das Dreifache der Engine-Toleranz schlechter als deiner.\nPatzerjäger: Bestrafe Züge, die deine echten Gegner einen Bauern oder mehr gekostet haben. Betrachtet werden die ersten 20 Züge, denn spätere Stellungen hat Lichess selten analysiert.\nKeines davon ändert deinen Plan.",
+    "Errate den Zug: Finde den Zug deines Repertoires in einer Stellung aus einer zufälligen Linie.\nIst das richtig?: Entscheide, ob ein Zug zu deinem Repertoire gehört. Die falschen sind um mindestens das Dreifache der Engine-Toleranz schlechter als deiner.\nPatzerjäger: Bestrafe Züge, die deine echten Gegner einen Bauern oder mehr gekostet haben. Betrachtet werden die ersten 20 Züge jeder Partie.\nKeines davon ändert deinen Plan.",
   "about.realGames.h": "Echte Partien",
   "about.realGames.body":
     "ChessMemo lädt deine Partien von Lichess und Chess.com, oder du fügst sie von Hand hinzu, und vergleicht sie mit deinen Repertoires. Verlässt du dein Repertoire ab Zug 3, ist das eine Abweichung; vorher gilt es als andere Eröffnung. Verglichen werden nur die Partietypen, die beim Repertoire gewählt sind.\n„Fehler korrigieren“ führt dich zu diesen Stellungen zurück, ohne zu verraten, was du gespielt hast.",
@@ -125,7 +125,8 @@ export default {
     "Die Wahrscheinlichkeit einer Linie gibt an, wie oft deine Gegner alle ihre Züge spielen würden, wenn du deine spielst. Sie ist das Produkt der Häufigkeiten ihrer Züge, nach Meisterpartien (GM) oder nach Lichess-Spielern mit deinen Filtern.\nDie Abdeckung summiert die Linien eines Repertoires: der Anteil der Partien, dem es bis zum Ende deiner Vorbereitung folgt. Hast du mehrere eigene Möglichkeiten, zählt nur die am besten abgedeckte.\n„Keine Partien“ heißt, dass es in dieser Datenbank niemand gespielt hat. Ein Strich heißt, dass noch nicht abgefragt wurde.",
   "about.eval.h": "Bewertungen von Stockfish",
   "about.eval.body":
-    "Sie stammen aus den bei Lichess gespeicherten Analysen. + ist besser für Weiß, − für Schwarz, in Bauern; #3 ist Matt in drei. Ist eine Stellung nicht analysiert, kannst du sie auf Lichess öffnen und das nachholen; ChessMemo fragt nach einem Monat erneut.",
+    "Sie stammen aus den bei Lichess gespeicherten Analysen. Ist eine Stellung dort nicht analysiert, berechnet eine leichte Version von Stockfish sie auf deinem Gerät: weniger tief, aber für eine Eröffnung mehr als genug. Nach einem Monat fragt ChessMemo erneut bei Lichess nach. Abschalten kannst du das unter Einstellungen → Üben.\n+ ist besser für Weiß, − für Schwarz, in Bauern; #3 ist Matt in drei.",
+  "about.eval.licence": "Stockfish ist freie Software seiner Autoren:",
   "about.sync.h": "Synchronisierung",
   "about.sync.body":
     "Deine Daten können in einem geheimen Gist deines eigenen GitHub-Kontos liegen, damit du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessMemo fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht, außer du hast dort Züge oder Notizen ergänzt.",
@@ -282,13 +283,14 @@ export default {
   "trace.unplayed": "Keine Partie dieser Datenbank geht mit dem letzten Zug weiter.",
   "trace.no-games": "Keine Partie dieser Datenbank erreicht diese Stellung.",
   "trace.missing": "Diese Stellung wurde noch nicht abgefragt.",
-  "eval.tooltip": "Stockfish auf Lichess, Tiefe {depth}. + ist besser für Weiß.",
+  "eval.tooltip": "Stockfish, Tiefe {depth}. + ist besser für Weiß.",
   "eval.missing": "analysieren ↗",
   "eval.missingHelp":
     "Lichess hat diese Stellung noch nicht analysiert. Öffne sie dort dafür.",
   "engine.title": "Stockfish",
   "engine.depth": "Tiefe {d}",
   "engine.analyse": "Beste Züge",
+  "engine.local": "auf diesem Gerät",
   "engine.miss": "Lichess hat diese Stellung nicht analysiert.",
   "load.loading": "Lädt…",
   "load.auth": "benötigt ein Lichess-Token (Einstellungen → Statistik)",
@@ -392,6 +394,9 @@ export default {
   "pref.arrows": "Engine-Pfeile auf dem Brett",
   "pref.arrowsHelp":
     "Der beste Zug ist kräftig, die anderen verblassen mit ihrem Rückstand.",
+  "pref.localEngine": "Auf diesem Gerät analysieren",
+  "pref.localEngineHelp":
+    "Hat Lichess eine Stellung nicht analysiert, berechnet Stockfish sie hier. Beim ersten Mal werden 2 MB geladen, danach geht es ohne Verbindung.",
   "pref.engineLines": "Engine-Varianten",
   "pref.engineLinesHelp": "Wie viele beste Züge bei einer Analyse gezeigt werden.",
   "method.sr": "Feste Stufen",

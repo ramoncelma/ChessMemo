@@ -115,7 +115,7 @@ export default {
     "Un tauler lliure. Per a cada jugada veus si és al teu repertori, quantes de les teves línies la fan servir, com es juga i com puntua. Les posicions es reconeixen encara que hi arribis per un altre ordre de jugades.\n«Millora el repertori» busca respostes habituals per a les quals no tens contestació. S'ordenen pel que de debò te les trobaries: la probabilitat d'arribar a la posició per la de la resposta.",
   "about.games.h": "Jocs",
   "about.games.body":
-    "Endevina la jugada: troba la jugada del teu repertori en una posició d'una línia a l'atzar.\nÉs correcta?: decideix si una jugada és al teu repertori. Les falses són pitjors que la teva en almenys tres vegades la tolerància del motor.\nCaçaerrors: castiga jugades que van costar als teus rivals reals un peó o més. Mira les primeres 20 jugades, perquè Lichess poques vegades té analitzades posicions posteriors.\nCap no canvia el teu calendari.",
+    "Endevina la jugada: troba la jugada del teu repertori en una posició d'una línia a l'atzar.\nÉs correcta?: decideix si una jugada és al teu repertori. Les falses són pitjors que la teva en almenys tres vegades la tolerància del motor.\nCaçaerrors: castiga jugades que van costar als teus rivals reals un peó o més. Mira les primeres 20 jugades de cada partida.\nCap no canvia el teu calendari.",
   "about.realGames.h": "Partides reals",
   "about.realGames.body":
     "ChessMemo descarrega les teves partides de Lichess i Chess.com, o les pots afegir a mà, i les compara amb els teus repertoris. Si surts del repertori a partir de la jugada 3, és una desviació; abans, es considera una altra obertura. Només es comparen els tipus de partida triats a cada repertori.\n«Corregeix errors» et torna a aquestes posicions sense dir-te què vas jugar.",
@@ -124,7 +124,8 @@ export default {
     "La probabilitat d'una línia és amb quina freqüència els teus rivals farien totes les seves jugades, suposant que tu fas les teves. És el producte de la freqüència de cada jugada seva, segons partides de mestres (GM) o de jugadors de Lichess filtrats al teu gust.\nLa cobertura suma les línies d'un repertori: la part de les partides que segueix fins al final de la teva preparació. Si tens diverses opcions pròpies, només compta la més ben coberta.\n«Sense partides» vol dir que ningú l'ha jugada en aquella base. Un guió vol dir que encara no s'ha consultat.",
   "about.eval.h": "Avaluacions de Stockfish",
   "about.eval.body":
-    "Vénen de les anàlisis desades a Lichess. + és millor per a les blanques i − per a les negres, en peons; #3 és mat en tres. Si una posició no està analitzada, la pots obrir a Lichess per fer-ho, i ChessMemo tornarà a preguntar passat un mes.",
+    "Vénen de les anàlisis desades a Lichess. Si no ha analitzat una posició, una versió lleugera de Stockfish la calcula al teu dispositiu: amb menys profunditat, però de sobres per a una obertura. ChessMemo torna a preguntar a Lichess passat un mes. Ho pots desactivar a Ajustos → Pràctica.\n+ és millor per a les blanques i − per a les negres, en peons; #3 és mat en tres.",
+  "about.eval.licence": "Stockfish és programari lliure dels seus autors:",
   "about.sync.h": "Sincronització",
   "about.sync.body":
     "Les teves dades es poden desar en un gist secret del teu propi compte de GitHub per fer-les servir en diversos dispositius. Es desen uns segons després de cada canvi.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessMemo pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. El que elimines en un dispositiu s'elimina també als altres, tret que allà hi hagis afegit jugades o notes.",
@@ -281,14 +282,14 @@ export default {
   "trace.unplayed": "Cap partida d'aquesta base segueix amb l'última jugada.",
   "trace.no-games": "Cap partida d'aquesta base arriba a aquesta posició.",
   "trace.missing": "Aquesta posició encara no s'ha consultat.",
-  "eval.tooltip":
-    "Stockfish a Lichess, profunditat {depth}. + és millor per a les blanques.",
+  "eval.tooltip": "Stockfish, profunditat {depth}. + és millor per a les blanques.",
   "eval.missing": "analitza ↗",
   "eval.missingHelp":
     "Lichess encara no ha analitzat aquesta posició. Obre-la allà per fer-ho.",
   "engine.title": "Stockfish",
   "engine.depth": "profunditat {d}",
   "engine.analyse": "Millors jugades",
+  "engine.local": "en aquest dispositiu",
   "engine.miss": "Lichess no ha analitzat aquesta posició.",
   "load.loading": "Carregant…",
   "load.auth": "necessita un token de Lichess (Ajustos → Estadístiques)",
@@ -392,6 +393,9 @@ export default {
   "pref.arrows": "Fletxes del motor al tauler",
   "pref.arrowsHelp":
     "La millor jugada va en color ple; les altres s'atenuen com més dolentes són.",
+  "pref.localEngine": "Analitza en aquest dispositiu",
+  "pref.localEngineHelp":
+    "Si Lichess no ha analitzat una posició, Stockfish la calcula aquí. Descarrega 2 MB el primer cop i després funciona sense connexió.",
   "pref.engineLines": "Variants del motor",
   "pref.engineLinesHelp": "Quantes millors jugades mostrar en demanar anàlisi.",
   "method.sr": "Nivells fixos",

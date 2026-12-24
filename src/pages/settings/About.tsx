@@ -43,6 +43,26 @@ export function About() {
             .map((p, i) => (
               <p key={i}>{p}</p>
             ))}
+          {k === "eval" && (
+            <p>
+              {t("about.eval.licence")}{" "}
+              <a
+                href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Stockfish.js
+              </a>{" "}
+              ·{" "}
+              <a
+                href={`${import.meta.env.BASE_URL}engine/COPYING.txt`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GPL v3
+              </a>
+            </p>
+          )}
           {k === "method" && (
             <ul className="level-legend">
               {srsLevels.slice(1).map((_, i) => (

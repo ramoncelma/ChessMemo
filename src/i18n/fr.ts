@@ -115,7 +115,7 @@ export default {
     "Un échiquier libre. Pour chaque coup, vous voyez s'il est dans votre répertoire, combien de vos lignes l'utilisent, sa fréquence et son évaluation. Les positions sont reconnues même si vous y arrivez dans un autre ordre.\n« Améliorer le répertoire » cherche les réponses courantes auxquelles vous n'avez pas de réplique, classées selon la fréquence à laquelle vous les rencontreriez vraiment : la probabilité d'atteindre la position multipliée par celle de la réponse.",
   "about.games.h": "Jeux",
   "about.games.body":
-    "Devinez le coup : trouvez le coup de votre répertoire dans une position d'une ligne au hasard.\nEst-ce correct ? : dites si un coup est dans votre répertoire. Les faux sont moins bons que le vôtre d'au moins trois fois la tolérance du moteur.\nChasse aux gaffes : punissez les coups qui ont coûté un pion ou plus à vos vrais adversaires. Le jeu examine les 20 premiers coups, car Lichess a rarement analysé les positions suivantes.\nAucun ne modifie votre calendrier.",
+    "Devinez le coup : trouvez le coup de votre répertoire dans une position d'une ligne au hasard.\nEst-ce correct ? : dites si un coup est dans votre répertoire. Les faux sont moins bons que le vôtre d'au moins trois fois la tolérance du moteur.\nChasse aux gaffes : punissez les coups qui ont coûté un pion ou plus à vos vrais adversaires. Le jeu examine les 20 premiers coups de chaque partie.\nAucun ne modifie votre calendrier.",
   "about.realGames.h": "Parties réelles",
   "about.realGames.body":
     "ChessMemo récupère vos parties sur Lichess et Chess.com, ou vous les ajoutez à la main, puis les compare à vos répertoires. Quitter votre répertoire à partir du coup 3 est un écart ; avant, c'est considéré comme une autre ouverture. Seuls les types de partie choisis pour chaque répertoire sont comparés.\n« Corriger les erreurs » vous ramène à ces positions sans dire ce que vous aviez joué.",
@@ -124,7 +124,8 @@ export default {
     "La probabilité d'une ligne est la fréquence à laquelle vos adversaires joueraient tous ses coups, en supposant que vous jouez les vôtres. C'est le produit de la fréquence de chacun de leurs coups, d'après les parties de maîtres (GM) ou les joueurs de Lichess filtrés à votre goût.\nLa couverture additionne les lignes d'un répertoire : la part des parties qu'il suit jusqu'au bout de votre préparation. Si vous avez plusieurs options, seule la mieux couverte compte.\n« Aucune partie » signifie que personne ne l'a joué dans cette base. Un tiret signifie que la recherche n'a pas encore été faite.",
   "about.eval.h": "Évaluations de Stockfish",
   "about.eval.body":
-    "Elles viennent des analyses conservées par Lichess. + avantage les blancs et − les noirs, en pions ; #3 est un mat en trois. Si une position n'est pas analysée, vous pouvez l'ouvrir sur Lichess pour le faire, et ChessMemo redemandera au bout d'un mois.",
+    "Elles viennent des analyses conservées par Lichess. S'il n'a pas analysé une position, une version légère de Stockfish la calcule sur votre appareil : moins en profondeur, mais bien assez pour une ouverture. ChessMemo redemande à Lichess au bout d'un mois. Vous pouvez désactiver cela dans Réglages → Pratique.\n+ avantage les blancs et − les noirs, en pions ; #3 est un mat en trois.",
+  "about.eval.licence": "Stockfish est un logiciel libre de ses auteurs :",
   "about.sync.h": "Synchronisation",
   "about.sync.body":
     "Vos données peuvent être conservées dans un gist secret de votre propre compte GitHub pour servir sur plusieurs appareils. Elles sont enregistrées quelques secondes après chaque changement.\nSi deux appareils changent en même temps, rien n'est écrasé : ChessMemo demande, et peut combiner les deux en gardant la progression la plus récente de chaque ligne. Ce que vous supprimez sur un appareil l'est aussi sur les autres, sauf si vous y avez ajouté des coups ou des notes.",
@@ -281,13 +282,14 @@ export default {
   "trace.unplayed": "Aucune partie de cette base ne continue avec le dernier coup.",
   "trace.no-games": "Aucune partie de cette base n'atteint cette position.",
   "trace.missing": "Cette position n'a pas encore été recherchée.",
-  "eval.tooltip": "Stockfish sur Lichess, profondeur {depth}. + : avantage blanc.",
+  "eval.tooltip": "Stockfish, profondeur {depth}. + : avantage blanc.",
   "eval.missing": "analyser ↗",
   "eval.missingHelp":
     "Lichess n'a pas encore analysé cette position. Ouvrez-la là-bas pour le faire.",
   "engine.title": "Stockfish",
   "engine.depth": "profondeur {d}",
   "engine.analyse": "Meilleurs coups",
+  "engine.local": "sur cet appareil",
   "engine.miss": "Lichess n'a pas analysé cette position.",
   "load.loading": "Chargement…",
   "load.auth": "nécessite un jeton Lichess (Réglages → Statistiques)",
@@ -392,6 +394,9 @@ export default {
   "pref.arrows": "Flèches du moteur sur l'échiquier",
   "pref.arrowsHelp":
     "Le meilleur coup est plein ; les autres s'estompent selon leur retard.",
+  "pref.localEngine": "Analyser sur cet appareil",
+  "pref.localEngineHelp":
+    "Si Lichess n'a pas analysé une position, Stockfish la calcule ici. Il télécharge 2 Mo la première fois, puis fonctionne hors connexion.",
   "pref.engineLines": "Variantes du moteur",
   "pref.engineLinesHelp": "Nombre de meilleurs coups affichés lors d'une analyse.",
   "method.sr": "Niveaux fixes",

@@ -1318,6 +1318,10 @@ button.no { color: var(--bad); border-color: var(--bad); }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+}
+.engine-head button {
+  flex-shrink: 0;
 }
 .engine-line {
   display: flex;

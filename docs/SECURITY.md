@@ -29,6 +29,10 @@ the browser, what goes to the gist, and what code runs on the page.
 
 - Tokens never enter settings, backups, the gist or messages. Tests check it.
 - No `dangerouslySetInnerHTML`, `eval` or third-party scripts.
+- The page can't run WebAssembly. Stockfish does, in a worker loaded from its own file, which
+  the page's policy doesn't cover: that code could reach the network and IndexedDB, though
+  not the tokens in `localStorage`. So its files are pinned by checksum (a test checks it)
+  and must be reviewed before updating them. Version 19.0.2 only fetches its own `.wasm`.
 - The encryption key can't be extracted from the browser. A readable copy never replaces an
   encrypted one unless the user asks. Turning encryption on creates a new gist and deletes
   the old one with its readable history.

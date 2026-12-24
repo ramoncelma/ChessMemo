@@ -106,6 +106,12 @@ export function Preferences({ actions }: { actions: StudyActions }) {
           onChange={(engineLines) => updateSettings({ engineLines })}
         />
       </Row>
+      <Toggle
+        title={t("pref.localEngine")}
+        help={t("pref.localEngineHelp")}
+        checked={s.localEngine}
+        onChange={(v) => updateSettings({ localEngine: v })}
+      />
       <Reminders />
     </div>
   );

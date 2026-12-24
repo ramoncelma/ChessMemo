@@ -114,7 +114,7 @@ export default {
     "Um tabuleiro livre. Para cada lance vês se está no teu repertório, quantas das tuas linhas o usam, quanto se joga e como pontua. As posições são reconhecidas mesmo que lá chegues por outra ordem de lances.\n«Melhorar repertório» procura respostas habituais para as quais não tens réplica. São ordenadas pelo que realmente as encontrarias: a probabilidade de chegar à posição vezes a da resposta.",
   "about.games.h": "Jogos",
   "about.games.body":
-    "Adivinha o lance: encontra o lance do teu repertório numa posição de uma linha ao acaso.\nEstá certo?: decide se um lance está no teu repertório. Os falsos são piores do que o teu em pelo menos três vezes a tolerância do motor.\nCaça-erros: castiga lances que custaram aos teus adversários reais um peão ou mais. Vê os primeiros 20 lances, porque o Lichess raramente tem posições posteriores analisadas.\nNenhum altera o teu calendário.",
+    "Adivinha o lance: encontra o lance do teu repertório numa posição de uma linha ao acaso.\nEstá certo?: decide se um lance está no teu repertório. Os falsos são piores do que o teu em pelo menos três vezes a tolerância do motor.\nCaça-erros: castiga lances que custaram aos teus adversários reais um peão ou mais. Vê os primeiros 20 lances de cada partida.\nNenhum altera o teu calendário.",
   "about.realGames.h": "Partidas reais",
   "about.realGames.body":
     "O ChessMemo descarrega as tuas partidas do Lichess e do Chess.com, ou podes adicioná-las à mão, e compara-as com os teus repertórios. Se saíres do repertório a partir do lance 3, é um desvio; antes disso, considera-se outra abertura. Só se comparam os tipos de partida escolhidos em cada repertório.\n«Corrigir erros» leva-te de volta a essas posições sem dizer o que jogaste.",
@@ -123,7 +123,8 @@ export default {
     "A probabilidade de uma linha é a frequência com que os teus adversários fariam todos os seus lances, supondo que fazes os teus. É o produto da frequência de cada lance deles, segundo partidas de mestres (GM) ou de jogadores do Lichess filtrados a teu gosto.\nA cobertura soma as linhas de um repertório: a parte das partidas que segue até ao fim da tua preparação. Se tiveres várias opções próprias, só conta a mais bem coberta.\n«Sem partidas» significa que ninguém o jogou nessa base. Um traço significa que ainda não foi consultado.",
   "about.eval.h": "Avaliações do Stockfish",
   "about.eval.body":
-    "Vêm das análises guardadas no Lichess. + é melhor para as brancas e − para as pretas, em peões; #3 é mate em três. Se uma posição não estiver analisada, podes abri-la no Lichess para o fazer, e o ChessMemo volta a perguntar passado um mês.",
+    "Vêm das análises guardadas no Lichess. Se não tiver analisado uma posição, uma versão leve do Stockfish calcula-a no teu dispositivo: com menos profundidade, mas de sobra para uma abertura. O ChessMemo volta a perguntar ao Lichess passado um mês. Podes desativar isto em Ajustes → Prática.\n+ é melhor para as brancas e − para as pretas, em peões; #3 é mate em três.",
+  "about.eval.licence": "O Stockfish é software livre dos seus autores:",
   "about.sync.h": "Sincronização",
   "about.sync.body":
     "Os teus dados podem ficar num gist secreto da tua própria conta do GitHub para os usares em vários dispositivos. São guardados alguns segundos depois de cada alteração.\nSe dois dispositivos mudarem ao mesmo tempo, nada é substituído: o ChessMemo pergunta, e pode combinar ambos ficando com o progresso mais recente de cada linha. O que eliminas num dispositivo é eliminado também nos outros, a não ser que lá lhe tenhas acrescentado lances ou notas.",
@@ -280,14 +281,14 @@ export default {
   "trace.unplayed": "Nenhuma partida desta base continua com o último lance.",
   "trace.no-games": "Nenhuma partida desta base chega a essa posição.",
   "trace.missing": "Essa posição ainda não foi consultada.",
-  "eval.tooltip":
-    "Stockfish no Lichess, profundidade {depth}. + é melhor para as brancas.",
+  "eval.tooltip": "Stockfish, profundidade {depth}. + é melhor para as brancas.",
   "eval.missing": "analisar ↗",
   "eval.missingHelp":
     "O Lichess ainda não analisou esta posição. Abre-a lá para o fazer.",
   "engine.title": "Stockfish",
   "engine.depth": "profundidade {d}",
   "engine.analyse": "Melhores lances",
+  "engine.local": "neste dispositivo",
   "engine.miss": "O Lichess não analisou esta posição.",
   "load.loading": "A carregar…",
   "load.auth": "precisa de um token do Lichess (Ajustes → Estatísticas)",
@@ -392,6 +393,9 @@ export default {
   "pref.arrows": "Setas do motor no tabuleiro",
   "pref.arrowsHelp":
     "O melhor lance aparece a cheio; os outros esbatem-se quanto piores forem.",
+  "pref.localEngine": "Analisar neste dispositivo",
+  "pref.localEngineHelp":
+    "Se o Lichess não analisou uma posição, o Stockfish calcula-a aqui. Descarrega 2 MB da primeira vez e depois funciona sem ligação.",
   "pref.engineLines": "Variantes do motor",
   "pref.engineLinesHelp": "Quantos melhores lances mostrar ao pedir análise.",
   "method.sr": "Níveis fixos",

@@ -68,6 +68,8 @@ same address, each with their own data and tokens.
 - E4. Coverage of a repertoire: the share of games it follows to the end of its lines.
 - E5. Scores appear when choosing lines and when reading, not during practice, where they
   would give the answer away (owner decision).
+- E6. If Lichess hasn't analysed a position, Stockfish works it out on the device, also
+  without a connection. It can be turned off, and nothing is downloaded until it's needed.
 
 ### Reading and Explorer
 

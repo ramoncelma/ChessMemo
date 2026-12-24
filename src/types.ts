@@ -40,10 +40,10 @@ export interface Line {
   weightLichess?: number; // 0..100 — Lichess online encounter probability
   gmWdb?: Wdb; // GM W/D/B at the leaf position
   lichessWdb?: Wdb; // Lichess W/D/B at the leaf position
-  // Stockfish (Lichess Cloud Eval) score for the leaf position. Either cp
-  // OR mate is set when known; both undefined while pending. evalNotCached
-  // sticks when Lichess returns no entry — clear it (or hit "Refresh evals")
-  // to make the scheduler retry that line's leaf.
+  // Stockfish score for the leaf position, from Lichess or from this device.
+  // Either cp OR mate is set when known; both undefined while pending.
+  // evalNotCached = Lichess has none and it couldn't be worked out here; it's
+  // tried again every session.
   evalCp?: number;
   evalMate?: number;
   evalDepth?: number;

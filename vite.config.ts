@@ -75,7 +75,18 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         importScripts: ["reminder-sw.js"], // daily reminder, in public/
+        globIgnores: ["engine/**"], // 2 MB that not everyone needs
         runtimeCaching: [
+          {
+            // Kept from the first use on. A new version has another file name.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.includes("/engine/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "engine",
+              expiration: { maxEntries: 3 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             // Piece images are pinned to a commit, so they never change.
             urlPattern: ({ url }) => url.origin === "https://cdn.jsdelivr.net",

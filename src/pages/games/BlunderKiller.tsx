@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { lossFor, shuffled } from "../../chessUtil";
 import { Board } from "../../components/Board";
-import { fetchEval } from "../../engine";
-import { lookupEval } from "../../engineCache";
+import { lookupPair } from "../../engineCache";
 import { analyzeGame, loadGames, loadManualGames, type RealGame } from "../../games";
 import { useT } from "../../i18n";
+import { bestMoves } from "../../localEngine";
 import { getSettings } from "../../settings";
 import type { GameProps } from "../Games";
 import { GameFrame } from "./GameFrame";
@@ -22,10 +22,10 @@ interface Puzzle {
 
 const MIN_BLUNDER_CP = 100;
 const MAX_LOOKUPS = 60; // new positions per search, to stay polite with Lichess
-const LAST_PLY = 40; // Cloud Eval rarely knows positions beyond the opening
+const LAST_PLY = 40; // ChessMemo is about the opening
 
 // Opponents' blunders in the user's own games with this repertoire. Positions
-// are scored with Cloud Eval as the search goes, so it fills the cache by itself.
+// are scored as the search goes, so it fills the cache by itself.
 export default function BlunderKiller({ study, onExit }: GameProps) {
   const t = useT();
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
@@ -55,6 +55,7 @@ export default function BlunderKiller({ study, onExit }: GameProps) {
     let lookups = 0;
     for (const game of shuffled(games).filter((g) => !seen.current.has(g.id))) {
       const chess = new Chess();
+      let offBook = false; // Lichess won't know the rest of this game either
       for (let ply = 0; ply < Math.min(LAST_PLY, game.moves.length); ply++) {
         const before = chess.fen();
         let san: string;
@@ -67,14 +68,14 @@ export default function BlunderKiller({ study, onExit }: GameProps) {
         if (ply % 2 !== theirs || ply < 4 || seen.current.has(key)) continue;
         if (++lookups > MAX_LOOKUPS) return setState("none");
         setChecked(lookups);
-        const a = await lookupEval(before);
-        const b = a && !a.notCached ? await lookupEval(chess.fen()) : null;
+        const pair = await lookupPair(before, chess.fen(), { skipLichess: offBook });
         if (!live()) return;
-        if (!a || a.notCached || !b || b.notCached) break; // out of known positions
+        if (!pair) break; // no way to score the rest
+        offBook ||= pair.some((e) => e.local);
         seen.current.add(key);
-        const loss = lossFor(side === "w" ? "b" : "w", a, b);
+        const loss = lossFor(side === "w" ? "b" : "w", ...pair);
         if (loss === null || loss < MIN_BLUNDER_CP) continue;
-        const out = await fetchEval(chess.fen(), 5);
+        const out = await bestMoves(chess.fen(), 5, { ms: 2000, skipLichess: offBook });
         if (!live()) return;
         const lines = out.status === "ok" ? out.result.lines.filter((l) => l.firstUci) : [];
         if (lines.length === 0) continue;

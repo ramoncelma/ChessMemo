@@ -159,3 +159,27 @@ test("a daily event can be added to a calendar", async ({ page }) => {
   await page.getByRole("button", { name: "Other calendar" }).click();
   expect((await download).suggestedFilename()).toBe("chessmemo.ics");
 });
+
+test("positions Lichess doesn't have are analysed on the device, unless turned off", async ({ page }) => {
+  const engine: string[] = [];
+  page.on("request", (r) => r.url().includes("/engine/") && engine.push(r.url()));
+  await page.goto("./#settings/practice");
+  const toggle = page.getByRole("switch", { name: /Analyse on this device/ });
+  await toggle.uncheck();
+  await importPgn(page, "1. e4 e5 2. Nf3 Qh4 3. Nxh4 *", "Queen lost");
+  await page.goto("./#read");
+  await page.getByRole("button", { name: "Read chapters" }).click();
+  await page.locator(".line-open").click();
+  await page.getByRole("button", { name: /Best moves/ }).click();
+  await expect(page.getByText("Lichess hasn't analysed this position.")).toBeVisible();
+  expect(engine).toEqual([]); // nothing is downloaded until it's needed
+
+  await page.goto("./#settings/practice");
+  await toggle.check();
+  await page.goto("./#read");
+  await page.getByRole("button", { name: "Read chapters" }).click();
+  await page.locator(".line-open").click();
+  await page.getByRole("button", { name: /Best moves/ }).click();
+  await expect(page.getByText(/depth \d+ · on this device/)).toBeVisible();
+  await expect(page.locator(".engine-line")).toHaveCount(1);
+});

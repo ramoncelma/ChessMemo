@@ -113,7 +113,7 @@ export default {
     "A free board. For each move you see whether it's in your repertoire, how many of your lines use it, how often it's played and how it scores. Positions are recognised even if you reach them in a different order.\n“Improve repertoire” finds common replies you have no answer to. They're sorted by how often you'd really meet them: the chance of reaching the position times the chance of the reply.",
   "about.games.h": "Games",
   "about.games.body":
-    "Guess the move: find your repertoire's move in a position from a random line.\nIs this correct?: decide whether a move is in your repertoire. The false ones are at least three times the engine tolerance worse than yours.\nBlunder killer: punish moves that cost your real opponents a pawn or more. It looks at the first 20 moves, since Lichess rarely has later positions analysed.\nNone of them changes your schedule.",
+    "Guess the move: find your repertoire's move in a position from a random line.\nIs this correct?: decide whether a move is in your repertoire. The false ones are at least three times the engine tolerance worse than yours.\nBlunder killer: punish moves that cost your real opponents a pawn or more. It looks at the first 20 moves of each game.\nNone of them changes your schedule.",
   "about.realGames.h": "Real games",
   "about.realGames.body":
     "ChessMemo fetches your games from Lichess and Chess.com, or you can add them by hand, and compares them with your repertoires. If you leave your repertoire from move 3 on, it's a deviation; before that, it's treated as a different opening. Only the game types chosen for each repertoire are compared.\n“Fix mistakes” takes you back to those positions without telling you what you played.",
@@ -122,7 +122,8 @@ export default {
     "The probability of a line is how often your opponents would play all its moves, assuming you play yours. It's the product of how often each of their moves is chosen, according to master games (GM) or Lichess players filtered to your taste.\nCoverage adds up the lines of a repertoire: the share of games it follows to the end of your preparation. If you have several options of your own, only the best covered counts.\n“No games” means nobody in that database played it. A dash means it hasn't been looked up yet.",
   "about.eval.h": "Stockfish scores",
   "about.eval.body":
-    "They come from the analyses stored on Lichess. + is better for White and − for Black, in pawns; #3 is mate in three. If a position hasn't been analysed, you can open it on Lichess to do it, and ChessMemo will ask again after a month.",
+    "They come from the analyses stored on Lichess. If it hasn't analysed a position, a light version of Stockfish works it out on your device: it's less deep, but plenty for an opening. ChessMemo asks Lichess again after a month. You can turn this off in Settings → Practice.\n+ is better for White and − for Black, in pawns; #3 is mate in three.",
+  "about.eval.licence": "Stockfish is free software by its authors:",
   "about.sync.h": "Sync",
   "about.sync.body":
     "Your data can be kept in a secret gist in your own GitHub account so you can use it on several devices. It's saved a few seconds after each change.\nIf two devices change at once, nothing is overwritten: ChessMemo asks, and can combine both, keeping each line's latest progress. What you delete on one device is deleted on the others too, unless you've added moves or notes to it there.",
@@ -277,13 +278,14 @@ export default {
   "trace.unplayed": "No game in this database continues with the last move.",
   "trace.no-games": "No game in this database reaches that position.",
   "trace.missing": "That position hasn't been looked up yet.",
-  "eval.tooltip": "Stockfish on Lichess, depth {depth}. + is better for White.",
+  "eval.tooltip": "Stockfish, depth {depth}. + is better for White.",
   "eval.missing": "analyse ↗",
   "eval.missingHelp":
     "Lichess hasn't analysed this position yet. Open it there to do so.",
   "engine.title": "Stockfish",
   "engine.depth": "depth {d}",
   "engine.analyse": "Best moves",
+  "engine.local": "on this device",
   "engine.miss": "Lichess hasn't analysed this position.",
   "load.loading": "Loading…",
   "load.auth": "needs a Lichess token (Settings → Statistics)",
@@ -386,6 +388,9 @@ export default {
   "pref.arrows": "Engine arrows on the board",
   "pref.arrowsHelp":
     "The best move is solid; the others fade the further behind they are.",
+  "pref.localEngine": "Analyse on this device",
+  "pref.localEngineHelp":
+    "If Lichess hasn't analysed a position, Stockfish works it out here. It downloads 2 MB the first time and then works without a connection.",
   "pref.engineLines": "Engine variations",
   "pref.engineLinesHelp": "How many best moves to show when you ask for analysis.",
   "method.sr": "Fixed levels",

@@ -20,7 +20,7 @@ storage  persistentCache  validate  backup  crypto
 | Repertoires | `pgnTree.ts`, `pgn.ts`, `chapterEdit.ts`, `addToRepertoire.ts`, `useStudies.ts` | PGN → tree → lines. `useStudies` owns every change. `replaceTree` rewrites a chapter and keeps the progress of the lines that remain. |
 | Scheduling | `srs.ts`, `clock.ts`, `stats.ts` | Fixed levels or FSRS. `clock.ts` freezes time during vacations. |
 | Probabilities | `weights.ts`, `coverage.ts` | Explorer client, line probability, coverage. |
-| Engine | `engine.ts`, `engineCache.ts` | Lichess Cloud Eval. `moveLoss` compares two moves. |
+| Engine | `engine.ts`, `localEngine.ts`, `engineCache.ts` | Lichess Cloud Eval first, then Stockfish on the device. `lookupEval` gives a position's score, `lookupPair` two that can be compared, `moveLoss` compares two moves. |
 | Background work | `studyJobs.ts`, `requestQueue.ts` | Fills in probabilities and scores. What the user is looking at goes first. |
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
@@ -89,6 +89,21 @@ localStorage:
 
 To change a format: use a new key version, migrate from the old one, accept the old one in
 `readBackup` (other devices may still upload it), and add a test.
+
+## The engine on the device
+
+`public/engine/` holds an unmodified light build of Stockfish.js (GPL v3; see its README).
+It's used when Lichess hasn't analysed a position or can't be reached, unless the
+`localEngine` setting is off.
+
+- It runs in a worker, one search at a time, for up to a second (five for "Best moves").
+  Leaving the position stops the search, and the worker closes after a minute without use.
+- The files aren't part of the app's first download. The service worker keeps them from
+  the first use on, so a new version must have new file names.
+- UCI gives scores from the side to move. `readInfo` is the only place that turns them to
+  White's point of view.
+- A score made here is cached with `local: true` and the date Lichess was last asked
+  (0 = never). After 30 days Lichess is asked again, and its answer replaces it.
 
 ## External services
 

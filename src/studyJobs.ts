@@ -1,5 +1,5 @@
 import { ensureEngineCacheLoaded, lookupEval, type CachedEval } from "./engineCache";
-import { getLichessToken } from "./settings";
+import { getLichessToken, getSettings } from "./settings";
 import type { Study } from "./types";
 import {
   computeStudyWeights,
@@ -111,7 +111,8 @@ export function scheduleEvals(
     (l) => l.moves.length > 0 && l.evalCp === undefined && l.evalMate === undefined,
   );
   if (todo.length === 0) return;
-  schedule("evals", study, todo.map((l) => l.id).join(), async (report) => {
+  const inputs = `${getSettings().localEngine}|${todo.map((l) => l.id).join()}`;
+  schedule("evals", study, inputs, async (report) => {
     await ensureEngineCacheLoaded();
     const evals = new Map<string, CachedEval>();
     let failures = 0;

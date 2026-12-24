@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatScore } from "../chessUtil";
-import { arrowsFromEval, fetchEval, type EvalOutcome } from "../engine";
+import { arrowsFromEval, type EvalOutcome } from "../engine";
 import { useT } from "../i18n";
+import { bestMoves } from "../localEngine";
 import { useSettings } from "../settings";
 import type { BoardArrow } from "./Board";
 
@@ -16,13 +17,29 @@ export function useEngine(fen: string) {
   });
   const value: State = state.fen === fen ? state.value : { status: "idle" };
 
+  const running = useRef<AbortController | null>(null);
+
   // Drop the previous position's answer as soon as the board moves on.
-  useEffect(() => setState({ fen, value: { status: "idle" } }), [fen]);
+  useEffect(() => {
+    setState({ fen, value: { status: "idle" } });
+    return () => running.current?.abort();
+  }, [fen]);
 
   async function analyse() {
-    setState({ fen, value: { status: "loading" } });
-    const outcome = await fetchEval(fen, engineLines);
-    setState((s) => (s.fen === fen ? { fen, value: outcome } : s));
+    running.current?.abort();
+    const { signal } = (running.current = new AbortController());
+    const show = (value: State) => {
+      if (!signal.aborted) setState({ fen, value });
+    };
+    show({ status: "loading" });
+    show(
+      await bestMoves(fen, engineLines, {
+        signal,
+        depth: 24,
+        ms: 5000,
+        onUpdate: (result) => show({ status: "ok", result }),
+      }),
+    );
   }
 
   const arrows: BoardArrow[] =
@@ -40,6 +57,7 @@ export function EnginePanel({ value, analyse }: { value: State; analyse: () => v
           {value.status === "ok" && value.result.depth !== undefined && (
             <> · {t("engine.depth", { d: value.result.depth })}</>
           )}
+          {value.status === "ok" && value.result.local && <> · {t("engine.local")}</>}
         </span>
         <button
           className="link small"

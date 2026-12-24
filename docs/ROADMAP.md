@@ -12,19 +12,18 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 | PGNs that don't start from the initial position | Rejected with a message | |
 | Underpromotion by dragging | Always a queen, except when the repertoire's move is another piece | Needs a piece picker in `Board`. |
 | Gist size | With large repertoires each upload sends everything | See "Lighter sync". |
-| Cloud Eval coverage | Unusual positions have no score, so "Blunder killer" and "Is this correct?" find less material | See "Engine on the device". |
+| Two sources of scores | Next to each other, a score from Lichess (depth 30 or more) and one made on the device (about 18) can differ by a few tenths of a pawn | Decisions compare scores from the same source (`lookupPair`); lists don't. |
+| Checkmate on the board | Shows "analyse ↗" instead of a score | A `Score` can't say who has been mated. |
 | 4 moderate `npm audit` warnings | None in the app: they're in `glob`/`minimatch`, used by the service-worker generator while building | Wait for `vite-plugin-pwa` to update. |
 
 ## Planned improvements
 
 **Next**
 
-- Engine on the device (Stockfish in WebAssembly) for positions Lichess hasn't analysed.
-  Needs a CSP change (`wasm-unsafe-eval`) and about 7 MB downloaded on demand.
+- Sign in to Lichess with OAuth (PKCE) instead of pasting a token.
 
 **Later**
 
-- Sign in to Lichess with OAuth (PKCE) instead of pasting a token.
 - Lighter sync: caches in a separate gist file, uploaded less often.
 - FSRS adjusted to the user's own review history.
 - Import directly from a Lichess study link.
