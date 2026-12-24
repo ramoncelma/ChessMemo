@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useT, type Key } from "../i18n";
+import { dataReplaced } from "../storage";
 import {
   getSyncState,
   mergeWithCloud,
@@ -64,6 +65,7 @@ export function SyncBanner({ onOpenSettings }: { onOpenSettings: () => void }) {
       await action();
       if (reload) window.location.reload();
     } catch (err) {
+      if (dataReplaced()) window.location.reload();
       toast(syncErrorText(t, err));
     } finally {
       setBusy(false);

@@ -6,6 +6,7 @@ import { SpeedChips } from "../../components/TargetPicker";
 import { Field, toast } from "../../components/ui";
 import { useT } from "../../i18n";
 import { SPEEDS, updateSettings, useSettings, type Speed } from "../../settings";
+import { dataReplaced } from "../../storage";
 import {
   createProfile,
   disableEncryption,
@@ -33,6 +34,7 @@ export function Accounts() {
       if (done) toast(done);
       if (reload) window.location.reload();
     } catch (err) {
+      if (dataReplaced()) window.location.reload();
       toast(syncErrorText(t, err));
     } finally {
       setBusy(false);
@@ -128,6 +130,10 @@ export function Accounts() {
                   noteLocalChange();
                   window.location.reload();
                 } catch {
+                  if (dataReplaced()) {
+                    noteLocalChange();
+                    window.location.reload();
+                  }
                   toast(t("syncErr.invalid-data"));
                 }
               }}

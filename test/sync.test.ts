@@ -2,9 +2,10 @@ import { get, set } from "idb-keyval";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markDirty } from "../src/dirty";
 import {
-  createProfile, enableEncryption, forgetBase, getProfile, getSyncState, linkProfile, mergeWithCloud,
+  createProfile, enableEncryption, forgetBase, getProfile, getSyncState, linkProfile, mergeWithCloud, pullFromCloud,
   pushToCloud, signOut, syncOnStart,
 } from "../src/sync";
+import { loadStudies, saveStudies } from "../src/storage";
 import type { Study } from "../src/types";
 import { json, makeStudy } from "./helpers";
 
@@ -97,6 +98,27 @@ describe("cloud sync", () => {
     markDirty();
     await mergeWithCloud();
     expect(await ids()).toEqual(["c", "mine", "theirs"]);
+  });
+
+  it("background work can't save the app's old data over what was just combined", async () => {
+    await device("a");
+    await createProfile("me", "t");
+    const memory = await loadStudies(); // the app is running
+    await otherDevicePushes("b");
+    markDirty();
+    await mergeWithCloud();
+    await saveStudies(memory); // a score arrives before the page reloads
+    expect(await ids()).toEqual(["a", "b"]);
+
+    await syncOnStart();
+    await saveStudies([...(await loadStudies()), makeStudy("1. c4", "white", { id: "c" })]);
+    expect(await ids()).toEqual(["a", "b", "c"]); // after reloading it can save again
+
+    const before = await loadStudies();
+    await pullFromCloud();
+    expect(getSyncState().kind).toBe("syncing"); // until the page reloads
+    await saveStudies(before);
+    expect(await ids()).toEqual(["a", "b"]);
   });
 
   it("keeps everything when it doesn't know what both had in common", async () => {

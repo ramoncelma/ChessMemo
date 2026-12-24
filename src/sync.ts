@@ -340,7 +340,6 @@ async function takeRemote(): Promise<void> {
   await importAll(theirs);
   await recordSync(remote.version, theirs);
   clearLocalChange();
-  setState({ kind: "ok" });
 }
 
 let pushing: Promise<void> | null = null;
@@ -393,8 +392,10 @@ export function pushToCloud(force = false): Promise<void> {
   return run;
 }
 
-// Replace this device's data with the cloud copy. The page must be reloaded.
+// Replace this device's data with the cloud copy. The page must be reloaded, and
+// until then it isn't "up to date": anything done in between would be lost.
 export async function pullFromCloud(): Promise<void> {
+  setState({ kind: "syncing" });
   try {
     await takeRemote();
   } catch (err) {
@@ -405,6 +406,7 @@ export async function pullFromCloud(): Promise<void> {
 // Combine both copies on this device. The page must be reloaded, which uploads the
 // result: waiting for the upload here would let the app save its old data over it.
 export async function mergeWithCloud(): Promise<void> {
+  setState({ kind: "syncing" });
   try {
     await mergeRemote();
   } catch (err) {
@@ -532,6 +534,7 @@ export async function syncOnStart(): Promise<void> {
       return;
     }
     await takeRemote();
+    setState({ kind: "ok" });
   } catch (err) {
     fail(err);
   }

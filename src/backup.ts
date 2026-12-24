@@ -1,9 +1,9 @@
-import { get, set, update } from "idb-keyval";
+import { get, update } from "idb-keyval";
 import { mergeFields, mergeLists, mergeStudies } from "./merge";
 import { flushAllCaches } from "./persistentCache";
 import type { RealGame } from "./games";
 import { getSettings, replaceSettings } from "./settings";
-import type { ReviewEntry } from "./storage";
+import { replaceData, type ReviewEntry } from "./storage";
 import type { Study } from "./types";
 import {
   isObj,
@@ -87,12 +87,13 @@ export function readBackup(raw: unknown): Backup {
   };
 }
 
-// Replace this device's data. Caches are merged: they are shared lookups, not
+// Replace this device's data. A running app must reload afterwards, even if a later
+// step fails: see `replaceData`. Caches are merged: they are shared lookups, not
 // user data, and re-fetching them is slow.
 export async function importAll(raw: unknown): Promise<void> {
   const b = readBackup(raw);
   await flushAllCaches();
-  for (const k of [STUDIES, LOG, GAMES, MANUAL]) await set(k, b.data[k]);
+  await replaceData([STUDIES, LOG, GAMES, MANUAL].map((k) => [k, b.data[k]]));
   for (const k of CACHES)
     await update<Record<string, unknown>>(k, (old) => ({
       ...(old ?? {}),
