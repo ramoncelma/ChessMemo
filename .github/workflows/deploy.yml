@@ -1,51 +1,58 @@
 name: Deploy to GitHub Pages
 
+# Every push to this branch goes straight to production.
 on:
   push:
     branches:
       - claude/chess-spaced-repetition-app-bH1jZ
   workflow_dispatch:
 
-# Allow this workflow to publish to GitHub Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Only one deploy at a time; newer runs cancel older queued ones.
 concurrency:
   group: pages
   cancel-in-progress: true
 
+# Actions are pinned to a commit so a moved tag can't change what runs here.
+# Dependabot proposes the updates.
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
-      # Serve from /<repo>/ so asset paths resolve on the Pages URL.
-      - name: Build
-        run: npm run build
+      - run: npm test
+
+      # Pages serves the site under /<repo>/.
+      - run: npm run build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
