@@ -6,6 +6,8 @@ import { coverageReady, explorerAuthFailed, getJobStatus } from "../studyJobs";
 import type { Line, Study } from "../types";
 import { useJobs } from "../useStudies";
 import { connectLichess } from "../lichessAuth";
+import { useReach } from "../reach";
+import type { Source } from "../weights";
 import { getLichessToken } from "../settings";
 import { Icon } from "./Icon";
 
@@ -210,22 +212,16 @@ export function LevelBar({ lines }: { lines: Line[] }) {
 }
 
 // "Coverage: GM 9.6% (1 in 10) · Lichess 4.4% (1 in 23)"
-export function CoverageLine({ study, chapterIdx }: { study: Study; chapterIdx?: number }) {
+function Shares({ label, help, of }: { label: Key; help: Key; of: (s: Source) => number | null }) {
   const t = useT();
-  const lines =
-    chapterIdx === undefined
-      ? study.lines
-      : study.lines.filter((l) => l.chapterIdx === chapterIdx);
-  useJobs();
-  if (!coverageReady(study)) return null;
   const parts = (["gm", "lichess"] as const).flatMap((src) => {
-    const pct = coverage(lines, study.orientation, src);
+    const pct = of(src);
     return pct ? [{ src, pct }] : [];
   });
   if (parts.length === 0) return null;
   return (
-    <p className="muted small" title={t("coverage.help")}>
-      {t("coverage.label")}{" "}
+    <p className="muted small" title={t(help)}>
+      {t(label)}{" "}
       {parts.map(({ src, pct }, i) => (
         <span key={src}>
           {i > 0 && " · "}
@@ -234,6 +230,29 @@ export function CoverageLine({ study, chapterIdx }: { study: Study; chapterIdx?:
         </span>
       ))}
     </p>
+  );
+}
+
+export function CoverageLine({ study, chapterIdx }: { study: Study; chapterIdx?: number }) {
+  useJobs();
+  if (!coverageReady(study)) return null;
+  const lines =
+    chapterIdx === undefined
+      ? study.lines
+      : study.lines.filter((l) => l.chapterIdx === chapterIdx);
+  return (
+    <Shares
+      label="coverage.label"
+      help="coverage.help"
+      of={(src) => coverage(lines, study.orientation, src)}
+    />
+  );
+}
+
+export function ReachLine({ study, chapterIdx }: { study: Study; chapterIdx: number }) {
+  const all = useReach(study);
+  return (
+    <Shares label="reach.label" help="chapters.likelyHelp" of={(s) => all[chapterIdx]?.[s] ?? null} />
   );
 }
 

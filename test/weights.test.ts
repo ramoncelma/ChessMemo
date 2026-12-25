@@ -14,6 +14,7 @@ import {
   traceWeight,
   type ExplorerData,
 } from "../src/weights";
+import { reach } from "../src/reach";
 import { lineItems, onlyDue } from "../src/useStudies";
 import { json, makeStudy, sans } from "./helpers";
 
@@ -62,6 +63,54 @@ describe("coverage", () => {
   });
   it("is unknown without data", () => {
     expect(coverage(makeStudy("1. e4 e5").lines, "white", "gm")).toBeNull();
+  });
+});
+
+it("a line without opponent's moves has no probability, and adds nothing", () => {
+  const study = makeStudy("1. d4 (1. g3) 1... Nf6 2. Bg5");
+  const lines = study.lines.map((l) => ({ ...l, weight: l.moves.length === 1 ? 100 : 40 }));
+  expect(coverage(lines, "white", "gm")).toBe(40);
+  expect(lines.sort(byLikelihood("gm")).map(sans)).toEqual(["d4 Nf6 Bg5", "g3"]);
+  expect(coverage(lines.filter((l) => l.moves.length === 1), "white", "gm")).toBeNull();
+});
+
+describe("how often a chapter comes up", () => {
+  const start = makeStudy("1. d4 Nf6 2. Bg5 e6 3. e4 h6").lines[0].moves;
+  const db = new Map([
+    [start[1].fenBefore, data(100, { Nf6: 60, d5: 40 })],
+    [start[3].fenBefore, data(100, { e6: 50, c5: 30, g6: 15, b6: 5 })],
+    [start[5].fenBefore, data(100, { h6: 80, Be7: 20 })],
+  ]);
+  const of = (chapters: string[], known = db) => {
+    const { lines } = makeStudy(chapters);
+    return chapters.map((_, i) => {
+      const mine = (l: { chapterIdx: number }) => l.chapterIdx === i;
+      const r = reach(lines.filter(mine), lines.filter((l) => !mine(l)), "white", (f) => known.get(f));
+      return "pct" in r ? r.pct && Math.round(r.pct * 100) / 100 : "missing";
+    });
+  };
+  const long = "4. Bxf6 Qxf6 5. Nc3 d6 6. Qd2 g5 7. O-O-O Bg7";
+
+  it("doesn't depend on how long its lines are, and adds up", () => {
+    const chapters = ["1. d4 Nf6 2. Bg5 g6 (2... b6)", `1. d4 Nf6 2. Bg5 e6 3. e4 h6 ${long}`,
+      "1. d4 Nf6 2. Bg5 e6 3. e4 Be7", "1. d4 Nf6 2. Bg5 c5"];
+    expect(of(chapters)).toEqual([12, 24, 6, 18]); // of the 60 with 1... Nf6
+    expect(of([chapters[0], "1. d4 Nf6 2. Bg5 e6 3. e4 h6", ...chapters.slice(2)])[1]).toBe(24);
+  });
+
+  it("isn't changed by an aside of one move, nor by an introduction repeating the others", () => {
+    const intro = "1. d4 (1. g3) 1... Nf6 2. Bg5 e6 (2... c5) (2... g6)";
+    expect(of([intro, "1. d4 Nf6 2. Bg5 e6 3. e4 h6 (3... Be7)", "1. d4 Nf6 2. Bg5 c5"])).toEqual([57, 30, 18]);
+  });
+
+  it("counts our own alternatives once", () => {
+    expect(of(["1. d4 Nf6 (1... d5) 2. Bg5 (2. c4 e6)"])[0]).toBe(100);
+    expect(of(["1. d4 (1. g3) 1... Nf6", "1. d4 d5"])).toEqual([60, 40]);
+  });
+
+  it("tells unknown, never and not up to the opponent apart", () => {
+    expect(of(["1. d4 Nf6", "1. d4 d5"], new Map())).toEqual(["missing", "missing"]);
+    expect(of(["1. d4 a5", "1. g3"])).toEqual([0, null]);
   });
 });
 

@@ -44,7 +44,12 @@ export function coverage(
   return Math.min(100, walk(usable, 0));
 }
 
+// A line with a single move has none by the opponent ("1. g3", an aside in a study). It's
+// met whenever the user wants, so 100 % would pass it off as the most likely of all.
+export const hasReply = (line: Line) => line.moves.length > 1;
+
 export function weightOf(line: Line, source: Source): number | undefined {
+  if (!hasReply(line)) return undefined;
   return source === "gm" ? line.weight : line.weightLichess;
 }
 

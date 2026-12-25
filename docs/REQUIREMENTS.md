@@ -86,6 +86,8 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
   Lines rarer than 1 game in 10,000 add nothing, and what follows isn't looked up, to load
   sooner (owner decision).
   Shown for the repertoire and for each chapter, from both databases (owner decision).
+- E4b. Percentages must be comparable (owner decision): between chapters, the share of games
+  that get into each, however long its lines are. A line without opponent's moves has none.
 - E5. Scores appear when choosing lines and when reading, not during practice, where they
   would give the answer away (owner decision).
 - E6. If Lichess hasn't analysed a position, Stockfish works it out on the device, also

@@ -122,7 +122,7 @@ export default {
     "ChessReMind récupère vos parties sur Lichess et Chess.com, ou vous les ajoutez à la main, puis les compare à vos répertoires. Quitter votre répertoire à partir du coup 3 est un écart ; avant, c'est considéré comme une autre ouverture. Seuls les types de partie choisis pour chaque répertoire sont comparés.\n« Corriger les erreurs » vous ramène à ces positions sans dire ce que vous aviez joué.",
   "about.weights.h": "Probabilités et couverture",
   "about.weights.body":
-    "La probabilité d'une ligne est la fréquence à laquelle vos adversaires joueraient tous ses coups, en supposant que vous jouez les vôtres. C'est le produit de la fréquence de chacun de leurs coups, d'après les parties de maîtres (GM) ou les joueurs de Lichess filtrés à votre goût.\nLa couverture additionne les lignes d'un répertoire : la part des parties qu'il suit jusqu'au bout de votre préparation. Si vous avez plusieurs options, seule la mieux couverte compte.\n« Aucune partie » signifie que personne ne l'a joué dans cette base. Un tiret signifie que la recherche n'a pas encore été faite.\nCes chiffres nécessitent une connexion à Lichess, dans Réglages → Statistiques. Elle est conservée sur chaque appareil et n'est jamais synchronisée.\nLes lignes les plus fréquentes sont recherchées en premier, et les chiffres apparaissent pendant la recherche des autres. Quand une ligne apparaît dans moins d'une partie sur 10 000, la suite n'est pas recherchée et elle ne compte pas dans la couverture.",
+    "La probabilité d'une ligne est la fréquence à laquelle vos adversaires joueraient tous ses coups, en supposant que vous jouez les vôtres. C'est le produit de la fréquence de chacun de leurs coups, d'après les parties de maîtres (GM) ou les joueurs de Lichess filtrés à votre goût.\nLa couverture additionne les lignes d'un répertoire : la part des parties qu'il suit jusqu'au bout de votre préparation. Si vous avez plusieurs options, seule la mieux couverte compte.\nLe chiffre d'un chapitre est différent : la part des parties qui y entrent, qu'elles suivent ou non une ligne jusqu'au bout. Un chapitre ne vaut donc pas moins parce que ses lignes sont plus longues, et on peut les comparer. Si deux chapitres répètent les mêmes coups, comme une introduction, ces parties comptent dans les deux.\nUne ligne sans coup de l'adversaire n'a pas de probabilité : elle ne dépend que de vous.\n« Aucune partie » signifie que personne ne l'a joué dans cette base. Un tiret signifie que la recherche n'a pas encore été faite.\nCes chiffres nécessitent une connexion à Lichess, dans Réglages → Statistiques. Elle est conservée sur chaque appareil et n'est jamais synchronisée.\nLes lignes les plus fréquentes sont recherchées en premier, et les chiffres apparaissent pendant la recherche des autres. Quand une ligne apparaît dans moins d'une partie sur 10 000, la suite n'est pas recherchée et elle ne compte pas dans la couverture.",
   "about.eval.h": "Évaluations de Stockfish",
   "about.eval.body":
     "Elles viennent des analyses conservées par Lichess. S'il n'a pas analysé une position, une version légère de Stockfish la calcule sur votre appareil : moins en profondeur, mais bien assez pour une ouverture. ChessReMind redemande à Lichess au bout d'un mois. Vous pouvez désactiver cela dans Réglages → Pratique.\n+ avantage les blancs et − les noirs, en pions ; #3 est un mat en trois.",
@@ -222,7 +222,7 @@ export default {
   "chapters.due": "{n} ligne à réviser|{n} lignes à réviser",
   "chapters.unknown": "Leurs probabilités ne sont pas encore connues.",
   "chapters.likelyHelp":
-    "GM et Lichess : part de toutes les parties que chaque chapitre suit jusqu'au bout.",
+    "GM et Lichess : dans quelle part de toutes vos parties vous entrerez dans chaque chapitre. Si plusieurs répètent les mêmes coups, ces parties comptent dans tous.",
   "lines.pause": "Suspendre cette ligne",
   "lines.resume": "Reprendre cette ligne",
   "lines.paused": "Suspendue",
@@ -293,9 +293,11 @@ export default {
   "source.lichess.short": "Lichess",
   "weights.oneIn": "1 sur {n}",
   "weights.rarer": "moins de 1 sur {n}",
+  "weights.noReply": "seulement vos coups",
   "weights.unplayed": "aucune partie",
   "weights.showDetail": "Voir le détail du calcul",
   "wdb.label": "Blancs {w} %, nulles {d} %, noirs {b} %",
+  "reach.label": "Vous arriverez ici dans :",
   "coverage.label": "Couverture :",
   "coverage.help": "Part des parties que vos lignes suivent jusqu'au bout",
   "jobs.weights": "Recherche des probabilités : {done}/{total}",

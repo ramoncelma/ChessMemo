@@ -1,4 +1,4 @@
-import { formatPct, isRare, RARE_PCT } from "../coverage";
+import { formatPct, hasReply, isRare, RARE_PCT } from "../coverage";
 import { useT } from "../i18n";
 import { formatScore } from "../chessUtil";
 import { lichessAnalysisUrl } from "../lichess";
@@ -86,7 +86,9 @@ export function WeightTags({
   onClick?: (source: Source) => void;
   active?: Source | null;
 }) {
+  const t = useT();
   if (line.weight === undefined && line.weightLichess === undefined) return null;
+  if (!hasReply(line)) return <span className="muted small">{t("weights.noReply")}</span>;
   const tag = (source: Source, weight?: number, wdb?: Wdb) => (
     <Tag
       source={source}

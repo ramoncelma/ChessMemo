@@ -75,5 +75,6 @@ Found in the December 2026 audit unless noted. Each has a test where possible.
 | A restored backup wasn't marked as a change, so the next sync could undo it | Every way of changing data must say whether it has to be uploaded |
 | A notice shown while the app was starting never appeared | A component that subscribes in an effect must also read what it missed |
 | In the moment between replacing the stored data and reloading, background work could save the old repertoires over the new ones, and the next sync took what was missing for deleted. The app also said "Up to date" too early, so a change made then was lost | After replacing stored data, block saving from memory (`replaceData`) and don't report success until the reload. Both were found by investigating a test that failed only under load |
+| Chapters were compared by coverage, which is lower the longer their lines, and an aside of one move ("1. g3") gave its chapter 100 % | Before showing figures side by side, check that they measure the same thing, with a real repertoire |
 | Each open tab saved its whole copy of the repertoires, settings and games, undoing what another tab had done | Save changes, not copies, on top of what is stored. And check that a test fails without the fix: one here didn't |
 | The Lichess token was uploaded to the gist (earlier, twice) | Tokens live outside anything exported |

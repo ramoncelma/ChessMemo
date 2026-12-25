@@ -122,7 +122,7 @@ export default {
     "ChessReMind descarga tus partidas de Lichess y Chess.com, o puedes añadirlas a mano, y las compara con tus repertorios. Si te sales del repertorio a partir de la jugada 3, es una desviación; antes, se considera otra apertura. Solo se comparan los tipos de partida elegidos en cada repertorio.\n«Corregir fallos» te lleva de vuelta a esas posiciones sin decirte qué jugaste.",
   "about.weights.h": "Probabilidades y cobertura",
   "about.weights.body":
-    "La probabilidad de una línea es con qué frecuencia tus rivales harían todas sus jugadas, suponiendo que tú haces las tuyas. Es el producto de la frecuencia de cada jugada suya, según partidas de maestros (GM) o de jugadores de Lichess filtrados a tu gusto.\nLa cobertura suma las líneas de un repertorio: la parte de las partidas que sigue hasta el final de tu preparación. Si tienes varias opciones propias, solo cuenta la mejor cubierta.\n«Sin partidas» significa que nadie la ha jugado en esa base. Un guion significa que aún no se ha consultado.\nEstos datos necesitan una conexión con Lichess, en Ajustes → Estadísticas. Se guarda en cada dispositivo y nunca se sincroniza.\nSe consultan primero las líneas más frecuentes, y los números van apareciendo mientras se consulta el resto. Cuando una línea sale en menos de 1 de cada 10.000 partidas, el resto no se consulta y no suma a la cobertura.",
+    "La probabilidad de una línea es con qué frecuencia tus rivales harían todas sus jugadas, suponiendo que tú haces las tuyas. Es el producto de la frecuencia de cada jugada suya, según partidas de maestros (GM) o de jugadores de Lichess filtrados a tu gusto.\nLa cobertura suma las líneas de un repertorio: la parte de las partidas que sigue hasta el final de tu preparación. Si tienes varias opciones propias, solo cuenta la mejor cubierta.\nLa cifra de un capítulo es otra: la parte de las partidas que entran en él, sigan o no una línea hasta el final. Así un capítulo no vale menos por tener líneas más largas, y se pueden comparar. Si dos repiten las mismas jugadas, como hace una introducción, esas partidas cuentan en los dos.\nUna línea sin jugadas del rival no tiene probabilidad: solo depende de ti.\n«Sin partidas» significa que nadie la ha jugado en esa base. Un guion significa que aún no se ha consultado.\nEstos datos necesitan una conexión con Lichess, en Ajustes → Estadísticas. Se guarda en cada dispositivo y nunca se sincroniza.\nSe consultan primero las líneas más frecuentes, y los números van apareciendo mientras se consulta el resto. Cuando una línea sale en menos de 1 de cada 10.000 partidas, el resto no se consulta y no suma a la cobertura.",
   "about.eval.h": "Evaluaciones de Stockfish",
   "about.eval.body":
     "Vienen de los análisis guardados en Lichess. Si no ha analizado una posición, una versión ligera de Stockfish la calcula en tu dispositivo: con menos profundidad, pero de sobra para una apertura. ChessReMind vuelve a preguntar a Lichess pasado un mes. Puedes desactivarlo en Ajustes → Práctica.\n+ es mejor para las blancas y − para las negras, en peones; #3 es mate en tres.",
@@ -221,7 +221,7 @@ export default {
   "chapters.due": "{n} línea pendiente|{n} líneas pendientes",
   "chapters.unknown": "Aún no se conocen sus probabilidades.",
   "chapters.likelyHelp":
-    "GM y Lichess: parte de todas las partidas que cada capítulo sigue hasta el final.",
+    "GM y Lichess: en qué parte de todas tus partidas entrarás en cada capítulo. Si varios repiten las mismas jugadas, esas partidas cuentan en todos.",
   "lines.pause": "Pausar esta línea",
   "lines.resume": "Reanudar esta línea",
   "lines.paused": "En pausa",
@@ -292,9 +292,11 @@ export default {
   "source.lichess.short": "Lichess",
   "weights.oneIn": "1 de cada {n}",
   "weights.rarer": "menos de 1 de cada {n}",
+  "weights.noReply": "solo jugadas tuyas",
   "weights.unplayed": "sin partidas",
   "weights.showDetail": "Ver de dónde sale",
   "wdb.label": "Ganan blancas {w}%, tablas {d}%, ganan negras {b}%",
+  "reach.label": "Entrarás aquí en:",
   "coverage.label": "Cobertura:",
   "coverage.help": "Parte de las partidas que tus líneas siguen hasta el final",
   "jobs.weights": "Consultando probabilidades: {done}/{total}",

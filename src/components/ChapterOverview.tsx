@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { DEFAULT_POSITION } from "chess.js";
-import { coverage, formatPct } from "../coverage";
+import { formatPct } from "../coverage";
 import { typicalMove } from "../divergence";
 import { useT } from "../i18n";
 import { updateSettings, useSettings } from "../settings";
+import { useReach } from "../reach";
 import { getRetainedLevel } from "../srs";
-import { coverageReady } from "../studyJobs";
 import type { Study } from "../types";
-import { lineItems, onlyDue, useJobs } from "../useStudies";
+import { lineItems, onlyDue } from "../useStudies";
 import { Icon } from "./Icon";
 import { MiniBoard } from "./MiniBoard";
 import { LevelStrip, Segmented } from "./ui";
@@ -25,28 +25,25 @@ export function ChapterOverview({
   onPick: (chapterIdx: number) => void;
 }) {
   const t = useT();
-  useJobs();
   const { chapterView, weightRankingSource: main } = useSettings();
-  const ready = coverageReady(study);
+  const likely = useReach(study);
   const retained = getRetainedLevel();
-  const chapters = useMemo(
+  const about = useMemo(
     () =>
       study.chapters.map((ch, idx) => {
         const lines = study.lines.filter((l) => l.chapterIdx === idx);
-        // Null when nothing is known yet, which isn't the same as 0 %.
-        const of = (source: (typeof SOURCES)[number]) =>
-          ready ? coverage(lines, study.orientation, source) : null;
         return {
           idx,
           name: ch.name,
           lines,
           learned: lines.filter((l) => l.sched.level >= retained).length,
           move: typicalMove(lines),
-          likely: { gm: of("gm"), lichess: of("lichess") },
         };
       }),
-    [study, ready, retained],
+    [study, retained],
   );
+  // Null when nothing is known yet, which isn't the same as 0 %.
+  const chapters = about.map((c, i) => ({ ...c, likely: likely[i] }));
   type Chapter = (typeof chapters)[number];
   const known = chapters.some((c) => c.likely.gm !== null || c.likely.lichess !== null);
 
