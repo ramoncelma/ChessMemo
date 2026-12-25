@@ -4,12 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Start here
 
-ChessReMind is a client-side React/TypeScript PWA for memorising chess openings. There
-is no backend. The owner uses it daily with real data, on several devices.
+ChessReMind is a React/TypeScript PWA for memorising chess openings. It works in the
+browser; a small Cloudflare Worker (`worker/`) adds Google sign-in and keeps each user's
+data in D1. The owner uses it daily with real data, on several devices.
 
-1. **A push is a release.** Pushing to `claude/chess-spaced-repetition-app-bH1jZ` (also
-   the default branch) deploys to https://ramoncelma.github.io/ChessMemo/. There is no
-   staging. Run `npm run check` first.
+1. **A push is a release.** There is no staging: run `npm run check` first. During the
+   move to accounts there are two sites:
+   - `claude/sleepy-cray-hcqnfs` is what Cloudflare deploys to https://chessremind.com.
+   - `claude/chess-spaced-repetition-app-bH1jZ` (the default branch) deploys to
+     https://ramoncelma.github.io/ChessMemo/, which still syncs through gists. **Don't
+     merge the accounts work into it**: GitHub Pages has no server, so sync would be lost.
+     That changes only when the owner confirms their data is in the new site.
 2. **Never lose user data.** Any change to a stored format needs a migration and a test.
 3. **Never let a token leave the device.** See "Credentials" below.
 
@@ -20,7 +25,8 @@ decided), `docs/ARCHITECTURE.md`, `docs/ROADMAP.md` (known problems and past mis
 ## Commands
 
 ```bash
-npm run dev                      # Vite dev server (no CSP, no service worker)
+npm run dev                      # Vite dev server (no server, CSP or service worker)
+npx wrangler dev                 # the built app with its server and a local database
 npm run check                    # typecheck + tests + build: run before every push
 npm test                         # vitest, all tests
 npx vitest run test/srs.test.ts  # one file
@@ -29,10 +35,13 @@ npm run e2e                      # browser tests, on the last build (run `npm ru
 npm run preview                  # serve the production build, with CSP and service worker
 ```
 
-`test/` covers the core logic, in Node with fake-indexeddb. `e2e/` covers the main flows
+`test/` covers the core logic, in Node with fake-indexeddb; `test/server.ts` runs the real
+server over SQLite, with Google faked. Cloudflare's runtime is stricter (the server's entry
+file may only export the handler), so try `npx wrangler dev` after changing `worker/`. `e2e/` covers the main flows
 in a browser, on the production build, because a blocked CSP host or a React error only
 shows up there; run it for any UI change. It never touches the network: `e2e/fixtures.ts`
-stands in for Lichess, GitHub and jsDelivr, and fails on any other host. Say so when you
+stands in for Lichess, Google and jsDelivr, runs the real server in memory, and fails on any
+other host. Say so when you
 report what you verified. Keep `@playwright/test` at the version whose browser is
 preinstalled in cloud sessions, and don't run `playwright install` there.
 
@@ -44,7 +53,7 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
   returns them. Compare moves with `lossFor(side, best, played)`; never flip signs by
   hand. (UCI is the other way round; only `readInfo` in `localEngine.ts` converts it.)
 - **The app is called ChessReMind; its stored names still say `chessmemo`** (storage keys,
-  gist file names and descriptions, calendar event id). Existing data is found by them:
+  calendar event id). Existing data is found by them:
   don't rename them without a migration. The repository and its address keep the old name too.
 - **Unknown is not zero.** "Couldn't ask", "never analysed" and "no games" are three
   different results. Failed requests are never cached, and a missing weight is
@@ -61,17 +70,20 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
 ## Credentials
 
 - Lichess token: `localStorage["chessmemo.lichessToken"]`; sign-in in progress:
-  `chessmemo.lichessLogin`. GitHub token:
-  `localStorage["chessmemo.profile"]`. Encryption key: IndexedDB `chessmemo.syncKey`.
-- None of them may appear in `Settings`, backups, the gist, logs, URLs or error
-  messages. GitHub scans gists, and Lichess revokes any token found there: it has
-  happened twice. `test/storage.test.ts` guards this.
+  `chessmemo.lichessLogin`. It never reaches our server (owner decision).
+- The session is an `HttpOnly` cookie, so the page can't read it; the database keeps only
+  its hash. `GOOGLE_CLIENT_SECRET` is a secret in Cloudflare, never in the repository.
+- No credential may appear in `Settings`, backups, the account's copy, logs, URLs or error
+  messages. `test/storage.test.ts` and `test/sync.test.ts` guard this.
 - Never ask the owner to paste a token in a chat or commit one.
 
 ## Conventions
 
 - **State**: study changes go through `useStudies().actions`; settings through
   `updateSettings()`. Anything that should sync must end in `markDirty()`.
+- **Server**: every request for data is checked against the session's user; a change also
+  needs the same `Origin`. A new table or column is a new file in `worker/migrations/`,
+  applied to the database before the code that needs it is pushed.
   A change to the studies must depend only on the studies it's given: it may be applied again
   on what another tab saved (`studyStore.ts`).
 - **Stored or imported data is untrusted**: it goes through `validate.ts` or

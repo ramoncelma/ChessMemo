@@ -96,8 +96,7 @@ export default {
   "settings.posResetDesc":
     "Una jugada equivocada a «Practicar posicions» compta com a error de tota la línia.",
   "about.intro.h": "Quant a ChessReMind",
-  "about.intro.body":
-    "ChessReMind t'ajuda a memoritzar les teves obertures d'escacs i a recordar-les quan jugues. Funciona completament al teu navegador: no hi ha cap compte ni servidor de ChessReMind. La pots instal·lar des del menú del navegador i practicar sense connexió.",
+  "about.intro.body": "ChessReMind t'ajuda a memoritzar les teves obertures d'escacs i a recordar-les quan jugues. Funciona al teu navegador, també sense connexió. El compte és opcional: desa les teves dades i les porta a tots els dispositius. La pots instal·lar des del menú del navegador.",
   "about.repertoires.h": "Repertoris, capítols i línies",
   "about.repertoires.body":
     "Un repertori és una obertura per a un color, dividida en capítols. Cada capítol surt d'un PGN amb les seves variants.\nCada camí des de la primera jugada fins al final d'una variant és una línia. El que repasses són les línies: cadascuna té el seu nivell, la seva data i el seu historial. Pots pausar les que no vulguis repassar.\nSi un capítol ve d'un estudi de Lichess, a «Repertori → Gestiona» pots portar el que hi hagi canviat. Es conserven el teu progrés i els teus canvis, i una línia que ara sigui més llarga torna a sortir per repassar.",
@@ -127,11 +126,9 @@ export default {
     "Vénen de les anàlisis desades a Lichess. Si no ha analitzat una posició, una versió lleugera de Stockfish la calcula al teu dispositiu: amb menys profunditat, però de sobres per a una obertura. ChessReMind torna a preguntar a Lichess passat un mes. Ho pots desactivar a Ajustos → Pràctica.\n+ és millor per a les blanques i − per a les negres, en peons; #3 és mat en tres.",
   "about.eval.licence": "Stockfish és programari lliure dels seus autors:",
   "about.sync.h": "Sincronització",
-  "about.sync.body":
-    "Les teves dades es poden desar en un gist secret del teu propi compte de GitHub per fer-les servir en diversos dispositius. Es desen uns segons després de cada canvi.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessReMind pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. El que elimines en un dispositiu s'elimina també als altres, tret que allà hi hagis afegit jugades o notes.\nLes avaluacions i probabilitats ja consultades van en un segon gist, que es desa amb menys freqüència.",
+  "about.sync.body": "Entra amb Google i els teus repertoris, progrés, partides i ajustos es desen al teu compte per fer-los servir en diversos dispositius. Es desen uns segons després de cada canvi, i l'app continua funcionant sense connexió.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessReMind pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. El que elimines en un dispositiu s'elimina també als altres, tret que allà hi hagis afegit jugades o notes.\nEn tancar la sessió, les dades s'esborren d'aquell dispositiu i continuen al teu compte.",
   "about.privacy.h": "Privadesa i seguretat",
-  "about.privacy.body":
-    "Les teves dades es queden al teu navegador, i al teu gist si sincronitzes. No hi ha analítica ni publicitat. ChessReMind només contacta amb Lichess, Chess.com i GitHub per al que li demanes, i amb jsDelivr per a les imatges de les peces.\nUn gist secret no és privat: qui en tingui l'enllaç el pot llegir. Si et preocupa, activa el xifratge a Ajustos → Comptes. Els teus tokens mai no s'inclouen al gist ni a les còpies de seguretat.\nQui pugui fer servir aquest navegador pot fer servir els teus tokens, així que tanca la sessió en ordinadors compartits.",
+  "about.privacy.body": "Les teves dades es queden al teu navegador. Si entres amb el teu compte, se'n desa una còpia a la base de dades de ChessReMind (Cloudflare, a la Unió Europea) juntament amb el teu correu de Google. Si esborres el compte a Ajustos → Comptes, aquesta còpia s'esborra amb ell.\nNo hi ha analítica ni publicitat. A més del seu propi servidor, ChessReMind només contacta amb Lichess i Chess.com per al que li demanes, i amb jsDelivr per a les imatges de les peces.\nEl teu token de Lichess es queda a cada dispositiu: no s'envia mai al nostre servidor ni s'inclou a les còpies de seguretat. Qui pugui fer servir aquest navegador pot fer servir el teu compte, així que tanca la sessió en ordinadors compartits.",
   "level.new": "Desconegut",
   "nav.realGames": "Partides reals",
   "rg.title": "Partides reals",
@@ -497,41 +494,28 @@ export default {
   "data.import": "Restaura una còpia",
   "data.importConfirm": "Vols substituir tot el d'aquest dispositiu per la còpia?",
   "accounts.games": "Les teves partides",
-  "cloud.title": "Sincronitza entre dispositius",
-  "cloud.help":
-    "Les teves dades es desen en un gist secret del teu propi compte de GitHub. Necessites un token només amb el permís «gist»; posar-li data de caducitat és més segur.",
-  "cloud.createToken": "Crea el token a GitHub",
-  "cloud.name": "Nom del perfil",
-  "cloud.token": "Token de GitHub",
-  "cloud.passOptional": "Frase de xifratge (només si en fas servir)",
-  "cloud.link": "Fes servir el meu perfil",
-  "cloud.create": "Crea un perfil nou",
-  "cloud.created": "Perfil creat",
+  "account.title": "El teu compte",
+  "account.help": "Entra per desar els teus repertoris i el teu progrés al teu compte i fer-los servir a tots els dispositius.",
+  "account.google": "Entra amb Google",
+  "account.signOut": "Tanca la sessió",
+  "account.signOutConfirm": "Vols tancar la sessió? Les dades continuen al teu compte i s'esborren d'aquest dispositiu.",
+  "account.delete": "Esborra el meu compte",
+  "account.deleteHelp": "Esborra el teu compte i tot el que hi ha desat. Les dades d'aquest dispositiu es queden, així que pots descarregar-ne una còpia.",
+  "account.deleteConfirm": "Vols esborrar el compte i les seves dades per sempre?",
+  "account.deleted": "Compte esborrat",
+  "account.privacy": "Política de privadesa",
+  "account.otherAccount": "Aquest dispositiu té les dades de {name}. Entra amb aquell compte o esborra les dades d'aquest dispositiu.",
+  "account.removeData": "Esborra les dades d'aquest dispositiu",
+  "account.removeConfirm": "Vols esborrar d'aquest dispositiu les dades de {name}? Es perdran els canvis que no s'hagin pujat.",
+  "account.signin.cancelled": "Has cancel·lat l'entrada",
+  "account.signin.error": "No s'ha pogut entrar. Torna-ho a provar.",
+  "account.signin.unavailable": "Encara no es pot entrar amb un compte.",
+  "syncErr.other-account": "Aquest dispositiu té dades d'un altre compte.",
+  "syncErr.too-large": "Les teves dades són massa grans per pujar-les.",
   "cloud.last": "última sincronització: {when}",
-  "cloud.isEncrypted": "La còpia al núvol està xifrada.",
-  "cloud.isPlain":
-    "La còpia al núvol no està xifrada: qui tingui l'enllaç del gist podria llegir-la.",
   "cloud.push": "Puja ara",
   "cloud.pushed": "Desat al núvol",
   "cloud.pull": "Descarrega del núvol",
-  "cloud.signOut": "Tanca la sessió",
-  "cloud.signOutConfirm":
-    "Vols tancar la sessió en aquest dispositiu? Les teves dades es queden aquí i al núvol; el token de GitHub s'esborra d'aquest dispositiu.",
-  "cloud.encryption": "Xifratge",
-  "cloud.encryptionHelp":
-    "Amb una frase de xifratge, les teves dades es xifren en aquest dispositiu abans de pujar-les i GitHub no les pot llegir. La necessitaràs un cop a cada dispositiu. Si l'oblides, la còpia del núvol no es pot recuperar, tot i que els teus dispositius conserven les dades.",
-  "cloud.newPass": "Frase de xifratge (mínim {n} caràcters)",
-  "cloud.repeatPass": "Repeteix-la",
-  "cloud.encrypt": "Xifra la còpia al núvol",
-  "cloud.encryptConfirm":
-    "El gist actual i el seu historial llegible s'esborraran i se substituiran per un de xifrat. Els teus altres dispositius demanaran la frase. Vols continuar?",
-  "cloud.encrypted": "La còpia al núvol ja està xifrada",
-  "cloud.decrypt": "Deixa de xifrar",
-  "cloud.decryptConfirm": "Vols pujar a partir d'ara una còpia llegible?",
-  "cloud.reset": "Substitueix el gist",
-  "cloud.resetHelp":
-    "Els gists desen totes les versions anteriors. Això en crea un de nou amb les teves dades actuals i esborra l'antic amb tot l'historial.",
-  "cloud.resetConfirm": "Vols esborrar per sempre el gist antic i el seu historial?",
   "syncState.off": "Sense connectar",
   "syncState.ok": "Al dia",
   "syncState.pending": "Canvis pendents de pujar",
@@ -539,31 +523,17 @@ export default {
   "syncState.offline": "Sense connexió: se sincronitzarà en tornar",
   "syncState.stale": "Hi ha canvis més recents al núvol",
   "syncState.conflict": "Canvis a tots dos costats",
-  "syncState.locked": "A l'espera de la teva frase de xifratge",
   "syncState.error": "No s'ha pogut sincronitzar",
-  "sync.starting": "Sincronitzant {name}…",
   "sync.stale": "Un altre dispositiu ha desat canvis més recents.",
   "sync.load": "Carrega'ls",
-  "sync.locked":
-    "La teva còpia al núvol està xifrada. Escriu la frase per sincronitzar aquest dispositiu.",
-  "sync.passphrase": "Frase de xifratge",
-  "sync.unlock": "Desbloqueja",
-  "syncErr.offline": "No s'ha pogut contactar amb GitHub. Revisa la connexió.",
-  "syncErr.auth":
-    "GitHub ha rebutjat el token: pot haver caducat. Tanca la sessió i fes-ne servir un de nou.",
-  "syncErr.not-found":
-    "No hi ha cap perfil amb aquest nom en aquest compte de GitHub.",
-  "syncErr.exists":
-    "Ja existeix un perfil amb aquest nom. Tria «Fes servir el meu perfil».",
+  "syncErr.offline": "No s'ha pogut connectar amb el servidor. Revisa la connexió.",
+  "syncErr.auth": "La sessió ha acabat. Torna a entrar.",
   "syncErr.conflict":
     "Un altre dispositiu ha desat canvis. Tria què conservar a l'avís de dalt.",
-  "syncErr.passphrase": "Aquest perfil està xifrat: escriu-ne la frase.",
-  "syncErr.bad-passphrase": "Aquesta frase no és correcta.",
   "syncErr.invalid-data": "Això no és una còpia vàlida de ChessReMind.",
   "syncErr.newer":
     "Aquesta còpia la va desar una versió més nova de ChessReMind. Actualitza l'app en aquest dispositiu: tanca-la i torna-la a obrir.",
-  "syncErr.http":
-    "GitHub ha retornat un error ({detail}). Torna-ho a provar més tard.",
+  "syncErr.http": "El servidor ha retornat un error ({detail}). Torna-ho a provar més tard.",
   "conflict.title": "Aquest dispositiu i el núvol han canviat alhora.",
   "conflict.text":
     "En combinar s'apliquen els canvis de tots dos i es conserva el progrés més recent de cada línia.",

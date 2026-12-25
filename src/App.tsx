@@ -12,7 +12,7 @@ import { updateReminder } from "./reminder";
 import { go, TABS, useRoute, type Tab } from "./route";
 import { useSettings } from "./settings";
 import { loadReviewLog } from "./storage";
-import { getProfile, startAutoSync, syncOnStart } from "./sync";
+import { getAccount, startAutoSync, syncOnStart, takeSignInResult } from "./sync";
 import { useStudies, type LineItem, type PositionItem } from "./useStudies";
 
 const ReadList = lazy(() => import("./pages/ReadList"));
@@ -32,8 +32,10 @@ type Drill =
 // Once per page load, outside React so StrictMode can't run it twice.
 const login = finishLichessLogin();
 let loginResult: LoginResult | null = null;
+let signInResult = takeSignInResult();
+const signedIn = signInResult === "ok";
 const startup = Promise.all([
-  syncOnStart()
+  syncOnStart(signedIn)
     .finally(startAutoSync)
     .then(loadReviewLog) // the scheduler learns from it
     .catch(() => {}),
@@ -47,7 +49,7 @@ const startup = Promise.all([
 export default function App() {
   const { lang, theme } = useSettings();
   const [t, setT] = useState<TFn | null>(null);
-  const [synced, setSynced] = useState(() => !getProfile() && !login);
+  const [synced, setSynced] = useState(() => !getAccount() && !signedIn && !login);
 
   useEffect(() => {
     let alive = true;
@@ -83,7 +85,7 @@ export default function App() {
         <Shell />
       ) : (
         <div className="page center muted" role="status">
-          {login ? t("lichess.connecting") : t("sync.starting", { name: getProfile()?.name ?? "" })}
+          {login ? t("lichess.connecting") : t("syncState.syncing")}
         </div>
       )}
       <Toasts />
@@ -128,6 +130,8 @@ function Shell() {
   useEffect(() => {
     if (loginResult) toast(t(`lichess.${loginResult}`));
     loginResult = null;
+    if (signInResult && signInResult !== "ok") toast(t(`account.signin.${signInResult}`));
+    signInResult = null;
   }, [t]);
 
   const vacation = settings.vacationStartedAt !== null;

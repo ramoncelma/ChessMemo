@@ -200,7 +200,7 @@ const LICHESS_TOKEN_KEY = "chessmemo.lichessToken";
 
 // --- Lichess token -----------------------------------------------------------
 // Device-local on purpose: it must never enter the settings object, a backup or
-// the synced gist (Lichess revokes tokens it finds on GitHub).
+// the account's copy (it stays on each device: owner decision).
 
 export function getLichessToken(): string {
   try {

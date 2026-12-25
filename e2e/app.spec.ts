@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+import type { TestServer } from "../test/server";
 import { expect, importPgn, mockServices, play, STUDY_LATER, test, watch } from "./fixtures";
 
 test("import: names the bad move and saves nothing, then accepts a good PGN", async ({ page }) => {
@@ -87,24 +89,32 @@ test("edit a chapter: notes, a move, a line", async ({ page }) => {
   await expect(page.getByText("A chapter needs at least one line")).toBeVisible();
 });
 
-test("sync: changes on two devices are combined, not overwritten", async ({ page, browser, gists, problems }) => {
+// What the account holds, as another device would get it.
+async function copy(server: TestServer, jar: Map<string, string>) {
+  await server.signIn("tester", {}, jar);
+  const me = (await (await server.handle("/api/me", {}, jar)).json()) as { id: string };
+  const res = await server.handle("/api/data", { headers: { "X-Account": me.id } }, jar);
+  return new Response(res.body!.pipeThrough(new DecompressionStream("gzip"))).text();
+}
+
+async function signIn(p: Page) {
+  await p.goto("./#settings/sync");
+  await p.getByRole("link", { name: "Sign in with Google" }).click();
+  await expect(p.getByText("tester@example.com")).toBeVisible();
+  await expect(p.getByText("Up to date")).toBeVisible();
+}
+
+test("sync: changes on two devices are combined, not overwritten", async ({ page, browser, server, problems }) => {
   page.on("dialog", (d) => d.accept());
-  const account = async (p: typeof page, button: string) => {
-    await p.goto("./#settings/sync");
-    await p.getByLabel("Profile name").fill("me");
-    await p.getByLabel("GitHub token").fill("ghp_test");
-    await p.getByRole("button", { name: button }).click();
-    await expect(p.getByText("Up to date")).toBeVisible();
-  };
   await importPgn(page, "1. e4 e5", "From phone");
   await importPgn(page, "1. b3 e5", "Deleted on phone");
-  await account(page, "Create a new profile");
+  await signIn(page);
 
   const other = await browser.newContext();
-  await mockServices(other, gists, problems);
+  await mockServices(other, server, problems);
   const laptop = await other.newPage();
   watch(laptop, problems);
-  await account(laptop, "Use my existing profile");
+  await signIn(laptop);
   await importPgn(laptop, "1. d4 d5", "From laptop");
   await laptop.goto("./#settings/sync");
   await laptop.getByRole("button", { name: "Upload now" }).click();
@@ -125,10 +135,9 @@ test("sync: changes on two devices are combined, not overwritten", async ({ page
     await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Deleted on phone" })).toHaveCount(0);
 
-  const cloud = [...gists.values()].find((g) => g.description.includes("profile"))!.versions.at(-1)!;
+  const cloud = await copy(server, new Map());
   expect(cloud).not.toContain("Deleted on phone");
   expect(cloud).toContain("From laptop");
-  expect(cloud).not.toContain("ghp_test");
   await other.close();
 });
 
@@ -314,14 +323,10 @@ test("two tabs: neither undoes what the other does", async ({ page, context, pro
   await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-test("two tabs syncing don't take each other for another device", async ({ page, context, gists, problems }) => {
+test("two tabs syncing don't take each other for another device", async ({ page, context, server, problems }) => {
   page.on("dialog", (d) => d.accept());
   await importPgn(page, "1. e4 e5", "First");
-  await page.goto("./#settings/sync");
-  await page.getByLabel("Profile name").fill("me");
-  await page.getByLabel("GitHub token").fill("ghp_test");
-  await page.getByRole("button", { name: "Create a new profile" }).click();
-  await expect(page.getByText("Up to date")).toBeVisible();
+  await signIn(page);
   const other = await context.newPage();
   watch(other, problems);
   await importPgn(other, "1. d4 d5", "Second");
@@ -331,14 +336,25 @@ test("two tabs syncing don't take each other for another device", async ({ page,
     [page, other].map((p) => p.getByRole("button", { name: "Upload now" }).click()),
   );
   for (const p of [page, other]) {
-    await expect(p.getByText("Up to date")).toBeVisible();
+    // Scores looked up in the background are changes too, uploaded a few seconds later.
+    await expect(p.getByText("Up to date")).toBeVisible({ timeout: 20_000 });
     await expect(p.getByText("have both changed")).toHaveCount(0);
   }
-  const cloud = [...gists.values()].find((g) => g.description.includes("profile"))!.versions.at(-1)!;
+  const cloud = await copy(server, new Map());
   for (const name of ["First", "Second", "Third"]) expect(cloud).toContain(name);
 
+  // Signing out clears the device, in every tab.
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(other.getByRole("button", { name: "Create a new profile" })).toBeVisible();
+  await expect(other.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
+  await other.goto("./#practice");
+  await expect(other.getByText("Nothing to practice")).toBeVisible();
+});
+
+test("the sign-in button is on the home screen, with the privacy page", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
+  await page.goto("./privacy.html");
+  await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
 });
 
 test("update a repertoire when its Lichess study changes", async ({ page, context }) => {

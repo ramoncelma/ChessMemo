@@ -15,7 +15,7 @@ import {
 import { filtersSignature, migrateLichessV1, migrateMastersV2 } from "./weights";
 
 // The user's whole dataset as one JSON object: the payload of file backups and
-// of the cloud profile. Never put credentials here — the GitHub token, the
+// of the account's copy. Never put credentials here — the
 // Lichess token and the sync key live under separate, unexported keys.
 
 const STUDIES = "chessmemo.studies";

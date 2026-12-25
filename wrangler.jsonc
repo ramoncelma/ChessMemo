@@ -1,0 +1,29 @@
+// chessremind.com on Cloudflare: the built app, and the server in worker/ for accounts.
+// Deployed by Cloudflare's own builds when the branch it watches is pushed to.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chessremind",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "chessremind.com", "custom_domain": true }],
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/auth/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "chessremind",
+      "database_id": "8c8906f1-0d2c-46d9-9c1b-5cd971fe8366",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  // GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set in Cloudflare's dashboard, and a
+  // deploy leaves them there.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

@@ -10,7 +10,10 @@ a name already in use elsewhere).
 
 A chess player keeps their opening repertoires here and practises them until they can
 play them from memory. The owner uses it on phone and desktop. Others can use it from the
-same address, each with their own data and tokens.
+same address, each with their own account.
+
+It lives at chessremind.com (owner decision). For now it's a web app only, installable from
+the browser; no apps in the stores. Costs must grow in steps with use, starting free.
 
 ## Functional requirements
 
@@ -115,13 +118,17 @@ same address, each with their own data and tokens.
 
 ### Data and sync
 
-- D1. Everything is stored in the browser and works offline, except lookups and sync.
-- D2. Optional sync through secret gists in the user's GitHub account, including stored
-  probabilities and scores so other devices don't look them up again (owner decision).
+- D1. Everything is stored in the browser and works offline, except lookups and sync. No
+  account is needed to use the app.
+- D2. Signing in with Google ("Sign in with Google" button) keeps the user's data on the
+  app's server, like any website with accounts, including stored probabilities and scores so
+  other devices don't look them up again (owner decision; it replaces sync through gists).
+  Apple sign-in is left for later.
 - D3. Sync must never overwrite another device's changes silently.
 - D4. The Lichess token stays on each device and is never synced (owner decision). The user
   gets it by approving ChessReMind on Lichess, without any permissions, or pastes one.
-- D5. Optional encryption of the cloud copy with a passphrase.
+- D5. The user can delete their account and everything in it from the app. A public privacy
+  page says what is stored.
 - D6. Export and restore a file with all data, without tokens.
 - D7. Deletions reach the other devices. When both sides changed, deleting wins over having
   practised, but not over adding moves or notes to what was deleted.

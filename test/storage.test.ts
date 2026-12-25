@@ -1,7 +1,6 @@
 import { get, set } from "idb-keyval";
 import { describe, expect, it } from "vitest";
 import { exportAll, importAll, InvalidBackupError, mergeBackups, readBackup } from "../src/backup";
-import { decryptJson, deriveSyncKey, encryptJson, isEnvelope } from "../src/crypto";
 import { analyzeGame, type RealGame } from "../src/games";
 import { PersistentCache } from "../src/persistentCache";
 import { getSettings, sanitizeSettings, setLichessToken } from "../src/settings";
@@ -74,19 +73,6 @@ describe("backup", () => {
     expect(studiesOf(m).map((s) => s.id).sort()).toEqual(["mine", "study-1", "theirs"]);
     const lines = studiesOf(m).find((s) => s.id === "study-1")!.lines;
     expect(Object.fromEntries(lines.map((l) => [sans(l), l.sched.level]))).toEqual({ "e4 e5": 4, "e4 c5": 6 });
-  });
-});
-
-describe("encryption", () => {
-  it("opens with the right passphrase only", async () => {
-    const k = await deriveSyncKey("correct horse", undefined, 100_000);
-    const e = await encryptJson({ secret: "ñ♞" }, k);
-    expect(isEnvelope(e)).toBe(true);
-    expect(JSON.stringify(e)).not.toContain("secret");
-    expect(await decryptJson(e, await deriveSyncKey("correct horse", e.salt, e.iterations))).toEqual({ secret: "ñ♞" });
-    await expect(decryptJson(e, await deriveSyncKey("wrong", e.salt, e.iterations))).rejects.toThrow();
-    const flipped = { ...e, data: (e.data[0] === "A" ? "B" : "A") + e.data.slice(1) };
-    await expect(decryptJson(flipped, k)).rejects.toThrow();
   });
 });
 

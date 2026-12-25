@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
+import { TestServer } from "../test/server";
 
 export { expect };
 
 // Stand-ins for the services the app talks to. Nothing here reaches the network,
-// and a request to any other host fails the test.
-
-export type Gists = Map<string, { description: string; file: string; versions: string[] }>;
+// and a request to any other host fails the test. The app's own server is the real
+// one (worker/), run here in memory.
 
 const chapter = (name: string, moves: string, side: string, extra = "") =>
   `[StudyName "My French"]\n[ChapterName "${name}"]\n[ChapterURL "https://lichess.org/study/Study123/${name.replace(/ /g, "").padEnd(8, "x").slice(0, 8)}"]\n${extra}[Orientation "${side}"]\n\n${moves} *\n\n\n`;
@@ -21,7 +21,35 @@ export const STUDY_LATER =
   chapter("Against it", "1. e4 e6 2. d4 d5 3. exd5", "white") +
   chapter("Advance", "1. e4 e6 2. d4 d5 3. e5 c5 4. Nf3 Nc6", "black");
 
-export async function mockServices(context: BrowserContext, gists: Gists, problems: string[]) {
+// Each browser context is a device, with its own session cookie.
+export async function mockServices(context: BrowserContext, server: TestServer, problems: string[]) {
+  const cookies = new Map<string, string>();
+  await context.route(
+    (url) => url.origin === server.origin && /^\/(api|auth)\//.test(url.pathname),
+    async (route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (url.pathname === "/auth/google") {
+        // Google, and back.
+        const to = await server.signIn("tester", {}, cookies);
+        return route.fulfill({
+          contentType: "text/html",
+          body: `<link rel="icon" href="data:,"><meta http-equiv="refresh" content="0;url=${to}">`,
+        });
+      }
+      const sent = req.postDataBuffer();
+      const res = await server.handle(
+        url.href,
+        { method: req.method(), headers: req.headers(), body: sent && new Uint8Array(sent) },
+        cookies,
+      );
+      await route.fulfill({
+        status: res.status,
+        headers: Object.fromEntries(res.headers),
+        body: Buffer.from(await res.arrayBuffer()),
+      });
+    },
+  );
   const headers = {
     "access-control-allow-origin": "*",
     "access-control-allow-headers": "*",
@@ -75,30 +103,6 @@ export async function mockServices(context: BrowserContext, gists: Gists, proble
         const move = { uci: "e7e5", san: "e5", white: 30, draws: 10, black: 10 };
         return json({ white: 60, draws: 20, black: 20, moves: [move], topGames: [], recentGames: [] });
       }
-      if (url.hostname === "api.github.com") {
-        const [, , id, sub] = url.pathname.split("/");
-        const body = req.postData() ? req.postDataJSON() : null;
-        const [file] = Object.keys(body?.files ?? {});
-        const content = body?.files[file].content as string;
-        const dto = (key: string) => {
-          const g = gists.get(key)!;
-          return {
-            id: key,
-            description: g.description,
-            files: { [g.file]: { content: g.versions.at(-1) } },
-            history: g.versions.map((_, i) => ({ version: `${key}-${i}` })).reverse(),
-          };
-        };
-        if (!id && req.method() === "GET") return json([...gists.keys()].map(dto));
-        if (!id) {
-          const key = `gist${gists.size + 1}`;
-          gists.set(key, { description: body.description, file, versions: [content] });
-          return json(dto(key), 201);
-        }
-        if (!gists.has(id)) return json({}, 404);
-        if (body) gists.get(id)!.versions.push(content);
-        return json(sub ? dto(id).history : dto(id));
-      }
       problems.push(`unexpected request to ${url.origin}${url.pathname}`);
       return route.abort();
     },
@@ -109,21 +113,22 @@ export function watch(page: Page, problems: string[]) {
   page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
   page.on("console", (m) => {
     // Chrome logs every 404, and an unanalysed position is one.
-    if (m.type() === "error" && !m.text().includes("status of 404"))
+    // It also logs the server's refusal of an upload based on an older copy.
+    if (m.type() === "error" && !/status of (404|412)/.test(m.text()))
       problems.push(`console: ${m.text()}`);
   });
 }
 
 // Every test fails on page errors, blocked resources or unexpected hosts.
-export const test = base.extend<{ problems: string[]; gists: Gists }>({
+export const test = base.extend<{ problems: string[]; server: TestServer }>({
   problems: async ({}, use) => {
     const problems: string[] = [];
     await use(problems);
     expect(problems).toEqual([]);
   },
-  gists: async ({}, use) => use(new Map()),
-  context: async ({ context, gists, problems }, use) => {
-    await mockServices(context, gists, problems);
+  server: async ({ baseURL }, use) => use(new TestServer(new URL(baseURL!).origin)),
+  context: async ({ context, server, problems }, use) => {
+    await mockServices(context, server, problems);
     await use(context);
   },
   page: async ({ page, problems }, use) => {

@@ -1,9 +1,9 @@
 # ChessReMind
 
 Memorise your chess openings with spaced repetition. ChessReMind is an installable
-web app that runs entirely in the browser: no account, no server.
+web app that runs in the browser and works offline. An account is optional.
 
-**Use it:** https://ramoncelma.github.io/ChessMemo/
+**Use it:** https://chessremind.com/
 
 - Import a PGN or a whole Lichess study, and update it when the study changes, or build
   lines on a board.
@@ -13,8 +13,7 @@ web app that runs entirely in the browser: no account, no server.
   Stockfish thinks of it, from Lichess or worked out on your device.
 - Explore positions, find gaps in your repertoire, and check your real Lichess and
   Chess.com games against it.
-- Optionally sync devices through a secret GitHub gist, with end-to-end encryption
-  if you want it.
+- Optionally sign in with Google to keep your data safe and on all your devices.
 - English, Spanish, Catalan, Portuguese, French and German.
 
 ## Develop
@@ -28,7 +27,7 @@ npm run check    # type-check, tests and production build
 npm run e2e      # browser tests, on the last build
 ```
 
-Pushing to `claude/chess-spaced-repetition-app-bH1jZ` deploys to production.
+Deployment and the two sites that exist during the move to accounts: see [CLAUDE.md](CLAUDE.md).
 
 ## Credits
 

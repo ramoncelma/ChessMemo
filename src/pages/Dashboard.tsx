@@ -7,6 +7,8 @@ import { loadReviewLog, type ReviewEntry } from "../storage";
 import type { Study } from "../types";
 import { lineItems, onlyDue, type LineItem } from "../useStudies";
 import type { Tab } from "../route";
+import { GoogleButton, PrivacyLink } from "../components/SignIn";
+import { getAccount } from "../sync";
 
 interface Props {
   studies: Study[];
@@ -56,6 +58,15 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
       </header>
 
       {vacation && <p className="banner info">{t("dash.vacation")}</p>}
+
+      {!getAccount() && (
+        <section className="study-card sign-in-card">
+          <p className="muted small">
+            {t("account.help")} <PrivacyLink />
+          </p>
+          <GoogleButton />
+        </section>
+      )}
 
       {studies.length === 0 ? (
         <section className="study-card welcome">

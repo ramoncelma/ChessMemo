@@ -10,61 +10,47 @@ import {
   statsOf,
   type Backup,
 } from "./backup";
-import { packLog, packStudies } from "./compact";
 import {
-  decryptJson,
-  deriveSyncKey,
-  encryptJson,
-  isEnvelope,
-  type Envelope,
-  type SyncKey,
-} from "./crypto";
-import { clearLocalChange, getLocalChange, noteLocalChange, onDirty } from "./dirty";
-import {
-  api,
-  createGist,
-  deleteGist,
-  findGists,
-  readGist,
+  ACCOUNT_KEY,
+  endSession,
+  fetchAccount,
+  fetchRevisions,
+  readDocument,
+  removeAccount,
   SyncError,
-  updateGist,
+  writeDocument,
+  type Account,
   type SyncErrorCode,
-} from "./gist";
+} from "./cloud";
+import { packLog, packStudies } from "./compact";
+import { clearLocalChange, getLocalChange, noteLocalChange, onDirty } from "./dirty";
+import { getSettings, replaceSettings, setLichessToken } from "./settings";
 import { forgetStats, noteStats, readStats, uploadStats, type StatsRef } from "./syncStats";
-import { ChangedError, storedRevision, type ReviewEntry } from "./storage";
+import { ChangedError, replaceData, storedRevision, type ReviewEntry } from "./storage";
 import type { Study } from "./types";
 
 export { SyncError, type SyncErrorCode };
 
-// Cloud profile: the whole dataset in one secret GitHub gist owned by the user.
+// The account's copy of the whole dataset, on the app's server. The app works on the
+// data in the browser and keeps that copy up to date.
 //
-// "Secret" means unlisted, not private — anyone with the URL can read it — so
-// credentials never go in, and the user can turn on encryption.
-//
-// Overwrites are guarded: the profile remembers the gist revision it last saw,
-// and a push that finds a different one stops with a conflict instead of
-// discarding what another device wrote.
+// Overwrites are guarded: the device remembers the revision it last saw, and the server
+// refuses an upload based on another one instead of discarding what another device wrote.
 //
 // Looked-up scores and probabilities are most of the data and rarely change, so they
-// go in a gist of their own (see `syncStats.ts`), which this one points to.
+// are a document of their own (see `syncStats.ts`).
 
-const PROFILE_KEY = "chessmemo.profile";
-const SYNC_KEY = "chessmemo.syncKey"; // IndexedDB, holds a CryptoKey
 const BASE_KEY = "chessmemo.syncBase"; // IndexedDB, never exported
 const STUDIES = "chessmemo.studies";
 const LOG = "chessmemo.reviewlog";
-const GIST_FILE = "chessmemo.json";
-const GIST_DESC_PREFIX = "ChessMemo profile: ";
+const GAMES = "chessmemo.lichessGames";
+const MANUAL = "chessmemo.manualGames";
 const PUSH_DELAY_MS = 5_000;
 const START_PATIENCE_MS = 3_000; // for another tab to finish syncing
 
-export interface Profile {
-  name: string;
-  token: string;
-  gistId: string;
+export interface Profile extends Account {
   lastSyncedAt: number;
-  lastVersion?: string; // gist revision this device is based on
-  encrypted?: boolean; // the cloud copy is an encryption envelope
+  lastVersion?: string; // revision this device is based on
 }
 
 // --- Observable state ------------------------------------------------------------
@@ -77,11 +63,10 @@ export type SyncState =
   | { kind: "offline" }
   | { kind: "stale" } // another device pushed; reload to get it
   | { kind: "conflict" }
-  | { kind: "locked" } // encrypted and this device has no passphrase
   | { kind: "error"; code: SyncErrorCode; detail: string };
 
 const listeners = new Set<() => void>();
-let state: SyncState = { kind: getProfile() ? "ok" : "off" };
+let state: SyncState = { kind: getAccount() ? "ok" : "off" };
 
 export const getSyncState = () => state;
 export function subscribeSync(fn: () => void): () => void {
@@ -100,160 +85,107 @@ function fail(err: unknown): SyncError {
       : new SyncError("invalid-data", err instanceof Error ? err.message : "");
   if (e.code === "offline") setState({ kind: "offline" });
   else if (e.code === "conflict") setState({ kind: "conflict" });
-  else if (e.code === "passphrase") setState({ kind: "locked" });
-  else setState({ kind: "error", code: e.code, detail: e.detail });
+  else {
+    const detail = e.code === "other-account" ? (getAccount()?.email ?? "") : e.detail;
+    setState({ kind: "error", code: e.code, detail });
+  }
   return e;
 }
 
-// --- Profile ----------------------------------------------------------------------
+// --- Account ----------------------------------------------------------------------
 
-export function getProfile(): Profile | null {
+export function getAccount(): Profile | null {
   try {
-    const p = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "null") as Profile;
-    return p?.token && p.gistId ? p : null;
+    const p = JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? "null") as Profile;
+    return p?.id && p.email ? p : null;
   } catch {
     return null;
   }
 }
 
-function saveProfile(p: Profile) {
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+function saveAccount(p: Profile) {
+  localStorage.setItem(ACCOUNT_KEY, JSON.stringify(p));
 }
 
-export async function signOut(): Promise<void> {
+async function forgetAccount(): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
-  localStorage.removeItem(PROFILE_KEY);
   clearLocalChange();
-  await del(SYNC_KEY);
   await forgetBase();
   await forgetStats();
+  // Last: other tabs reload when they see it go.
+  localStorage.removeItem(ACCOUNT_KEY);
   setState({ kind: "off" });
 }
 
-// --- Reading the profile ------------------------------------------------------------
-
-const findGist = async (token: string, name: string): Promise<string | undefined> =>
-  (await findGists(token, GIST_DESC_PREFIX + name))[0];
-
-async function latestVersion(p: Profile): Promise<string | undefined> {
-  const list = (await (
-    await api(p.token, `/${p.gistId}/commits?per_page=1`)
-  ).json()) as { version: string }[];
-  return list[0]?.version;
+// Remove the user's data from this device, so that nobody else who uses it gets it.
+export async function clearDevice(): Promise<void> {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  await replaceData([STUDIES, LOG, GAMES, MANUAL].map((k) => [k, []]));
+  const { lang, theme } = getSettings();
+  replaceSettings({ lang, theme });
+  setLichessToken("");
+  await forgetAccount();
 }
+
+// Rejects, changing nothing, if there are changes that can't be uploaded.
+export async function signOut(): Promise<void> {
+  if (getAccount() && getLocalChange() > 0) await pushToCloud();
+  try {
+    await endSession();
+  } catch (err) {
+    if (!(err instanceof SyncError && err.code === "auth")) throw fail(err);
+  }
+  await clearDevice();
+}
+
+// The data on this device stays: it's the only copy left.
+export async function deleteAccount(): Promise<void> {
+  try {
+    await removeAccount();
+  } catch (err) {
+    throw fail(err);
+  }
+  await forgetAccount();
+}
+
+// --- Reading the account's copy -----------------------------------------------------
 
 interface Remote {
-  payload: unknown; // parsed file: a backup or an envelope
-  version?: string;
-}
-
-// Read the linked gist. If it's gone (recreated from another device) look the
-// profile up again by name.
-async function readLinked(): Promise<Remote> {
-  const p = getProfile();
-  if (!p) throw new SyncError("not-found");
-  try {
-    return await readGist(p.token, p.gistId, GIST_FILE);
-  } catch (err) {
-    if (!(err instanceof SyncError) || err.code !== "not-found") throw err;
-    const gistId = await findGist(p.token, p.name);
-    if (!gistId || gistId === p.gistId) throw err;
-    saveProfile({ ...p, gistId, lastVersion: undefined });
-    return readGist(p.token, gistId, GIST_FILE);
-  }
-}
-
-// --- Encryption -----------------------------------------------------------------------
-
-const syncKey = () => get<SyncKey>(SYNC_KEY);
-
-interface Opened {
   backup: Backup;
-  stats: unknown; // where the scores and probabilities are
+  stats: unknown; // what the scores and probabilities hold
+  version: string;
 }
 
-async function open(payload: unknown): Promise<Opened> {
-  let raw = payload;
-  const p = getProfile();
-  const encrypted = isEnvelope(payload);
-  if (p && !!p.encrypted !== encrypted) saveProfile({ ...p, encrypted });
-  if (encrypted) {
-    const k = await syncKey();
-    if (!k || k.salt !== payload.salt) throw new SyncError("passphrase");
-    try {
-      raw = await decryptJson(payload, k);
-    } catch {
-      throw new SyncError("bad-passphrase");
-    }
-  }
+async function readRemote(): Promise<Remote> {
+  const doc = await readDocument("data");
+  if (!doc) throw new SyncError("invalid-data");
   try {
-    return { backup: readBackup(raw), stats: (raw as { stats?: unknown }).stats };
+    return {
+      backup: readBackup(doc.payload),
+      stats: (doc.payload as { stats?: unknown }).stats,
+      version: doc.revision,
+    };
   } catch (err) {
     throw new SyncError(err instanceof NewerBackupError ? "newer" : "invalid-data");
   }
 }
 
-// The key to upload with, if the profile is encrypted.
-async function sealKey(): Promise<SyncKey | undefined> {
-  if (!getProfile()?.encrypted) return undefined;
-  const k = await syncKey();
-  // Never put a readable copy where there was an encrypted one.
-  if (!k) throw new SyncError("passphrase");
-  return k;
-}
-
-// What goes in the gist: the backup in its compact form. Versions of the app that
-// don't know it must refuse it rather than drop what they can't read, hence `v: 3`
+// What is uploaded: the backup in its compact form. Versions of the app that don't
+// know it must refuse it rather than drop what they can't read, hence `v: 3`
 // (2 had the review log in full, with less in it).
-async function seal(b: Backup, stats: StatsRef | undefined, k?: SyncKey): Promise<string> {
+async function seal(b: Backup, stats: StatsRef | undefined): Promise<unknown> {
   const data: Record<string, unknown> = { ...b.data };
   data[STUDIES] = await packStudies((data[STUDIES] ?? []) as Study[]);
   data[LOG] = packLog((data[LOG] ?? []) as ReviewEntry[]);
   for (const key of Object.keys(statsOf(b))) delete data[key];
-  const compact = { ...b, v: 3, data, stats };
-  return JSON.stringify(k ? await encryptJson(compact, k) : compact);
-}
-
-// Unlock an already encrypted profile on this device.
-export async function unlock(passphrase: string): Promise<void> {
-  const { payload } = await readLinked();
-  if (!isEnvelope(payload)) return;
-  const e: Envelope = payload;
-  const k = await deriveSyncKey(passphrase, e.salt, e.iterations);
-  try {
-    await decryptJson(e, k);
-  } catch {
-    throw new SyncError("bad-passphrase");
-  }
-  await set(SYNC_KEY, k);
-}
-
-// Turn encryption on (or change the passphrase). The gist is replaced by a new
-// one because the old one keeps every readable revision in its history.
-export async function enableEncryption(passphrase: string): Promise<void> {
-  await reconcileOrThrow();
-  await set(SYNC_KEY, await deriveSyncKey(passphrase));
-  saveProfile({ ...getProfile()!, encrypted: true });
-  await recreateGist();
-}
-
-export async function disableEncryption(): Promise<void> {
-  await reconcileOrThrow();
-  saveProfile({ ...getProfile()!, encrypted: false });
-  await pushToCloud();
-  await del(SYNC_KEY);
-}
-
-async function reconcileOrThrow() {
-  const p = getProfile();
-  if (p?.lastVersion && (await latestVersion(p)) !== p.lastVersion)
-    throw fail(new SyncError("conflict"));
+  return { ...b, v: 3, data, stats };
 }
 
 // --- Operations -------------------------------------------------------------------------
 
-// The copy this device and the cloud last had in common, and its gist revision.
+// The copy this device and the cloud last had in common, and its revision.
 // Comparing with it tells what each side deleted or changed since.
 interface Base {
   version: string;
@@ -267,18 +199,24 @@ async function rememberBase(version: string | undefined, backup: Backup): Promis
   await set(BASE_KEY, { version, backup: asBase(backup) } satisfies Base);
 }
 
-async function recordSync(version: string | undefined, synced: Backup): Promise<void> {
+// `stamp` is when this device had last changed as `synced` was read from it.
+async function recordSync(
+  version: string | undefined,
+  synced: Backup,
+  stamp?: number,
+): Promise<void> {
   await rememberBase(version, synced);
-  const p = getProfile();
-  if (p) saveProfile({ ...p, lastVersion: version, lastSyncedAt: Date.now() });
+  // Before saving the account: other tabs hear of that, and look at what's pending.
+  if (getLocalChange() === stamp) clearLocalChange();
+  const p = getAccount();
+  if (p) saveAccount({ ...p, lastVersion: version, lastSyncedAt: Date.now() });
 }
 
 // Combine the cloud copy into this device's data and leave the result to be
 // uploaded. The app's memory is out of date until the page reloads.
 async function mergeRemote(): Promise<void> {
-  const remote = await readLinked();
-  const { backup: theirs, stats } = await open(remote.payload);
-  const seen = getProfile()?.lastVersion;
+  const { backup: theirs, stats, version } = await readRemote();
+  const seen = getAccount()?.lastVersion;
   const base = await get<Base>(BASE_KEY);
   // A base from any other revision would mistake new things for deleted ones.
   const usable = seen && base?.version === seen ? base.backup : undefined;
@@ -294,21 +232,20 @@ async function mergeRemote(): Promise<void> {
   }
   noteLocalChange();
   await noteStats(stats);
-  await recordSync(remote.version, theirs);
+  await recordSync(version, theirs);
 }
 
 // With `basis`, only if nothing has been saved here since that revision.
 async function takeRemote(basis?: { revision: string | undefined }): Promise<void> {
-  const remote = await readLinked();
-  const { backup: theirs, stats } = await open(remote.payload);
+  const { backup: theirs, stats, version } = await readRemote();
   try {
     await importAll(theirs, basis);
   } catch (err) {
     throw err instanceof ChangedError ? new SyncError("conflict") : err;
   }
   await noteStats(stats);
-  await recordSync(remote.version, theirs);
   clearLocalChange();
+  await recordSync(version, theirs);
 }
 
 // Two tabs syncing at once would take each other for another device. Rejects without
@@ -323,39 +260,21 @@ let pushing: Promise<void> | null = null;
 
 // Scores and probabilities: "auto" uploads them now and then, "now" if they've changed,
 // "skip" leaves them for later, when there may not be time to upload much.
-type StatsWhen = "auto" | "now" | "skip";
+type StatsWhen = "auto" | "now" | "skip" | "renew";
 
 async function push(force: boolean, when: StatsWhen): Promise<void> {
-  const p = getProfile();
+  const p = getAccount();
   if (!p) return;
   setState({ kind: "syncing" });
-  if (!force) {
-    try {
-      const remote = await latestVersion(p);
-      if (p.lastVersion && remote !== p.lastVersion) throw new SyncError("conflict");
-    } catch (err) {
-      if (!(err instanceof SyncError) || err.code !== "not-found") throw err;
-      // Gist gone. If the profile lives in another one, that copy may be newer.
-      const gistId = await findGist(p.token, p.name);
-      if (!gistId) throw err;
-      saveProfile({ ...p, gistId, lastVersion: undefined });
-      throw new SyncError("conflict");
-    }
-  }
-  if (when !== "skip") await readStats(p.token);
+  const expected = (force ? (await fetchRevisions()).data : p.lastVersion) ?? "none";
+  if (when !== "skip") await readStats();
   const stamp = getLocalChange();
   const backup = await exportAll();
-  const key = await sealKey();
-  const stats = await uploadStats(p.token, p.name, statsOf(backup), key, when);
-  const content = await seal(backup, stats, key);
-  const gist = await updateGist(p.token, getProfile()!.gistId, GIST_FILE, content);
-  await recordSync(gist.history?.[0]?.version, backup);
-  if (getLocalChange() === stamp) {
-    clearLocalChange();
-    setState({ kind: "ok" });
-  } else {
-    schedulePush(); // edited while uploading
-  }
+  const stats = await uploadStats(statsOf(backup), when);
+  const version = await writeDocument("data", await seal(backup, stats), expected);
+  await recordSync(version, backup, stamp);
+  if (getLocalChange() === 0) setState({ kind: "ok" });
+  else schedulePush(); // edited while uploading
 }
 
 // Upload this device's data. Rejects with "conflict" when another device has
@@ -393,70 +312,14 @@ export async function mergeWithCloud(): Promise<void> {
   }
 }
 
-export async function createProfile(name: string, token: string): Promise<void> {
-  if (await findGist(token, name)) throw new SyncError("exists");
-  await exclusive(() => createCopy(name, token));
-}
-
-async function createCopy(name: string, token: string): Promise<void> {
-  const encrypted = !!getProfile()?.encrypted;
-  const backup = await exportAll();
-  const key = await sealKey();
-  const stats = await uploadStats(token, name, statsOf(backup), key, "renew");
-  const content = await seal(backup, stats, key);
-  const gist = await createGist(token, GIST_DESC_PREFIX + name, GIST_FILE, content);
-  const lastVersion = gist.history?.[0]?.version;
-  await rememberBase(lastVersion, backup);
-  saveProfile({
-    name,
-    token,
-    gistId: gist.id,
-    lastSyncedAt: Date.now(),
-    lastVersion,
-    encrypted,
-  });
-  clearLocalChange();
-  setState({ kind: "ok" });
-}
-
-// Link this device to an existing profile. Data already on the device is merged
-// in, never discarded. `passphrase` is only needed for encrypted profiles.
-export async function linkProfile(
-  name: string,
-  token: string,
-  passphrase: string,
-): Promise<void> {
-  const gistId = await findGist(token, name);
-  if (!gistId) throw new SyncError("not-found");
-  saveProfile({ name, token, gistId, lastSyncedAt: 0 });
-  try {
-    if (passphrase) await unlock(passphrase);
-    if (hasUserData(await exportAll())) await mergeWithCloud();
-    else await pullFromCloud();
-  } catch (err) {
-    await signOut();
-    throw err;
-  }
-}
-
-// Start over with new gists and delete the old ones with their history.
-export async function recreateGist(): Promise<void> {
-  const old = getProfile();
-  if (!old) throw new SyncError("not-found");
-  try {
-    await exclusive(() => createCopy(old.name, old.token));
-    await deleteGist(old.token, old.gistId);
-  } catch (err) {
-    throw fail(err);
-  }
-}
-
 // --- Automatic sync --------------------------------------------------------------------
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 function schedulePush() {
-  if (!getProfile() || state.kind === "conflict" || state.kind === "locked") return;
+  if (!getAccount() || state.kind === "conflict") return;
+  // Nothing gets uploaded until the user signs in again.
+  if (state.kind === "error" && ["auth", "other-account"].includes(state.code)) return;
   setState({ kind: "pending" });
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
@@ -472,20 +335,50 @@ function flush() {
   pushToCloud(false, "skip").catch(() => {});
 }
 
-// Devices synced by earlier versions have no base yet: fetch it once.
+// If the base was lost, fetch it again.
 async function ensureBase(version: string): Promise<void> {
   try {
     if ((await get<Base>(BASE_KEY))?.version === version) return;
-    const remote = await readLinked();
-    await rememberBase(remote.version, (await open(remote.payload)).backup);
+    const remote = await readRemote();
+    await rememberBase(remote.version, remote.backup);
   } catch {
-    // offline or locked: until there's one, combining keeps everything
+    // offline: until there's one, combining keeps everything
   }
 }
 
-// Once at start-up, before the app reads its data.
-export async function syncOnStart(): Promise<void> {
-  const p = getProfile();
+export type SignInResult = "ok" | "cancelled" | "error" | "unavailable";
+
+// What the server says on coming back from a sign-in. It's removed from the address.
+export function takeSignInResult(): SignInResult | null {
+  const url = new URL(window.location.href);
+  const value = url.searchParams.get("signin");
+  if (value === null) return null;
+  url.searchParams.delete("signin");
+  window.history.replaceState(window.history.state, "", url);
+  const known: readonly SignInResult[] = ["ok", "cancelled", "error", "unavailable"];
+  return known.find((r) => r === value) ?? null;
+}
+
+// Once at start-up, before the app reads its data. `signedIn` when the user has just
+// come back from signing in.
+export async function syncOnStart(signedIn = false): Promise<void> {
+  if (signedIn) {
+    setState({ kind: "syncing" });
+    try {
+      const account = await fetchAccount();
+      const known = getAccount();
+      if (known && known.id !== account.id) {
+        // Never mix two people's data.
+        setState({ kind: "error", code: "other-account", detail: known.email });
+        return;
+      }
+      saveAccount({ lastSyncedAt: 0, ...known, ...account });
+    } catch (err) {
+      fail(err);
+      return;
+    }
+  }
+  const p = getAccount();
   if (!p) return;
   setState({ kind: "syncing" });
   try {
@@ -495,26 +388,34 @@ export async function syncOnStart(): Promise<void> {
     if (getLocalChange() > 0) schedulePush();
     else setState({ kind: "ok" });
   }
-  void readStats(p.token); // the app doesn't wait for them
+  void readStats(); // the app doesn't wait for them
 }
 
 async function start(p: Profile): Promise<void> {
   try {
+    // The cookie may belong to another account by now.
+    const account = await fetchAccount();
+    if (account.id !== p.id) {
+      setState({ kind: "error", code: "other-account", detail: p.email });
+      return;
+    }
     const basis = { revision: await storedRevision() };
     const dirty = getLocalChange() > 0;
-    const remote = await latestVersion(p).catch((err) => {
-      if (err instanceof SyncError && err.code === "not-found") return "moved";
-      throw err;
-    });
-    if (p.lastVersion && remote === p.lastVersion) {
+    const remote = (await fetchRevisions()).data;
+    if (!remote) {
+      // The first device of this account.
+      saveAccount({ ...p, lastVersion: undefined });
+      return await push(false, "renew");
+    }
+    if (p.lastVersion === remote) {
       if (dirty) return await push(false, "skip");
       setState({ kind: "ok" });
       void ensureBase(remote);
       return;
     }
     if (dirty && p.lastVersion) throw new SyncError("conflict");
-    if (dirty) {
-      // Profile from before revisions were tracked: combining is always safe.
+    if (dirty || (!p.lastVersion && hasUserData(await exportAll()))) {
+      // New on this device, with data of its own: combining is always safe.
       await mergeRemote();
       await push(false, "skip");
       return;
@@ -528,18 +429,19 @@ async function start(p: Profile): Promise<void> {
 
 // Has another device pushed since? Checked when the app comes back to the front.
 async function checkRemote() {
-  const p = getProfile();
+  const p = getAccount();
   if (!p?.lastVersion || !["ok", "offline"].includes(state.kind)) return;
   try {
-    const remote = await latestVersion(p);
-    if (remote && remote !== getProfile()?.lastVersion && !timer) {
+    const remote = (await fetchRevisions()).data;
+    if (remote && remote !== getAccount()?.lastVersion && !timer) {
       setState(getLocalChange() > 0 ? { kind: "conflict" } : { kind: "stale" });
     } else if (state.kind === "offline") {
       if (getLocalChange() > 0) schedulePush();
       else setState({ kind: "ok" });
     }
-  } catch {
-    // still offline
+  } catch (err) {
+    if (err instanceof SyncError && ["auth", "other-account"].includes(err.code)) fail(err);
+    // otherwise still offline
   }
 }
 
@@ -558,14 +460,13 @@ export function startAutoSync(): void {
     }
   });
   window.addEventListener("online", () => void checkRemote());
-  // Another tab synced, solved a conflict or signed out.
+  // Another tab synced, solved a conflict, signed in or signed out.
+  const owner = getAccount()?.id;
   window.addEventListener("storage", (e) => {
-    if (e.key !== PROFILE_KEY) return;
-    if (!getProfile()) {
-      if (timer) clearTimeout(timer);
-      timer = null;
-      setState({ kind: "off" });
-    } else if (!timer && state.kind !== "syncing")
+    if (e.key !== ACCOUNT_KEY) return;
+    // The data under this tab has changed hands.
+    if (getAccount()?.id !== owner) window.location.reload();
+    else if (owner && !timer && state.kind !== "syncing")
       setState({ kind: getLocalChange() > 0 ? "pending" : "ok" });
   });
 }

@@ -2,29 +2,26 @@ import { useState } from "react";
 import { downloadJson, exportAll, importAll } from "../../backup";
 import { noteLocalChange } from "../../dirty";
 import { syncErrorText, useSyncState } from "../../components/Banners";
+import { GoogleButton, PrivacyLink } from "../../components/SignIn";
 import { SpeedChips } from "../../components/TargetPicker";
 import { Field, toast } from "../../components/ui";
 import { useT } from "../../i18n";
 import { SPEEDS, updateSettings, useSettings, type Speed } from "../../settings";
 import { dataReplaced } from "../../storage";
 import {
-  createProfile,
-  disableEncryption,
-  enableEncryption,
+  deleteAccount,
   forgetBase,
-  getProfile,
-  linkProfile,
+  getAccount,
   pullFromCloud,
   pushToCloud,
-  recreateGist,
   signOut,
 } from "../../sync";
 
 export function Accounts() {
   const t = useT();
   const s = useSettings();
-  useSyncState(); // re-render when the profile or its state changes
-  const profile = getProfile();
+  useSyncState(); // re-render when the account or its state changes
+  const account = getAccount();
   const [busy, setBusy] = useState(false);
 
   async function run(action: () => Promise<void>, done?: string, reload = false) {
@@ -44,11 +41,16 @@ export function Accounts() {
   return (
     <>
       <section>
-        <h3 className="section-label">{t("cloud.title")}</h3>
-        {profile ? (
-          <Linked busy={busy} run={run} />
+        <h3 className="section-label">{t("account.title")}</h3>
+        {account ? (
+          <SignedIn busy={busy} run={run} />
         ) : (
-          <SignIn busy={busy} run={run} />
+          <div className="stack">
+            <p className="muted small">
+              {t("account.help")} <PrivacyLink />
+            </p>
+            <GoogleButton />
+          </div>
         )}
       </section>
 
@@ -147,99 +149,14 @@ export function Accounts() {
 
 type Run = (action: () => Promise<void>, done?: string, reload?: boolean) => Promise<void>;
 
-function SignIn({ busy, run }: { busy: boolean; run: Run }) {
-  const t = useT();
-  const [name, setName] = useState("");
-  const [token, setToken] = useState("");
-  const [pass, setPass] = useState("");
-  const ready = !busy && name.trim() !== "" && token.trim() !== "";
-  return (
-    <form
-      className="stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void run(() => linkProfile(name.trim(), token.trim(), pass), undefined, true);
-      }}
-    >
-      <p className="muted small">
-        {t("cloud.help")}{" "}
-        <a
-          href="https://github.com/settings/tokens/new?scopes=gist&description=ChessReMind"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t("cloud.createToken")}
-        </a>
-      </p>
-      <Field label={t("cloud.name")}>
-        {(id) => (
-          <input
-            id={id}
-            className="text-input"
-            autoComplete="username"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        )}
-      </Field>
-      <Field label={t("cloud.token")}>
-        {(id) => (
-          <input
-            id={id}
-            className="text-input"
-            type="password"
-            autoComplete="off"
-            placeholder="ghp_…"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-          />
-        )}
-      </Field>
-      <Field label={t("cloud.passOptional")}>
-        {(id) => (
-          <input
-            id={id}
-            className="text-input"
-            type="password"
-            autoComplete="off"
-            value={pass}
-            onChange={(e) => setPass(e.target.value)}
-          />
-        )}
-      </Field>
-      <div className="row wrap">
-        <button className="primary" type="submit" disabled={!ready}>
-          {t("cloud.link")}
-        </button>
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={() =>
-            void run(async () => {
-              await createProfile(name.trim(), token.trim());
-              if (pass) await enableEncryption(pass);
-            }, t("cloud.created"))
-          }
-        >
-          {t("cloud.create")}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-const MIN_PASS = 10;
-
-function Linked({ busy, run }: { busy: boolean; run: Run }) {
+function SignedIn({ busy, run }: { busy: boolean; run: Run }) {
   const t = useT();
   const state = useSyncState();
-  const p = getProfile()!;
-  const [pass, setPass] = useState("");
-  const [again, setAgain] = useState("");
+  const p = getAccount()!;
   return (
     <div className="stack">
       <div className="study-card">
-        <strong>{p.name}</strong>
+        <strong>{p.email}</strong>
         <span className="muted small">
           {t(`syncState.${state.kind}`)}
           {p.lastSyncedAt > 0 &&
@@ -250,9 +167,7 @@ function Linked({ busy, run }: { busy: boolean; run: Run }) {
               }),
             })}`}
         </span>
-        <span className="muted small">
-          {t(p.encrypted ? "cloud.isEncrypted" : "cloud.isPlain")}
-        </span>
+        {state.kind === "error" && state.code === "auth" && <GoogleButton />}
         <div className="row wrap">
           <button disabled={busy} onClick={() => void run(() => pushToCloud(), t("cloud.pushed"))}>
             {t("cloud.push")}
@@ -268,86 +183,30 @@ function Linked({ busy, run }: { busy: boolean; run: Run }) {
           <button
             className="link small"
             disabled={busy}
-            onClick={() => confirm(t("cloud.signOutConfirm")) && void run(signOut)}
+            onClick={() =>
+              confirm(t("account.signOutConfirm")) && void run(signOut, undefined, true)
+            }
           >
-            {t("cloud.signOut")}
+            {t("account.signOut")}
           </button>
         </div>
       </div>
 
       <details>
-        <summary>{t("cloud.encryption")}</summary>
+        <summary>{t("account.delete")}</summary>
         <div className="stack">
-          <p className="muted small">{t("cloud.encryptionHelp")}</p>
-          {p.encrypted ? (
-            <button
-              disabled={busy}
-              onClick={() =>
-                confirm(t("cloud.decryptConfirm")) &&
-                void run(disableEncryption, t("cloud.pushed"))
-              }
-            >
-              {t("cloud.decrypt")}
-            </button>
-          ) : (
-            <form
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!confirm(t("cloud.encryptConfirm"))) return;
-                void run(() => enableEncryption(pass), t("cloud.encrypted")).then(() => {
-                  setPass("");
-                  setAgain("");
-                });
-              }}
-            >
-              <Field label={t("cloud.newPass", { n: MIN_PASS })}>
-                {(id) => (
-                  <input
-                    id={id}
-                    className="text-input"
-                    type="password"
-                    autoComplete="new-password"
-                    value={pass}
-                    onChange={(e) => setPass(e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field label={t("cloud.repeatPass")}>
-                {(id) => (
-                  <input
-                    id={id}
-                    className="text-input"
-                    type="password"
-                    autoComplete="new-password"
-                    value={again}
-                    onChange={(e) => setAgain(e.target.value)}
-                  />
-                )}
-              </Field>
-              <button
-                className="primary"
-                disabled={busy || pass.length < MIN_PASS || pass !== again}
-              >
-                {t("cloud.encrypt")}
-              </button>
-            </form>
-          )}
-        </div>
-      </details>
-
-      <details>
-        <summary>{t("cloud.reset")}</summary>
-        <div className="stack">
-          <p className="muted small">{t("cloud.resetHelp")}</p>
+          <p className="muted small">
+            {t("account.deleteHelp")} <PrivacyLink />
+          </p>
           <button
             className="danger"
             disabled={busy}
             onClick={() =>
-              confirm(t("cloud.resetConfirm")) && void run(recreateGist, t("cloud.pushed"))
+              confirm(t("account.deleteConfirm")) &&
+              void run(deleteAccount, t("account.deleted"))
             }
           >
-            {t("cloud.reset")}
+            {t("account.delete")}
           </button>
         </div>
       </details>

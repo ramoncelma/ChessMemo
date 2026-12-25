@@ -7,7 +7,7 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 | Problem | Effect | Notes |
 | --- | --- | --- |
 | Combining for the first time | Something deleted on one device can come back when a device is linked, or after restoring a backup | There's no common copy to compare with, so everything is kept on purpose. |
-| Reminder notifications | Only in installed Chrome or Edge apps, at a time the browser picks | Anything better needs a server. The calendar event covers the rest. |
+| Reminder notifications | Only in installed Chrome or Edge apps, at a time the browser picks | Better ones would need the server to send push messages. The calendar event covers the rest. |
 | Rewriting a PGN | Adding to or editing a chapter drops `!`, `?` and drawn arrows from its PGN | The app doesn't show them. `treeToPgn` would have to keep them. |
 | PGNs that don't start from the initial position | Rejected with a message | |
 | Underpromotion by dragging | Always a queen, except when the repertoire's move is another piece | Needs a piece picker in `Board`. |
@@ -18,13 +18,15 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 ## To check by hand
 
 What the automatic tests can't cover: they run in Chromium, with stand-ins for Lichess and
-GitHub. Only the owner can do these. Remove each one once the owner confirms it works, and
+Google. Only the owner can do these. Remove each one once the owner confirms it works, and
 don't describe it as verified until then. Before starting: download a backup, open the app
 on every device and close old tabs.
 
 | Check | How | What should happen |
 | --- | --- | --- |
-| Sync with the real GitHub | Change something on one device and delete a line on another | Both end up the same |
+| Signing in with Google | Press the button on chessremind.com, also from the installed app on iPhone | Back in the app, with your address in Settings → Accounts |
+| Moving from the old site | Download a backup there, restore it on chessremind.com while signed in | Every repertoire and its progress is there |
+| Sync between devices | Change something on one device and delete a line on another | Both end up the same |
 | Connecting to Lichess | Press the button and accept on Lichess's page | Probabilities appear |
 | Updating from a Lichess study | Import one of your own, change it on Lichess, then Repertoire → Manage → Update from Lichess | It shows the changes, and progress is kept |
 | iPhone, Safari and the installed app | Practise, go back, open a position Lichess hasn't analysed | Everything responds, and Stockfish gives a score |
@@ -41,12 +43,15 @@ before running `npm run check` and the browser tests on it.
 
 - Fit all of FSRS's parameters to the user, instead of one correction (`adapt.ts`). The review
   log has what it takes since December 2026, but it needs 1,000 reviews or more.
-- A custom domain, which would also isolate the app's storage (see `SECURITY.md`).
+- Once the owner's data is on chessremind.com: merge into the default branch, and leave on the
+  old site only a notice with the new address. Delete the old gists.
+- Redirect www.chessremind.com.
+- Sign in with Apple (needs a paid Apple developer account).
 
 **Decided against** (don't propose again without a new reason)
 
 - A precomputed masters database shipped with the app: incomplete and quickly out of date.
-- Syncing the Lichess token: Lichess revokes tokens found on GitHub.
+- Syncing the Lichess token (owner decision: each device connects once).
 - Scheduling by position or by move.
 
 ## Upgrading ts-fsrs

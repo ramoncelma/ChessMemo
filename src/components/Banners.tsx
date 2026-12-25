@@ -3,15 +3,16 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { useT, type Key } from "../i18n";
 import { dataReplaced } from "../storage";
 import {
+  clearDevice,
   getSyncState,
   mergeWithCloud,
   pullFromCloud,
   pushToCloud,
   subscribeSync,
   SyncError,
-  unlock,
   type SyncErrorCode,
 } from "../sync";
+import { GoogleButton } from "./SignIn";
 import { toast } from "./ui";
 
 export const useSyncState = () => useSyncExternalStore(subscribeSync, getSyncState);
@@ -56,7 +57,6 @@ export function SyncBanner({ onOpenSettings }: { onOpenSettings: () => void }) {
   const t = useT();
   const s = useSyncState();
   const [busy, setBusy] = useState(false);
-  const [pass, setPass] = useState("");
   const [hidden, setHidden] = useState<string | null>(null);
 
   async function run(action: () => Promise<void>, reload: boolean) {
@@ -119,36 +119,28 @@ export function SyncBanner({ onOpenSettings }: { onOpenSettings: () => void }) {
           </button>
         </div>
       );
-    case "locked":
-      return (
-        <form
-          className="banner warn"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => {
-              await unlock(pass);
-              await mergeWithCloud();
-            }, true);
-          }}
-        >
-          <span>{t("sync.locked")}</span>
-          <div className="row wrap">
-            <input
-              className="text-input"
-              type="password"
-              autoComplete="current-password"
-              aria-label={t("sync.passphrase")}
-              placeholder={t("sync.passphrase")}
-              value={pass}
-              onChange={(e) => setPass(e.target.value)}
-            />
-            <button className="primary small" disabled={busy || !pass}>
-              {t("sync.unlock")}
+    case "error": {
+      if (s.code === "other-account") {
+        const name = s.detail;
+        return (
+          <div className="banner warn" role="alert">
+            <span>{t("account.otherAccount", { name })}</span>
+            <button
+              className="small"
+              disabled={busy}
+              onClick={() =>
+                confirm(t("account.removeConfirm", { name })) &&
+                void run(async () => {
+                  await clearDevice();
+                  window.location.replace("?signin=ok#settings/sync");
+                }, false)
+              }
+            >
+              {t("account.removeData")}
             </button>
           </div>
-        </form>
-      );
-    case "error": {
+        );
+      }
       const text = syncErrorText(t, new SyncError(s.code, s.detail));
       if (hidden === text) return null;
       return (
@@ -158,9 +150,13 @@ export function SyncBanner({ onOpenSettings }: { onOpenSettings: () => void }) {
             <button className="link small" onClick={() => setHidden(text)}>
               {t("common.dismiss")}
             </button>
-            <button className="small" onClick={onOpenSettings}>
-              {t("nav.settings")}
-            </button>
+            {s.code === "auth" ? (
+              <GoogleButton />
+            ) : (
+              <button className="small" onClick={onOpenSettings}>
+                {t("nav.settings")}
+              </button>
+            )}
           </div>
         </div>
       );

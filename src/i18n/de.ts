@@ -97,8 +97,7 @@ export default {
   "settings.posResetDesc":
     "Ein falscher Zug in „Stellungen üben“ zählt als Fehler für die ganze Linie.",
   "about.intro.h": "Über ChessReMind",
-  "about.intro.body":
-    "ChessReMind hilft dir, deine Schacheröffnungen zu lernen und dich beim Spielen an sie zu erinnern. Alles läuft in deinem Browser: Es gibt weder ein ChessReMind-Konto noch einen ChessReMind-Server. Du kannst die App über das Browsermenü installieren und offline üben.",
+  "about.intro.body": "ChessReMind hilft dir, deine Schacheröffnungen zu lernen und dich beim Spielen an sie zu erinnern. Es läuft in deinem Browser, auch ohne Verbindung. Ein Konto ist freiwillig: Es bewahrt deine Daten auf und bringt sie auf alle deine Geräte. Du kannst die App über das Browsermenü installieren.",
   "about.repertoires.h": "Repertoires, Kapitel und Linien",
   "about.repertoires.body":
     "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.",
@@ -128,11 +127,9 @@ export default {
     "Sie stammen aus den bei Lichess gespeicherten Analysen. Ist eine Stellung dort nicht analysiert, berechnet eine leichte Version von Stockfish sie auf deinem Gerät: weniger tief, aber für eine Eröffnung mehr als genug. Nach einem Monat fragt ChessReMind erneut bei Lichess nach. Abschalten kannst du das unter Einstellungen → Üben.\n+ ist besser für Weiß, − für Schwarz, in Bauern; #3 ist Matt in drei.",
   "about.eval.licence": "Stockfish ist freie Software seiner Autoren:",
   "about.sync.h": "Synchronisierung",
-  "about.sync.body":
-    "Deine Daten können in einem geheimen Gist deines eigenen GitHub-Kontos liegen, damit du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessReMind fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht, außer du hast dort Züge oder Notizen ergänzt.\nBereits abgerufene Bewertungen und Wahrscheinlichkeiten liegen in einem zweiten Gist, das seltener gespeichert wird.",
+  "about.sync.body": "Melde dich mit Google an, und deine Repertoires, dein Fortschritt, deine Partien und Einstellungen liegen in deinem Konto, sodass du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung, und die App funktioniert auch ohne Verbindung weiter.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessReMind fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht, außer du hast dort Züge oder Notizen ergänzt.\nBeim Abmelden werden deine Daten von diesem Gerät entfernt; in deinem Konto bleiben sie.",
   "about.privacy.h": "Datenschutz und Sicherheit",
-  "about.privacy.body":
-    "Deine Daten bleiben in deinem Browser und, falls du synchronisierst, in deinem Gist. Es gibt keine Nutzungsanalyse und keine Werbung. ChessReMind kontaktiert Lichess, Chess.com und GitHub nur für das, was du verlangst, und jsDelivr für die Figurenbilder.\nEin geheimer Gist ist nicht privat: Wer den Link hat, kann ihn lesen. Wenn dich das stört, schalte unter Einstellungen → Konten die Verschlüsselung ein. Deine Token sind nie im Gist oder in Sicherungen enthalten.\nWer diesen Browser nutzen kann, kann auch deine Token nutzen; melde dich auf gemeinsam genutzten Computern also ab.",
+  "about.privacy.body": "Deine Daten bleiben in deinem Browser. Wenn du dich anmeldest, wird eine Kopie mit deiner Google-E-Mail-Adresse in der Datenbank von ChessReMind gespeichert (Cloudflare, in der Europäischen Union). Löschst du dein Konto unter Einstellungen → Konten, wird diese Kopie mit gelöscht.\nEs gibt keine Nutzungsanalyse und keine Werbung. Außer mit dem eigenen Server verbindet sich ChessReMind nur mit Lichess und Chess.com für das, was du verlangst, und mit jsDelivr für die Figurenbilder.\nDein Lichess-Token bleibt auf jedem Gerät: Er wird nie an unseren Server gesendet und ist nicht in Sicherungen enthalten. Wer diesen Browser nutzen kann, kann auch dein Konto nutzen; melde dich auf gemeinsam genutzten Computern also ab.",
   "level.new": "Fremder",
   "nav.realGames": "Echte Partien",
   "rg.title": "Echte Partien",
@@ -499,41 +496,28 @@ export default {
   "data.import": "Sicherung wiederherstellen",
   "data.importConfirm": "Alles auf diesem Gerät durch die Sicherung ersetzen?",
   "accounts.games": "Deine Partien",
-  "cloud.title": "Geräte synchronisieren",
-  "cloud.help":
-    "Deine Daten liegen in einem geheimen Gist deines eigenen GitHub-Kontos. Du brauchst ein Token nur mit der Berechtigung „gist“; ein Ablaufdatum ist sicherer.",
-  "cloud.createToken": "Token auf GitHub erstellen",
-  "cloud.name": "Profilname",
-  "cloud.token": "GitHub-Token",
-  "cloud.passOptional": "Passphrase zur Verschlüsselung (nur falls verwendet)",
-  "cloud.link": "Mein Profil verwenden",
-  "cloud.create": "Neues Profil erstellen",
-  "cloud.created": "Profil erstellt",
+  "account.title": "Dein Konto",
+  "account.help": "Melde dich an, um deine Repertoires und deinen Fortschritt in deinem Konto zu speichern und auf allen Geräten zu nutzen.",
+  "account.google": "Mit Google anmelden",
+  "account.signOut": "Abmelden",
+  "account.signOutConfirm": "Abmelden? Deine Daten bleiben in deinem Konto und werden von diesem Gerät gelöscht.",
+  "account.delete": "Mein Konto löschen",
+  "account.deleteHelp": "Löscht dein Konto und alles, was darin gespeichert ist. Die Daten auf diesem Gerät bleiben, du kannst also noch eine Sicherung herunterladen.",
+  "account.deleteConfirm": "Konto und Daten endgültig löschen?",
+  "account.deleted": "Konto gelöscht",
+  "account.privacy": "Datenschutzerklärung",
+  "account.otherAccount": "Auf diesem Gerät liegen die Daten von {name}. Melde dich mit diesem Konto an oder entferne die Daten vom Gerät.",
+  "account.removeData": "Daten von diesem Gerät entfernen",
+  "account.removeConfirm": "Die Daten von {name} von diesem Gerät entfernen? Nicht hochgeladene Änderungen gehen verloren.",
+  "account.signin.cancelled": "Anmeldung abgebrochen",
+  "account.signin.error": "Anmeldung fehlgeschlagen. Versuche es noch einmal.",
+  "account.signin.unavailable": "Die Anmeldung ist noch nicht verfügbar.",
+  "syncErr.other-account": "Auf diesem Gerät liegen die Daten eines anderen Kontos.",
+  "syncErr.too-large": "Deine Daten sind zu groß zum Hochladen.",
   "cloud.last": "zuletzt synchronisiert: {when}",
-  "cloud.isEncrypted": "Die Cloud-Kopie ist verschlüsselt.",
-  "cloud.isPlain":
-    "Die Cloud-Kopie ist nicht verschlüsselt: Wer den Link zum Gist hat, könnte sie lesen.",
   "cloud.push": "Jetzt hochladen",
   "cloud.pushed": "In der Cloud gespeichert",
   "cloud.pull": "Aus der Cloud laden",
-  "cloud.signOut": "Abmelden",
-  "cloud.signOutConfirm":
-    "Auf diesem Gerät abmelden? Deine Daten bleiben hier und in der Cloud; das GitHub-Token wird von diesem Gerät gelöscht.",
-  "cloud.encryption": "Verschlüsselung",
-  "cloud.encryptionHelp":
-    "Mit einer Passphrase werden deine Daten vor dem Hochladen auf diesem Gerät verschlüsselt, und GitHub kann sie nicht lesen. Du brauchst sie einmal pro Gerät. Vergisst du sie, ist die Cloud-Kopie verloren; deine Geräte behalten ihre Daten.",
-  "cloud.newPass": "Passphrase (mindestens {n} Zeichen)",
-  "cloud.repeatPass": "Wiederholen",
-  "cloud.encrypt": "Cloud-Kopie verschlüsseln",
-  "cloud.encryptConfirm":
-    "Der aktuelle Gist und sein lesbarer Verlauf werden gelöscht und durch einen verschlüsselten ersetzt. Deine anderen Geräte fragen dann nach der Passphrase. Fortfahren?",
-  "cloud.encrypted": "Die Cloud-Kopie ist jetzt verschlüsselt",
-  "cloud.decrypt": "Verschlüsselung beenden",
-  "cloud.decryptConfirm": "Ab jetzt eine lesbare Kopie hochladen?",
-  "cloud.reset": "Gist ersetzen",
-  "cloud.resetHelp":
-    "Gists behalten jede frühere Version. Hiermit wird ein neuer mit deinen aktuellen Daten erstellt und der alte samt Verlauf gelöscht.",
-  "cloud.resetConfirm": "Den alten Gist samt Verlauf endgültig löschen?",
   "syncState.off": "Nicht verbunden",
   "syncState.ok": "Aktuell",
   "syncState.pending": "Änderungen warten auf Upload",
@@ -541,31 +525,17 @@ export default {
   "syncState.offline": "Offline: wird später synchronisiert",
   "syncState.stale": "In der Cloud gibt es neuere Änderungen",
   "syncState.conflict": "Änderungen auf beiden Seiten",
-  "syncState.locked": "Wartet auf deine Passphrase",
   "syncState.error": "Synchronisierung fehlgeschlagen",
-  "sync.starting": "{name} wird synchronisiert…",
   "sync.stale": "Ein anderes Gerät hat neuere Änderungen gespeichert.",
   "sync.load": "Laden",
-  "sync.locked":
-    "Deine Cloud-Kopie ist verschlüsselt. Gib die Passphrase ein, um dieses Gerät zu synchronisieren.",
-  "sync.passphrase": "Passphrase",
-  "sync.unlock": "Entsperren",
-  "syncErr.offline": "GitHub ist nicht erreichbar. Prüfe deine Verbindung.",
-  "syncErr.auth":
-    "GitHub hat das Token abgelehnt; vielleicht ist es abgelaufen. Melde dich ab und verwende ein neues.",
-  "syncErr.not-found":
-    "In diesem GitHub-Konto gibt es kein Profil mit diesem Namen.",
-  "syncErr.exists":
-    "Ein Profil mit diesem Namen existiert bereits. Wähle „Mein Profil verwenden“.",
+  "syncErr.offline": "Server nicht erreichbar. Prüfe deine Verbindung.",
+  "syncErr.auth": "Deine Sitzung ist abgelaufen. Melde dich wieder an.",
   "syncErr.conflict":
     "Ein anderes Gerät hat Änderungen gespeichert. Wähle im Hinweis oben, was bleiben soll.",
-  "syncErr.passphrase": "Dieses Profil ist verschlüsselt: Gib die Passphrase ein.",
-  "syncErr.bad-passphrase": "Diese Passphrase stimmt nicht.",
   "syncErr.invalid-data": "Das ist keine gültige ChessReMind-Sicherung.",
   "syncErr.newer":
     "Diese Kopie stammt von einer neueren Version von ChessReMind. Aktualisiere die App auf diesem Gerät: schließe und öffne sie wieder.",
-  "syncErr.http":
-    "GitHub meldet einen Fehler ({detail}). Versuche es später noch einmal.",
+  "syncErr.http": "Der Server meldet einen Fehler ({detail}). Versuche es später noch einmal.",
   "conflict.title": "Dieses Gerät und die Cloud haben sich beide geändert.",
   "conflict.text":
     "Beim Zusammenführen werden die Änderungen beider übernommen, und je Linie bleibt der neueste Fortschritt.",

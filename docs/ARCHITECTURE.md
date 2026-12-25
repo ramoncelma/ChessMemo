@@ -1,6 +1,6 @@
 # Architecture
 
-React 19, TypeScript and Vite. No router, state library or backend.
+React 19, TypeScript and Vite. No router or state library. The server is one Cloudflare Worker.
 
 ```
 pages/ + components/        screens and shared pieces of interface
@@ -9,7 +9,7 @@ useStudies   settings   sync        state the screens use
         │        │        │
 srs  weights  engine  games  pgn    logic, without React
         │
-storage  persistentCache  validate  backup  crypto
+storage  persistentCache  validate  backup  cloud ──> worker/ (Google sign-in, D1)
 ```
 
 ## Modules
@@ -26,7 +26,8 @@ storage  persistentCache  validate  backup  crypto
 | Lichess studies | `lichessStudy.ts`, `studyUpdate.ts` | Reading a study from its link, and updating the repertoire made from it with the same three-way merge as sync (`mergePgn`). The common copy is the chapter's own PGN while it's unedited (its headers say where it came from), and `Chapter.origin` after that: always read it with `originOf`, and rewrite a PGN through `linkedTo`. |
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
-| Sync | `sync.ts`, `syncStats.ts`, `gist.ts`, `compact.ts`, `merge.ts`, `crypto.ts`, `dirty.ts` | Gist, conflicts, encryption. |
+| Accounts and sync | `sync.ts`, `syncStats.ts`, `cloud.ts`, `compact.ts`, `merge.ts`, `dirty.ts` | Sign-in state, uploads, conflicts. |
+| Server | `worker/index.ts`, `worker/migrations/` | See "The server". |
 | Reminders | `reminder.ts`, `public/reminder-sw.js` | The second file is loaded by the service worker. It reads IndexedDB directly, so it depends on the keys and shape of `chessmemo.studies`. |
 | Text | `i18n/` | One file per language; all but English load on demand. |
 
@@ -46,10 +47,11 @@ it with simulated learners.
 **Coverage.** Walks a repertoire's lines as a tree. Opponent replies add up; alternatives
 of our own don't, and the best covered one counts.
 
-**Sync.** The profile stores the gist revision it last saw. Before uploading, the app
-compares it with the current one:
+**Sync.** The account has one copy of the data, with a revision that changes on every write.
+The device remembers the one it last saw (`chessmemo.account`), and the server only accepts
+an upload based on the current one:
 
-| Local changes | Gist changed | Result |
+| Local changes | Copy changed | Result |
 | --- | --- | --- |
 | no | no | nothing |
 | yes | no | upload |
@@ -57,9 +59,9 @@ compares it with the current one:
 | yes | yes | conflict: the user combines, or picks a side |
 
 Combining (`merge.ts`) compares both sides with the copy they last had in common, kept in
-`chessmemo.syncBase` with its gist revision. What is in that copy and missing on one side
+`chessmemo.syncBase` with its revision. What is in that copy and missing on one side
 was deleted there; what differs from it was changed there. This works move by move on the
-PGN trees, and the lines are then derived again. If the revision isn't the one the profile
+PGN trees, and the lines are then derived again. If the revision isn't the one the device
 last saw, the copy is ignored and everything from both sides is kept. For each line, the
 progress practised last wins.
 
@@ -75,35 +77,57 @@ normally work on the latest. Combining checks the revision too, and starts again
 was saved meanwhile. Settings are read again before changing one. Only one tab syncs at a
 time (`navigator.locks`).
 
-The check and the upload are two requests, so two devices uploading within the same second
-can still collide; the gist's history keeps both versions.
+The check and the write are one transaction, so two devices can't overwrite each other.
+The server keeps only the latest copy; D1's Time Travel can restore the database to any
+minute of the last 7 days (30 on the paid plan).
 
 What's uploaded isn't a backup file but a smaller form of it (`v: 3`; backup files are
-`v: 1`, and `readBackup` takes them all). Lines keep only their moves' names, and `compact.ts`
-works the positions out again; a line that wouldn't come back the same is kept in full.
-Versions of the app that don't know a format must refuse it, not drop what they can't
-read: raise `v` whenever an earlier version would misread the change.
+`v: 1`, and `readBackup` takes them all), gzipped. Lines keep only their moves' names, and
+`compact.ts` works the positions out again; a line that wouldn't come back the same is kept
+in full. Versions of the app that don't know a format must refuse it, not drop what they
+can't read: raise `v` whenever an earlier version would misread the change.
 
-Scores and probabilities go compressed in a second gist, "ChessMemo statistics: name"
-(`syncStats.ts`): they are most of the data and rarely change, and GitHub answers each
-upload with the contents of all the gist's files, so a second file in the same gist would
-be downloaded every time. The profile's gist says which gist it is and a signature of what
-it holds. It's uploaded when that changes, at most every 15 minutes unless the user presses
-"Upload now", and read in the background, without delaying the start. If it fails or
-disappears, the user's data still syncs and the next upload makes it again.
+Scores and probabilities are a second document (`syncStats.ts`): they are most of the data
+and rarely change. The user's data holds a signature of what it has, so other devices only
+download it when that changes. It's uploaded then, at most every 15 minutes unless the user
+presses "Upload now", and read in the background. If it fails, the user's data still syncs.
+
+**Signing in and out.** A device's data belongs to one account. Signing in on a device that
+has data combines it with the account's copy. Signing out uploads what's pending (and
+refuses if it can't), then removes the data and the Lichess token from the device. If
+another account signs in on a device that wasn't signed out, nothing is mixed: the app
+offers to remove the local data.
+
+## The server
+
+`worker/index.ts`, on Cloudflare Workers. The app's files are served directly, without
+running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
+
+| Request | Does |
+| --- | --- |
+| `GET /auth/google`, `/auth/callback` | Sign-in with Google: authorization code with PKCE and `state` in a 10-minute cookie. Sends the app back to `/?signin=ok` (or `cancelled`, `error`, `unavailable`). |
+| `GET /api/me` | Who is signed in; extends a session past half its 180 days. |
+| `GET /api/sync` | The revision of each document. |
+| `GET`, `PUT /api/data`, `/api/stats` | A document. `PUT` says which revision it replaces in `X-Expected-Revision` (`none`, `any` or the revision) and gets 412 otherwise. Up to 10 MB gzipped. |
+| `POST /api/logout`, `DELETE /api/account` | End the session; delete the account and all its data. |
+
+`/api/sync`, the documents and `/api/account` also need `X-Account`, the id of the account the
+device's data belongs to, and get 409 if the session is someone else's.
+
+D1 tables: `users`, `sessions` (hashes), `documents` (current revision) and `chunks` (the
+content, in pieces of 1 MB because a row can't exceed 2 MB).
 
 **Updates.** The service worker waits. The app shows a notice, and reloads when the user
 accepts or on the next start.
 
 ## Stored data
 
-The app was called ChessMemo until December 2026. The names below, the gist file names and
-descriptions, and the calendar event's id keep the old name on purpose: browsers, other
-devices (which may still run an older version) and calendars find existing data by them.
+The app was called ChessMemo until December 2026. The names below and the calendar event's
+id keep the old name on purpose: browsers and calendars find existing data by them.
 
 IndexedDB (`idb-keyval`):
 
-| Key | Content | In backups and gist |
+| Key | Content | In backups and the account |
 | --- | --- | --- |
 | `chessmemo.studies` | `Study[]` (see `types.ts`) | yes |
 | `chessmemo.reviewlog` | each review: date, grade, line, days since the previous one and expected duration (the last four, since December 2026) | yes |
@@ -112,18 +136,17 @@ IndexedDB (`idb-keyval`):
 | `chessmemo.evalCache.v2` | engine scores | yes |
 | `chessmemo.reminder` | text for the reminder notification | no |
 | `chessmemo.studiesRev` | revision of the stored repertoires | no |
-| `chessmemo.syncBase` | copy last in common with the cloud, readable even if the gist is encrypted | **no** |
-| `chessmemo.syncStats` | which gist holds the scores and probabilities, and what it had | only the gist and signature |
-| `chessmemo.syncKey` | encryption key, not extractable | **no** |
+| `chessmemo.syncBase` | copy last in common with the account | **no** |
+| `chessmemo.syncStats` | signature of the account's scores and probabilities | only the signature |
 
 localStorage:
 
-| Key | Content | In backups and gist |
+| Key | Content | In backups and the account |
 | --- | --- | --- |
 | `chessmemo.settings` | settings | yes |
 | `chessmemo.lichessToken` | Lichess token | **no** |
 | `chessmemo.lichessLogin` | sign-in in progress: one use, 30 minutes | **no** |
-| `chessmemo.profile` | profile name, GitHub token, gist id and revision | **no** |
+| `chessmemo.account` | the signed-in account's id and email, and the revision last seen | **no** |
 | `chessmemo.localLastChange` | there are changes to upload | no |
 
 To change a format: use a new key version, migrate from the old one, accept the old one in
@@ -151,7 +174,8 @@ It's used when Lichess hasn't analysed a position or can't be reached, unless th
 | `lichess.org` | Cloud Eval, game and study downloads, sign-in | none; the token, only to revoke it |
 | `explorer.lichess.org` (`.ovh` as fallback) | GM and Lichess statistics | Lichess token |
 | `api.chess.com` | game downloads | none |
-| `api.github.com`, `gist.githubusercontent.com` | sync | GitHub token, `gist` permission |
+| the app's own `/api` and `/auth` | account and sync | session cookie |
+| `accounts.google.com`, `oauth2.googleapis.com` | sign-in (the first is visited, the second only by the server) | Google OAuth client |
 | `cdn.jsdelivr.net` | piece images, pinned to one commit | none |
 
 Lichess details that have caused bugs:
@@ -166,6 +190,14 @@ Lichess details that have caused bugs:
 
 ## Build and deployment
 
-`.github/workflows/deploy.yml` installs, tests, builds, runs the browser
-tests on that build and publishes it to GitHub Pages. Pull requests are only tested. The
-CSP is added by a small plugin in `vite.config.ts`, only in production builds.
+**chessremind.com** (Cloudflare). Cloudflare's builds run `npm run check` and
+`npx wrangler deploy` on each push to the branch named in `CLAUDE.md`. `wrangler.jsonc` has
+the domain, the database and the server; `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are
+set in Cloudflare's dashboard. Database changes are applied first:
+`npx wrangler d1 migrations apply chessremind --remote`.
+
+**The old site** (GitHub Pages), until the owner has moved their data:
+`.github/workflows/deploy.yml` on the default branch installs, tests, builds and publishes.
+
+The CSP is added by a small plugin in `vite.config.ts`, only in production builds;
+`public/_headers` adds what a `<meta>` tag can't.

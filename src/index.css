@@ -270,7 +270,8 @@ main {
 
 button,
 .btn,
-.file-btn {
+.file-btn,
+.google-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -287,8 +288,19 @@ button,
 }
 button:hover:not(:disabled),
 .btn:hover,
-.file-btn:hover {
+.file-btn:hover,
+.google-btn:hover {
   border-color: var(--accent);
+}
+.google-btn {
+  align-self: flex-start;
+  font-weight: 650;
+  text-decoration: none;
+}
+.sign-in-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 button:disabled {
   opacity: 0.5;

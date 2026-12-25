@@ -20,8 +20,6 @@ const CSP = {
     "https://explorer.lichess.org",
     "https://explorer.lichess.ovh",
     "https://api.chess.com",
-    "https://api.github.com",
-    "https://gist.githubusercontent.com",
   ],
   "manifest-src": ["'self'"],
   "worker-src": ["'self'"],
@@ -74,6 +72,8 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        // These are pages of their own, not screens of the app.
+        navigateFallbackDenylist: [/^\/auth\//, /^\/api\//, /^\/privacy/],
         importScripts: ["reminder-sw.js"], // daily reminder, in public/
         globIgnores: ["engine/**"], // 2 MB that not everyone needs
         runtimeCaching: [
