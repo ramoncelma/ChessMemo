@@ -8,7 +8,7 @@ ChessReMind is a client-side React/TypeScript PWA for memorising chess openings.
 is no backend. The owner uses it daily with real data, on several devices.
 
 1. **A push is a release.** Pushing to `claude/chess-spaced-repetition-app-bH1jZ` (also
-   the default branch) deploys to https://ramoncelma.github.io/ChessMemo/. There is no
+   the default branch) deploys to https://ramoncelma.github.io/ChessReMind/. There is no
    staging. Run `npm run check` first.
 2. **Never lose user data.** Any change to a stored format needs a migration and a test.
 3. **Never let a token leave the device.** See "Credentials" below.
@@ -45,7 +45,7 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
   hand. (UCI is the other way round; only `readInfo` in `localEngine.ts` converts it.)
 - **The app is called ChessReMind; its stored names still say `chessmemo`** (storage keys,
   gist file names and descriptions, calendar event id). Existing data is found by them:
-  don't rename them without a migration. The repository and its address keep the old name too.
+  don't rename them without a migration. The repository was renamed to ChessReMind.
 - **Unknown is not zero.** "Couldn't ask", "never analysed" and "no games" are three
   different results. Failed requests are never cached, and a missing weight is
   `undefined`, not `0`.

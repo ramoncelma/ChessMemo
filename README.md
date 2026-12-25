@@ -3,7 +3,7 @@
 Memorise your chess openings with spaced repetition. ChessReMind is an installable
 web app that runs entirely in the browser: no account, no server.
 
-**Use it:** https://ramoncelma.github.io/ChessMemo/
+**Use it:** https://ramoncelma.github.io/ChessReMind/
 
 - Import a PGN or a whole Lichess study, and update it when the study changes, or build
   lines on a board.
