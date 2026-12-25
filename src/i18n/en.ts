@@ -99,13 +99,13 @@ export default {
   "about.intro.body": "ChessReMind helps you memorise your chess openings and remember them when you play. It runs in your browser and works without a connection. An account is optional: it keeps your data safe and on all your devices. You can install it from the browser menu.",
   "about.repertoires.h": "Repertoires, chapters and lines",
   "about.repertoires.body":
-    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.",
+    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.\nA repertoire with several chapters opens on all of them, as cards or as a list. Each one shows what you've learned, the lines due and its probability: the share of games that its lines follow to the end.",
   "about.method.h": "Memorisation method",
   "about.method.body":
     "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had. It aims for you to remember 90% of lines on their date; after 100 reviews it also adapts the waits to your own memory.\nA line counts as retained when its next review is a month or more away. These are your levels:",
   "about.practice.h": "Practice",
   "about.practice.body":
-    "You play your side's moves and ChessReMind answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.",
+    "You play your side's moves and ChessReMind answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.\nIf you order a chapter's lines by “Most likely first”, every practice session follows that order too. Otherwise the lines due longest go first.",
   "about.read.h": "Read",
   "about.read.body":
     "Go through a chapter as a tree or line by line, using the buttons or the arrow keys. For each position you see how often the last move is played, the results from there and Stockfish's score. “Best moves” asks for the engine's variations.\nYou can add or change the note on any move, delete a line, or delete a move with everything after it. The other lines keep their progress.",
@@ -211,6 +211,13 @@ export default {
   "read.moveShare": "{san} played in {pct}",
   "lines.search": "Filter by moves (Nf3 d5…)",
   "lines.none": "No lines to show.",
+  "lines.order": "Order",
+  "lines.orderMoves": "By their moves",
+  "lines.orderLikely": "Most likely first ({source})",
+  "lines.orderHelp": "Practice also starts with the most likely lines.",
+  "chapters.due": "{n} line due|{n} lines due",
+  "chapters.likelyHelp":
+    "GM and Lichess: share of all games that each chapter follows to the end.",
   "lines.pause": "Pause this line",
   "lines.resume": "Resume this line",
   "lines.paused": "Paused",

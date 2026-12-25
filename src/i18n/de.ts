@@ -102,13 +102,13 @@ export default {
   "about.intro.body": "ChessReMind hilft dir, deine Schacheröffnungen zu lernen und dich beim Spielen an sie zu erinnern. Es läuft in deinem Browser, auch ohne Verbindung. Ein Konto ist freiwillig: Es bewahrt deine Daten auf und bringt sie auf alle deine Geräte. Du kannst die App über das Browsermenü installieren.",
   "about.repertoires.h": "Repertoires, Kapitel und Linien",
   "about.repertoires.body":
-    "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.",
+    "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.\nEin Repertoire mit mehreren Kapiteln zeigt beim Öffnen alle, als Karten oder als Liste. Bei jedem siehst du, was du gelernt hast, die fälligen Linien und seine Häufigkeit: den Anteil der Partien, denen seine Linien bis zum Ende folgen.",
   "about.method.h": "Lernmethode",
   "about.method.body":
     "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte. Ziel ist, dass du zum Termin 90 % der Linien noch weißt; ab 100 Wiederholungen passt er die Wartezeiten auch an dein eigenes Gedächtnis an.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
   "about.practice.h": "Üben",
   "about.practice.body":
-    "Du spielst die Züge deiner Seite, ChessReMind antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.",
+    "Du spielst die Züge deiner Seite, ChessReMind antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.\nOrdnest du die Linien eines Kapitels nach „Häufigste zuerst“, folgt auch jede Übungssitzung dieser Reihenfolge. Sonst kommen die am längsten fälligen zuerst.",
   "about.read.h": "Lesen",
   "about.read.body":
     "Geh ein Kapitel als Baum oder Linie für Linie durch, mit den Schaltflächen oder den Pfeiltasten. Zu jeder Stellung siehst du, wie oft der letzte Zug gespielt wird, die Ergebnisse danach und die Bewertung von Stockfish. „Beste Züge“ fragt die Varianten der Engine ab.\nDu kannst zu jedem Zug eine Notiz hinzufügen oder ändern, eine Linie löschen oder einen Zug mit allem danach löschen. Die übrigen Linien behalten ihren Fortschritt.",
@@ -216,6 +216,13 @@ export default {
   "read.moveShare": "{san} in {pct} gespielt",
   "lines.search": "Nach Zügen filtern (Nf3 d5…)",
   "lines.none": "Keine Linien vorhanden.",
+  "lines.order": "Reihenfolge",
+  "lines.orderMoves": "Nach Zügen",
+  "lines.orderLikely": "Häufigste zuerst ({source})",
+  "lines.orderHelp": "Auch beim Üben kommen die häufigsten Linien zuerst.",
+  "chapters.due": "{n} Linie fällig|{n} Linien fällig",
+  "chapters.likelyHelp":
+    "GM und Lichess: Anteil aller Partien, denen jedes Kapitel bis zum Ende folgt.",
   "lines.pause": "Linie pausieren",
   "lines.resume": "Linie fortsetzen",
   "lines.paused": "Pausiert",

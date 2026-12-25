@@ -82,6 +82,15 @@ it("falls back to safe settings", () => {
   expect(s.srsLevels.length).toBeGreaterThan(1);
 });
 
+it("whoever had the chapters as a dropdown now gets the cards", () => {
+  expect(sanitizeSettings({ chapterView: "list" }).chapterView).toBe("grid");
+  expect(sanitizeSettings({ chapterView: "rings", lineOrder: "likely" })).toMatchObject({
+    chapterView: "rings",
+    lineOrder: "likely",
+  });
+  expect(sanitizeSettings({ lineOrder: "x" }).lineOrder).toBe("moves");
+});
+
 describe("real games", () => {
   const study = makeStudy("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6");
   const play = (moves: string) => analyzeGame(study, { color: "white", moves: moves.split(" ") } as RealGame);

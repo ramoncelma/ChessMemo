@@ -1,4 +1,6 @@
+import { weightOf } from "./coverage";
 import type { Line } from "./types";
+import type { Source } from "./weights";
 
 // Lines sorted so that siblings of the same variation sit together.
 export function sortBySan(lines: Line[]): Line[] {
@@ -11,6 +13,14 @@ export function sortBySan(lines: Line[]): Line[] {
     }
     return 0;
   });
+}
+
+// The most likely first. Where one database can't tell them apart (most lines have no
+// master games), the other one does; unknown goes last, after "no games". Ties keep their order.
+export function byLikelihood(source: Source): (a: Line, b: Line) => number {
+  const other = source === "gm" ? "lichess" : "gm";
+  const of = (l: Line, s: Source) => weightOf(l, s) ?? -1;
+  return (a, b) => of(b, source) - of(a, source) || of(b, other) - of(a, other);
 }
 
 // For lines already in sortBySan order: how many leading plies each one shares

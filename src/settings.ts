@@ -75,6 +75,11 @@ export const LICHESS_FIRST_YEAR = 2010;
 // to it as a secondary number — this just picks which one is "primary".
 export type WeightRankingSource = "gm" | "lichess";
 
+export type ChapterView = "grid" | "rings"; // cards, or a list with progress rings
+// In lists and in practice: by their moves (practice: by date), or the most likely first,
+// according to `weightRankingSource`.
+export type LineOrder = "moves" | "likely";
+
 // Which scheduler runs grading. "sr" is the custom fixed-interval system
 // (with user-editable level intervals below). "fsrs" delegates to the
 // standard ts-fsrs algorithm — same Again/Hard/Good/Easy interface but
@@ -126,7 +131,8 @@ export interface Settings {
   localEngine: boolean; // analyse here what Lichess hasn't analysed
   replayFromStartOnMiss: boolean;
   vacationStartedAt: number | null;
-  chapterView: "list" | "grid";
+  chapterView: ChapterView;
+  lineOrder: LineOrder;
   forgiveIfEngineEquivalent: boolean;
   forgiveCpTolerance: number; // centipawns; 20 = 0.2 pawns
   coverageThreshold: number; // "1 in N" — lines rarer than this are eligible
@@ -170,7 +176,8 @@ const DEFAULTS: Settings = {
   localEngine: true,
   replayFromStartOnMiss: false,
   vacationStartedAt: null,
-  chapterView: "list",
+  chapterView: "grid",
+  lineOrder: "moves",
   forgiveIfEngineEquivalent: false,
   forgiveCpTolerance: 20,
   coverageThreshold: 200,
@@ -287,7 +294,9 @@ export function sanitizeSettings(raw: unknown): Settings {
     replayFromStartOnMiss: bool(r.replayFromStartOnMiss, false),
     vacationStartedAt:
       typeof r.vacationStartedAt === "number" ? r.vacationStartedAt : null,
-    chapterView: oneOf<"list" | "grid">(r.chapterView, ["list", "grid"], "list"),
+    // "list" was a dropdown, and the default: whoever had it now gets the cards.
+    chapterView: oneOf<ChapterView>(r.chapterView, ["grid", "rings"], d.chapterView),
+    lineOrder: oneOf<LineOrder>(r.lineOrder, ["moves", "likely"], d.lineOrder),
     forgiveIfEngineEquivalent: bool(r.forgiveIfEngineEquivalent, false),
     forgiveCpTolerance: num(r.forgiveCpTolerance, d.forgiveCpTolerance, 1, 500),
     coverageThreshold: num(r.coverageThreshold, d.coverageThreshold, 2, 100_000),

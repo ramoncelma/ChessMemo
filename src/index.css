@@ -971,7 +971,7 @@ button.line-open:hover .line-unique {
 
 .chapter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px;
 }
 .chapter-card {
@@ -979,6 +979,87 @@ button.line-open:hover .line-unique {
   align-items: stretch;
   padding: 14px;
   text-align: left;
+}
+.chapter-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-bottom: auto; /* the figures of a row of cards line up at the bottom */
+}
+.chapter-meta,
+.chapter-likely {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.chapter-likely strong {
+  color: var(--text);
+}
+.chapter-card .chapter-meta {
+  justify-content: space-between;
+}
+.chapter-count,
+.chapter-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.chapter-due {
+  color: var(--accent);
+  font-weight: 650;
+}
+.chapter-rings {
+  display: flex;
+  flex-direction: column;
+}
+.chapter-ring-row {
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 14px 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.chapter-ring-row + .chapter-ring-row {
+  border-top: 1px solid var(--border);
+}
+.chapter-ring {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--pct), var(--border) 0);
+}
+.chapter-ring > span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+.chapter-ring-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.line-order .select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
 }
 .chapter-card-name,
 .chapter-title {
@@ -1560,4 +1641,13 @@ button.no { color: var(--bad); border-color: var(--bad); }
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { positionKey } from "../src/chessUtil";
 import { coverage } from "../src/coverage";
+import { byLikelihood } from "../src/divergence";
 import { RequestQueue, RetryLater } from "../src/requestQueue";
-import { setLichessToken } from "../src/settings";
+import { setLichessToken, updateSettings } from "../src/settings";
 import {
   clearExplorerCache,
   computeStudyWeights,
@@ -13,6 +14,7 @@ import {
   traceWeight,
   type ExplorerData,
 } from "../src/weights";
+import { lineItems, onlyDue } from "../src/useStudies";
 import { json, makeStudy, sans } from "./helpers";
 
 const data = (total: number, counts: Record<string, number>): ExplorerData => ({
@@ -60,6 +62,28 @@ describe("coverage", () => {
   });
   it("is unknown without data", () => {
     expect(coverage(makeStudy("1. e4 e5").lines, "white", "gm")).toBeNull();
+  });
+});
+
+describe("most likely first", () => {
+  const study = makeStudy("1. e4 a5 (1... b5) (1... c5) (1... d5) (1... e5)");
+  // [GM, Lichess] for each reply, in the order of the PGN.
+  const known: [number?, number?][] = [[0, 1], [undefined, undefined], [30, 5], [0, 2], [40, 5]];
+  study.lines = study.lines.map((l) => {
+    const i = ["a5", "b5", "c5", "d5", "e5"].indexOf(l.moves[1].san);
+    return { ...l, weight: known[i][0], weightLichess: known[i][1], sched: { ...l.sched, due: i } };
+  });
+  const replies = (lines: { moves: { san: string }[] }[]) => lines.map((l) => l.moves[1].san).join(" ");
+
+  it("asks the other database when one can't tell, and leaves the unknown for last", () => {
+    expect(replies(study.lines.slice().sort(byLikelihood("gm")))).toBe("e5 c5 d5 a5 b5");
+  });
+
+  it("orders practice only if the user chose so", () => {
+    const due = () => replies(onlyDue(lineItems(study)).map((it) => it.line));
+    expect(due()).toBe("a5 b5 c5 d5 e5");
+    updateSettings({ lineOrder: "likely" });
+    expect(due()).toBe("e5 c5 d5 a5 b5");
   });
 });
 

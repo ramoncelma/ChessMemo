@@ -56,6 +56,8 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 - P8. A mistake can be marked as a slip. That removes only that mistake.
 - P9. Position practice: single positions in random order. Doesn't affect the schedule
   unless the user turns that on.
+- P12. Lines can be ordered from most to least likely, by GM or Lichess, in the lists and in
+  practice (owner decision). Otherwise lists go by moves, and practice by due date.
 - P10. Vacation mode: nothing new comes due, and there's no backlog on return.
 - P11. Optional reminders: a notification with the number of lines due (installed Chromium
   apps only), or a daily event for the user's calendar.
@@ -83,6 +85,7 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 - E4. Coverage of a repertoire: the share of games it follows to the end of its lines.
   Lines rarer than 1 game in 10,000 add nothing, and what follows isn't looked up, to load
   sooner (owner decision).
+  Shown for the repertoire and for each chapter, from both databases (owner decision).
 - E5. Scores appear when choosing lines and when reading, not during practice, where they
   would give the answer away (owner decision).
 - E6. If Lichess hasn't analysed a position, Stockfish works it out on the device, also
@@ -90,6 +93,9 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 
 ### Reading and Explorer
 
+- X0. A repertoire with several chapters opens on all of them, in Practice and in Read, as
+  cards (the default) or as a list with progress rings; not only as a dropdown, which stays
+  inside a chapter to jump to another (owner decision).
 - X1. Read a chapter as a tree or line by line. Each move shows its frequency, results and
   score. Lines are listed as in Practice.
 - X2. Explorer: a free board with at most 10 moves. Columns: in repertoire, move, number

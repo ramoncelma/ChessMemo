@@ -46,8 +46,8 @@ export function Appearance() {
           label={t("settings.chapterView")}
           value={s.chapterView}
           options={[
-            { value: "list", label: t("settings.viewList") },
             { value: "grid", label: t("settings.viewGrid") },
+            { value: "rings", label: t("settings.viewList") },
           ]}
           onChange={(chapterView) => updateSettings({ chapterView })}
         />

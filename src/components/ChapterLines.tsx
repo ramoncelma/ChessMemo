@@ -1,30 +1,29 @@
 import { useState, type ReactNode } from "react";
-import { sharedPrefixes, sortBySan } from "../divergence";
+import { byLikelihood, sharedPrefixes, sortBySan } from "../divergence";
 import { useT } from "../i18n";
 import { go, swap, up } from "../route";
-import { getSettings, useSettings } from "../settings";
+import { updateSettings, useSettings } from "../settings";
 import type { Line, Study } from "../types";
 import type { StudyActions } from "../useStudies";
 import { ChapterGrid } from "./ChapterGrid";
-import { BackButton, CoverageLine, JobsLine, LineText, toast } from "./ui";
+import { BackButton, CoverageLine, JobsLine, LineText, Segmented, toast } from "./ui";
 
 // Chapter choice + list of its lines: the common body of Practice and Read.
 // The chapter is part of the address: "#practice/<study>/<chapter>".
-const usesGrid = (study: Study) =>
-  getSettings().chapterView === "grid" && study.chapters.length > 1;
+const hasOverview = (study: Study) => study.chapters.length > 1;
 
-// Where a repertoire opens: its grid of chapters, or straight on the first one.
+// Where a repertoire opens: all its chapters, or straight on the only one.
 export const listPath = (study: Study): (string | number)[] =>
-  usesGrid(study) ? [study.id] : [study.id, 0];
+  hasOverview(study) ? [study.id] : [study.id, 0];
 
 export function chapterChoice(tab: "practice" | "read", study: Study, part?: string) {
-  const grid = usesGrid(study);
+  const overview = hasOverview(study);
   const n = part ? Number(part) : NaN;
-  const chapter = study.chapters[n] ? n : grid ? null : 0;
+  const chapter = study.chapters[n] ? n : overview ? null : 0;
   return {
     chapter,
     pick: (i: number) => (chapter === null ? go : swap)(tab, study.id, i),
-    back: () => (grid && chapter !== null ? up(tab, study.id) : up(tab)),
+    back: () => (overview && chapter !== null ? up(tab, study.id) : up(tab)),
   };
 }
 
@@ -42,7 +41,7 @@ export function ChapterLines({
   renderLine: (line: Line, text: ReactNode) => ReactNode;
 }) {
   const t = useT();
-  const { coverageThreshold, weightRankingSource: source } = useSettings();
+  const { coverageThreshold, weightRankingSource: source, chapterView, lineOrder } = useSettings();
   const [query, setQuery] = useState("");
   const { chapter, pick, back } = choice;
 
@@ -53,12 +52,23 @@ export function ChapterLines({
           <BackButton onClick={back} />
           <span className="muted small">{study.name}</span>
         </div>
-        <ChapterGrid study={study} onPick={pick} />
+        <JobsLine study={study} />
+        <Segmented
+          label={t("settings.chapterView")}
+          value={chapterView}
+          options={[
+            { value: "grid", label: t("settings.viewGrid") },
+            { value: "rings", label: t("settings.viewList") },
+          ]}
+          onChange={(v) => updateSettings({ chapterView: v })}
+        />
+        <ChapterGrid study={study} view={chapterView} onPick={pick} />
       </div>
     );
 
   const lines = sortBySan(study.lines.filter((l) => l.chapterIdx === chapter));
   const shared = sharedPrefixes(lines);
+  if (lineOrder === "likely") lines.sort(byLikelihood(source));
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const visible = words.length
     ? lines.filter((l) => {
@@ -75,7 +85,7 @@ export function ChapterLines({
         <span className="muted small">{study.name}</span>
       </div>
 
-      {study.chapters.length > 1 && !usesGrid(study) ? (
+      {hasOverview(study) ? (
         <select
           className="select"
           aria-label={t("common.chapter")}
@@ -95,6 +105,30 @@ export function ChapterLines({
       {toolbar(chapter)}
       <CoverageLine study={study} chapterIdx={chapter} />
       <JobsLine study={study} />
+
+      <label className="row line-order">
+        <span className="muted small">{t("lines.order")}</span>
+        <select
+          className="select"
+          value={lineOrder === "likely" ? source : "moves"}
+          onChange={(e) => {
+            const v = e.target.value;
+            updateSettings(
+              v === "gm" || v === "lichess"
+                ? { lineOrder: "likely", weightRankingSource: v }
+                : { lineOrder: "moves" },
+            );
+          }}
+        >
+          <option value="moves">{t("lines.orderMoves")}</option>
+          {(["gm", "lichess"] as const).map((s) => (
+            <option key={s} value={s}>
+              {t("lines.orderLikely", { source: t(`source.${s}.short`) })}
+            </option>
+          ))}
+        </select>
+      </label>
+      {lineOrder === "likely" && <p className="muted small">{t("lines.orderHelp")}</p>}
 
       <div className="row wrap">
         <input

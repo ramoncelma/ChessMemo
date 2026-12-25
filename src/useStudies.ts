@@ -3,7 +3,7 @@ import { nowSrs } from "./clock";
 import type { CachedEval } from "./engineCache";
 import { editChapter, replaceTree, type Edit, type EditError } from "./chapterEdit";
 import { mergeTrees, parsePgn } from "./pgnTree";
-import { useSettings, type Speed } from "./settings";
+import { getSettings, useSettings, type Speed } from "./settings";
 import { shuffled, positionKey } from "./chessUtil";
 import { isDue } from "./srs";
 import { getStudies, openStudies, subscribeStudies, updateStudies as update } from "./studyStore";
@@ -12,6 +12,7 @@ import { scheduleEvals, scheduleWeights, subscribeJobs } from "./studyJobs";
 import type { StudyChapter } from "./lichessStudy";
 import type { Chapter, Line, Orientation, Study } from "./types";
 import { weightOf } from "./coverage";
+import { byLikelihood } from "./divergence";
 import { RETRY_AFTER_MS, WEIGHTS_VERSION, type Source, type WeightsResult } from "./weights";
 
 export type StudyActions = ReturnType<typeof useStudies>["actions"];
@@ -304,17 +305,29 @@ export interface LineItem {
   line: Line;
 }
 
+// If the user chose so, the most likely lines first; otherwise as they come.
+function inOrder(items: LineItem[]): LineItem[] {
+  const { lineOrder, weightRankingSource } = getSettings();
+  if (lineOrder !== "likely") return items;
+  const compare = byLikelihood(weightRankingSource);
+  return items.slice().sort((a, b) => compare(a.line, b.line));
+}
+
 export function lineItems(study: Study, chapterIdx?: number): LineItem[] {
-  return study.lines
-    .filter((l) => !l.paused && (chapterIdx === undefined || l.chapterIdx === chapterIdx))
-    .map((line) => ({ studyId: study.id, line }));
+  return inOrder(
+    study.lines
+      .filter((l) => !l.paused && (chapterIdx === undefined || l.chapterIdx === chapterIdx))
+      .map((line) => ({ studyId: study.id, line })),
+  );
 }
 
 export function onlyDue(items: LineItem[]): LineItem[] {
   const now = nowSrs();
-  return items
-    .filter((it) => isDue(it.line.sched, now))
-    .sort((a, b) => a.line.sched.due - b.line.sched.due);
+  return inOrder(
+    items
+      .filter((it) => isDue(it.line.sched, now))
+      .sort((a, b) => a.line.sched.due - b.line.sched.due),
+  );
 }
 
 export interface PositionItem {

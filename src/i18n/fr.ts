@@ -101,13 +101,13 @@ export default {
   "about.intro.body": "ChessReMind vous aide à mémoriser vos ouvertures d'échecs et à vous en souvenir en partie. Il fonctionne dans votre navigateur, même hors ligne. Le compte est facultatif : il conserve vos données et les retrouve sur tous vos appareils. Vous pouvez l'installer depuis le menu du navigateur.",
   "about.repertoires.h": "Répertoires, chapitres et lignes",
   "about.repertoires.body":
-    "Un répertoire est une ouverture pour une couleur, divisée en chapitres. Chaque chapitre vient d'un PGN avec ses variantes.\nChaque chemin du premier coup à la fin d'une variante est une ligne. Ce sont les lignes que vous révisez : chacune a son niveau, sa date et son historique. Vous pouvez suspendre celles que vous ne voulez pas réviser.\nSi un chapitre vient d'une étude Lichess, « Répertoire → Gérer » permet de récupérer ce qui y a changé. Votre progression et vos propres modifications sont conservées, et une ligne devenue plus longue revient en révision.",
+    "Un répertoire est une ouverture pour une couleur, divisée en chapitres. Chaque chapitre vient d'un PGN avec ses variantes.\nChaque chemin du premier coup à la fin d'une variante est une ligne. Ce sont les lignes que vous révisez : chacune a son niveau, sa date et son historique. Vous pouvez suspendre celles que vous ne voulez pas réviser.\nSi un chapitre vient d'une étude Lichess, « Répertoire → Gérer » permet de récupérer ce qui y a changé. Votre progression et vos propres modifications sont conservées, et une ligne devenue plus longue revient en révision.\nUn répertoire de plusieurs chapitres s'ouvre en les montrant tous, en cartes ou en liste. Chacun indique ce que vous avez appris, les lignes à réviser et sa probabilité : la part des parties que ses lignes suivent jusqu'au bout.",
   "about.method.h": "Méthode de mémorisation",
   "about.method.body":
     "Avec les niveaux fixes, chaque révision sans faute fait monter la ligne d'un niveau et une faute la ramène au premier. Vous pouvez changer le nombre de niveaux, leurs noms et leurs délais.\nAvec Anki (FSRS), l'algorithme calcule la date d'après vos réponses et votre historique avec la ligne. Lors du changement, il part de l'intervalle que chaque ligne avait déjà. Le but est que vous reteniez 90 % des lignes à leur date ; à partir de 100 révisions, les délais s'adaptent aussi à votre propre mémoire.\nUne ligne est considérée comme retenue quand sa prochaine révision est dans un mois ou plus. Voici vos niveaux :",
   "about.practice.h": "Pratique",
   "about.practice.body":
-    "Vous jouez les coups de votre camp et ChessReMind répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.",
+    "Vous jouez les coups de votre camp et ChessReMind répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.\nSi vous classez les lignes d'un chapitre par « Les plus probables d'abord », toutes les séances de pratique suivent aussi cet ordre. Sinon, celles qui attendent depuis le plus longtemps passent en premier.",
   "about.read.h": "Lire",
   "about.read.body":
     "Parcourez un chapitre en arbre ou ligne par ligne, avec les boutons ou les flèches du clavier. Pour chaque position, vous voyez la fréquence du dernier coup, les résultats qui suivent et l'évaluation de Stockfish. « Meilleurs coups » demande les variantes du moteur.\nVous pouvez ajouter ou modifier la note de n'importe quel coup, supprimer une ligne, ou supprimer un coup et tout ce qui suit. Les autres lignes gardent leur progression.",
@@ -215,6 +215,13 @@ export default {
   "read.moveShare": "{san} joué dans {pct}",
   "lines.search": "Filtrer par coups (Nf3 d5…)",
   "lines.none": "Aucune ligne à afficher.",
+  "lines.order": "Ordre",
+  "lines.orderMoves": "Par coups",
+  "lines.orderLikely": "Les plus probables d'abord ({source})",
+  "lines.orderHelp": "La pratique commence aussi par les lignes les plus probables.",
+  "chapters.due": "{n} ligne à réviser|{n} lignes à réviser",
+  "chapters.likelyHelp":
+    "GM et Lichess : part de toutes les parties que chaque chapitre suit jusqu'au bout.",
   "lines.pause": "Suspendre cette ligne",
   "lines.resume": "Reprendre cette ligne",
   "lines.paused": "Suspendue",

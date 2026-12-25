@@ -101,13 +101,13 @@ export default {
   "about.intro.body": "ChessReMind te ayuda a memorizar tus aperturas de ajedrez y a recordarlas cuando juegas. Funciona en tu navegador, también sin conexión. La cuenta es opcional: guarda tus datos y los lleva a todos tus dispositivos. Puedes instalarla desde el menú del navegador.",
   "about.repertoires.h": "Repertorios, capítulos y líneas",
   "about.repertoires.body":
-    "Un repertorio es una apertura para un color, dividida en capítulos. Cada capítulo sale de un PGN con sus variantes.\nCada camino desde la primera jugada hasta el final de una variante es una línea. Lo que repasas son las líneas: cada una tiene su nivel, su fecha y su historial. Puedes pausar las que no quieras repasar.\nSi un capítulo viene de un estudio de Lichess, en «Repertorio → Gestionar» puedes traer lo que haya cambiado allí. Se conservan tu progreso y tus propios cambios, y una línea que ahora sea más larga vuelve a salir para repasar.",
+    "Un repertorio es una apertura para un color, dividida en capítulos. Cada capítulo sale de un PGN con sus variantes.\nCada camino desde la primera jugada hasta el final de una variante es una línea. Lo que repasas son las líneas: cada una tiene su nivel, su fecha y su historial. Puedes pausar las que no quieras repasar.\nSi un capítulo viene de un estudio de Lichess, en «Repertorio → Gestionar» puedes traer lo que haya cambiado allí. Se conservan tu progreso y tus propios cambios, y una línea que ahora sea más larga vuelve a salir para repasar.\nUn repertorio con varios capítulos se abre mostrándolos todos, en tarjetas o en lista. Cada uno muestra lo que has aprendido, las líneas pendientes y su probabilidad: la parte de las partidas que sus líneas siguen hasta el final.",
   "about.method.h": "Método de memorización",
   "about.method.body":
     "Con niveles fijos, cada repaso sin fallos sube la línea un nivel y un fallo la devuelve al primero. Puedes cambiar cuántos niveles hay, sus nombres y sus esperas.\nCon Anki (FSRS), el algoritmo calcula la fecha a partir de tus respuestas y de tu historial con esa línea. Al cambiar de método, parte del intervalo que cada línea ya tenía. Busca que recuerdes el 90 % de las líneas en su fecha; a partir de 100 repasos, adapta además las esperas a tu propia memoria.\nUna línea se considera retenida cuando su próximo repaso es dentro de un mes o más. Estos son tus niveles:",
   "about.practice.h": "Práctica",
   "about.practice.body":
-    "Tú juegas las jugadas de tu bando y ChessReMind responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.",
+    "Tú juegas las jugadas de tu bando y ChessReMind responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.\nSi ordenas las líneas de un capítulo por «Más probables primero», todas las sesiones de práctica siguen también ese orden. Si no, salen antes las que llevan más tiempo pendientes.",
   "about.read.h": "Leer",
   "about.read.body":
     "Recorre un capítulo como árbol o línea a línea, con los botones o con las flechas del teclado. En cada posición ves con qué frecuencia se juega la última jugada, los resultados a partir de ahí y la evaluación de Stockfish. «Mejores jugadas» pide las variantes del motor.\nPuedes añadir o cambiar la nota de cualquier jugada, eliminar una línea, o eliminar una jugada con todo lo que sigue. Las demás líneas conservan su progreso.",
@@ -214,6 +214,13 @@ export default {
   "read.moveShare": "{san} se juega un {pct}",
   "lines.search": "Filtrar por jugadas (Nf3 d5…)",
   "lines.none": "No hay líneas que mostrar.",
+  "lines.order": "Orden",
+  "lines.orderMoves": "Por jugadas",
+  "lines.orderLikely": "Más probables primero ({source})",
+  "lines.orderHelp": "Al practicar también salen antes las más probables.",
+  "chapters.due": "{n} línea pendiente|{n} líneas pendientes",
+  "chapters.likelyHelp":
+    "GM y Lichess: parte de todas las partidas que cada capítulo sigue hasta el final.",
   "lines.pause": "Pausar esta línea",
   "lines.resume": "Reanudar esta línea",
   "lines.paused": "En pausa",

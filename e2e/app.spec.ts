@@ -62,6 +62,39 @@ test("back goes up one level at a time", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Practice", exact: true })).toBeVisible();
 });
 
+test("chapters as cards or as a list, and the most likely lines first", async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 640 });
+  const game = (name: string, moves: string) =>
+    `[Event "${name}"]\n[ChapterName "${name}"]\n\n${moves} *`;
+  await importPgn(
+    page,
+    [game("1. Caro-Kann: Advance (1.e4 c6 2.d4 d5 3.e5)", "1. e4 c6 (1... e5)"), game("Other", "1. d4 d5")].join("\n\n"),
+    "Course",
+  );
+  for (const tab of ["practice", "read"]) {
+    await page.goto(`./#${tab}`);
+    await page.getByRole("button", { name: /Chapters and lines|Read chapters/ }).click();
+    const cards = page.locator(".chapter-card");
+    await expect(cards).toHaveCount(2);
+    // Side by side on the narrowest phone.
+    const [a, b] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
+    expect(a!.y).toBe(b!.y);
+    await page.getByRole("button", { name: "List", exact: true }).click();
+    await expect(page.locator(".chapter-ring")).toHaveCount(2);
+    await page.getByRole("button", { name: "Cards", exact: true }).click();
+    await cards.nth(0).click();
+    await expect(page.locator(".line-row")).toHaveCount(2);
+    await page.getByLabel("Order").selectOption("lichess");
+    await expect(page.getByText("Practice also starts with the most likely lines.")).toBeVisible();
+    const extra = await page.locator("main").evaluate((m) => m.scrollWidth - m.clientWidth);
+    expect(extra).toBeLessThanOrEqual(1);
+    await page.getByLabel("Chapter", { exact: true }).selectOption("1");
+    await expect(page.locator(".line-row")).toHaveCount(1);
+    await page.goBack();
+    await expect(cards).toHaveCount(2);
+  }
+});
+
 test("edit a chapter: notes, a move, a line", async ({ page }) => {
   page.on("dialog", (d) => d.accept());
   await importPgn(page);
