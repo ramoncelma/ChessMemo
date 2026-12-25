@@ -190,14 +190,15 @@ Lichess details that have caused bugs:
 
 ## Build and deployment
 
-**chessremind.com** (Cloudflare). Cloudflare's builds run `npm run check` and
-`npx wrangler deploy` on each push to the branch named in `CLAUDE.md`. `wrangler.jsonc` has
-the domain, the database and the server; `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are
-set in Cloudflare's dashboard. Database changes are applied first:
-`npx wrangler d1 migrations apply chessremind --remote`.
+Cloudflare's builds run `npm run check` and `npx wrangler deploy` on each push to the branch
+named in `CLAUDE.md`. `wrangler.jsonc` has the domain, the database and the server;
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set in Cloudflare's dashboard. Database
+changes are applied first: `npx wrangler d1 migrations apply chessremind --remote`.
 
-**The old site** (GitHub Pages), until the owner has moved their data:
-`.github/workflows/deploy.yml` on the default branch installs, tests, builds and publishes.
+`.github/workflows/deploy.yml` runs the tests, with the browser tests, on pushes and pull
+requests. On GitHub Pages, where the app used to be, it only publishes `oldsite/`: a notice
+with the new address, and a service worker that makes installed copies of the old app show
+it. That worker deletes the app's offline files, never what the user stored.
 
 The CSP is added by a small plugin in `vite.config.ts`, only in production builds;
 `public/_headers` adds what a `<meta>` tag can't.

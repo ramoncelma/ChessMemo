@@ -8,13 +8,10 @@ ChessReMind is a React/TypeScript PWA for memorising chess openings. It works in
 browser; a small Cloudflare Worker (`worker/`) adds Google sign-in and keeps each user's
 data in D1. The owner uses it daily with real data, on several devices.
 
-1. **A push is a release.** There is no staging: run `npm run check` first. During the
-   move to accounts there are two sites:
-   - `claude/sleepy-cray-hcqnfs` is what Cloudflare deploys to https://chessremind.com.
-   - `claude/chess-spaced-repetition-app-bH1jZ` (the default branch) deploys to
-     https://ramoncelma.github.io/ChessReMind/, which still syncs through gists. **Don't
-     merge the accounts work into it**: GitHub Pages has no server, so sync would be lost.
-     That changes only when the owner confirms their data is in the new site.
+1. **A push is a release.** Pushing to `claude/chess-spaced-repetition-app-bH1jZ` (also
+   the default branch) makes Cloudflare deploy https://chessremind.com. There is no
+   staging. Run `npm run check` first. The old address,
+   https://ramoncelma.github.io/ChessReMind/, only shows the notice in `oldsite/`.
 2. **Never lose user data.** Any change to a stored format needs a migration and a test.
 3. **Never let a token leave the device.** See "Credentials" below.
 

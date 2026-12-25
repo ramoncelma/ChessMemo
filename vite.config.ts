@@ -3,12 +3,11 @@ import type { Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
-// Sub-path the site is served from. GitHub Pages serves project sites under
-// /<repo>/, so the deploy workflow sets VITE_BASE; locally it's "/".
+// Sub-path the site is served from. VITE_BASE is only needed to host it under a folder.
 const base = process.env.VITE_BASE || "/";
 
-// GitHub Pages can't send headers, so the policy goes in a <meta> tag. Adding a
-// new API or image host means adding it here, or the browser will block it.
+// The policy goes in a <meta> tag, so that it holds wherever the files are served. Adding
+// a new API or image host means adding it here, or the browser will block it.
 const CSP = {
   "default-src": ["'none'"],
   "script-src": ["'self'"],

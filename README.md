@@ -27,7 +27,7 @@ npm run check    # type-check, tests and production build
 npm run e2e      # browser tests, on the last build
 ```
 
-Deployment and the two sites that exist during the move to accounts: see [CLAUDE.md](CLAUDE.md).
+Pushing to `claude/chess-spaced-repetition-app-bH1jZ` deploys to production.
 
 ## Credits
 

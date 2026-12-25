@@ -25,7 +25,6 @@ on every device and close old tabs.
 | Check | How | What should happen |
 | --- | --- | --- |
 | Signing in with Google | Press the button on chessremind.com, also from the installed app on iPhone | Back in the app, with your address in Settings → Accounts |
-| Moving from the old site | Download a backup there, restore it on chessremind.com while signed in | Every repertoire and its progress is there |
 | Sync between devices | Change something on one device and delete a line on another | Both end up the same |
 | Connecting to Lichess | Press the button and accept on Lichess's page | Probabilities appear |
 | Updating from a Lichess study | Import one of your own, change it on Lichess, then Repertoire → Manage → Update from Lichess | It shows the changes, and progress is kept |
@@ -43,8 +42,6 @@ before running `npm run check` and the browser tests on it.
 
 - Fit all of FSRS's parameters to the user, instead of one correction (`adapt.ts`). The review
   log has what it takes since December 2026, but it needs 1,000 reviews or more.
-- Once the owner's data is on chessremind.com: merge into the default branch, and leave on the
-  old site only a notice with the new address. Delete the old gists.
 - Redirect www.chessremind.com.
 - Sign in with Apple (needs a paid Apple developer account).
 

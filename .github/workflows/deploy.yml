@@ -1,7 +1,7 @@
-name: Deploy to GitHub Pages
+name: Test, and publish the old address
 
-# Every push to this branch goes straight to production. Pull requests are only
-# built and tested.
+# The app at chessremind.com is built and published by Cloudflare. This tests pushes and
+# pull requests, and keeps the notice at the old GitHub Pages address.
 on:
   pull_request:
   push:
@@ -36,20 +36,16 @@ jobs:
 
       - run: npm test
 
-      # Pages serves the site under /<repo>/.
       - run: npm run build
-        env:
-          VITE_BASE: /${{ github.event.repository.name }}/
 
-      # On the build that will be published, with the Chrome of the runner's image.
+      # On the production build, with the Chrome of the runner's image.
       - run: npm run e2e
-        env:
-          VITE_BASE: /${{ github.event.repository.name }}/
 
+      # The app is published by Cloudflare. GitHub Pages only says where it moved to.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request'
         with:
-          path: dist
+          path: oldsite
 
   deploy:
     needs: build
