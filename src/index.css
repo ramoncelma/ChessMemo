@@ -969,27 +969,12 @@ button.line-open:hover .line-unique {
   color: var(--bad);
 }
 
-.chapter-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
-}
-.chapter-card {
-  flex-direction: column;
-  align-items: stretch;
-  padding: 14px;
-  text-align: left;
-}
-.chapter-card-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
+.chapter-title {
+  font-weight: 650;
+  font-size: 1.05rem;
   overflow-wrap: anywhere;
-  margin-bottom: auto; /* the figures of a row of cards line up at the bottom */
 }
-.chapter-meta,
-.chapter-likely {
+.chapter-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -998,84 +983,94 @@ button.line-open:hover .line-unique {
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
-.chapter-likely strong {
+.chapter-meta strong {
   color: var(--text);
 }
-.chapter-card .chapter-meta {
-  justify-content: space-between;
-}
-.chapter-count,
 .chapter-due {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.chapter-due {
   color: var(--accent);
   font-weight: 650;
 }
-.chapter-rings {
-  display: flex;
-  flex-direction: column;
+.chapter-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 22px 14px;
 }
-.chapter-ring-row {
+.chapter-board,
+.chapter-rank {
+  flex-direction: column;
+  align-items: stretch;
   justify-content: flex-start;
-  gap: 16px;
-  padding: 14px 4px;
+  gap: 8px;
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
   text-align: left;
 }
-.chapter-ring-row + .chapter-ring-row {
-  border-top: 1px solid var(--border);
-}
-.chapter-ring {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: conic-gradient(var(--accent) var(--pct), var(--border) 0);
-}
-.chapter-ring > span {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--bg);
-  color: var(--accent);
-  font-size: 0.82rem;
-}
-.chapter-ring-text {
+.chapter-text {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+.mini-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.mini-board > span {
+  position: relative;
   min-width: 0;
-  overflow-wrap: anywhere;
+  aspect-ratio: 1;
+}
+.mini-board > .marked::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(240 180 0 / 0.5);
+}
+.mini-board img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.chapter-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.chapter-rank-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.chapter-rank-head > strong {
+  flex: none;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.chapter-rank-track {
+  display: block;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.chapter-rank-track > span {
+  display: block;
+}
+.chapter-rank-track .level-bar {
+  height: 18px;
+  border-radius: 6px;
 }
 .line-order .select {
   flex: 1;
   width: auto;
   min-width: 0;
-}
-.chapter-card-name,
-.chapter-title {
-  font-weight: 650;
-  font-size: 1.05rem;
-}
-.chapter-card-bar {
-  height: 6px;
-  border-radius: 99px;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-.chapter-card-fill {
-  display: block;
-  height: 100%;
-  background: var(--good);
 }
 .pick-chapters label {
   display: flex;

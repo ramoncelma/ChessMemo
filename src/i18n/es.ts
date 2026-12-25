@@ -101,7 +101,7 @@ export default {
   "about.intro.body": "ChessReMind te ayuda a memorizar tus aperturas de ajedrez y a recordarlas cuando juegas. Funciona en tu navegador, también sin conexión. La cuenta es opcional: guarda tus datos y los lleva a todos tus dispositivos. Puedes instalarla desde el menú del navegador.",
   "about.repertoires.h": "Repertorios, capítulos y líneas",
   "about.repertoires.body":
-    "Un repertorio es una apertura para un color, dividida en capítulos. Cada capítulo sale de un PGN con sus variantes.\nCada camino desde la primera jugada hasta el final de una variante es una línea. Lo que repasas son las líneas: cada una tiene su nivel, su fecha y su historial. Puedes pausar las que no quieras repasar.\nSi un capítulo viene de un estudio de Lichess, en «Repertorio → Gestionar» puedes traer lo que haya cambiado allí. Se conservan tu progreso y tus propios cambios, y una línea que ahora sea más larga vuelve a salir para repasar.\nUn repertorio con varios capítulos se abre mostrándolos todos, en tarjetas o en lista. Cada uno muestra lo que has aprendido, las líneas pendientes y su probabilidad: la parte de las partidas que sus líneas siguen hasta el final.",
+    "Un repertorio es una apertura para un color, dividida en capítulos. Cada capítulo sale de un PGN con sus variantes.\nCada camino desde la primera jugada hasta el final de una variante es una línea. Lo que repasas son las líneas: cada una tiene su nivel, su fecha y su historial. Puedes pausar las que no quieras repasar.\nSi un capítulo viene de un estudio de Lichess, en «Repertorio → Gestionar» puedes traer lo que haya cambiado allí. Se conservan tu progreso y tus propios cambios, y una línea que ahora sea más larga vuelve a salir para repasar.\nUn repertorio con varios capítulos se abre mostrándolos todos, con un tablero para cada uno, en la posición de la que trata, u ordenados por probabilidad. Cada uno muestra lo que has aprendido, las líneas pendientes y su probabilidad: la parte de las partidas que sus líneas siguen hasta el final. Los colores son los niveles de sus líneas.",
   "about.method.h": "Método de memorización",
   "about.method.body":
     "Con niveles fijos, cada repaso sin fallos sube la línea un nivel y un fallo la devuelve al primero. Puedes cambiar cuántos niveles hay, sus nombres y sus esperas.\nCon Anki (FSRS), el algoritmo calcula la fecha a partir de tus respuestas y de tu historial con esa línea. Al cambiar de método, parte del intervalo que cada línea ya tenía. Busca que recuerdes el 90 % de las líneas en su fecha; a partir de 100 repasos, adapta además las esperas a tu propia memoria.\nUna línea se considera retenida cuando su próximo repaso es dentro de un mes o más. Estos son tus niveles:",
@@ -219,6 +219,7 @@ export default {
   "lines.orderLikely": "Más probables primero ({source})",
   "lines.orderHelp": "Al practicar también salen antes las más probables.",
   "chapters.due": "{n} línea pendiente|{n} líneas pendientes",
+  "chapters.unknown": "Aún no se conocen sus probabilidades.",
   "chapters.likelyHelp":
     "GM y Lichess: parte de todas las partidas que cada capítulo sigue hasta el final.",
   "lines.pause": "Pausar esta línea",
@@ -403,8 +404,8 @@ export default {
   "settings.tab.about": "Ayuda",
   "settings.auto": "Automático",
   "settings.chapterView": "Mostrar los capítulos como",
-  "settings.viewList": "Lista",
-  "settings.viewGrid": "Tarjetas",
+  "settings.viewBoards": "Posiciones",
+  "settings.viewLikely": "Probabilidad",
   "pref.vacation": "Modo vacaciones",
   "pref.vacationSince": "De vacaciones desde el {date}",
   "pref.vacationHelp":

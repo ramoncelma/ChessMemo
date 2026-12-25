@@ -93,9 +93,10 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 
 ### Reading and Explorer
 
-- X0. A repertoire with several chapters opens on all of them, in Practice and in Read, as
-  cards (the default) or as a list with progress rings; not only as a dropdown, which stays
-  inside a chapter to jump to another (owner decision).
+- X0. A repertoire with several chapters opens on all of them, in Practice and in Read: with
+  a board each, in the position the chapter is about (the default), or ranked by probability
+  with bars. Not only as a dropdown, which stays inside a chapter to jump to another. It must
+  not look like Chessable: no cards with a progress bar, no progress rings (owner decision).
 - X1. Read a chapter as a tree or line by line. Each move shows its frequency, results and
   score. Lines are listed as in Practice.
 - X2. Explorer: a free board with at most 10 moves. Columns: in repertoire, move, number

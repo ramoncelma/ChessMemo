@@ -5,7 +5,7 @@ import { go, swap, up } from "../route";
 import { updateSettings, useSettings } from "../settings";
 import type { Line, Study } from "../types";
 import type { StudyActions } from "../useStudies";
-import { ChapterGrid } from "./ChapterGrid";
+import { ChapterOverview } from "./ChapterOverview";
 import { BackButton, CoverageLine, JobsLine, LineText, Segmented, toast } from "./ui";
 
 // Chapter choice + list of its lines: the common body of Practice and Read.
@@ -57,12 +57,12 @@ export function ChapterLines({
           label={t("settings.chapterView")}
           value={chapterView}
           options={[
-            { value: "grid", label: t("settings.viewGrid") },
-            { value: "rings", label: t("settings.viewList") },
+            { value: "boards", label: t("settings.viewBoards") },
+            { value: "likely", label: t("settings.viewLikely") },
           ]}
           onChange={(v) => updateSettings({ chapterView: v })}
         />
-        <ChapterGrid study={study} view={chapterView} onPick={pick} />
+        <ChapterOverview study={study} onPick={pick} />
       </div>
     );
 

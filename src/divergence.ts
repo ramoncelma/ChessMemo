@@ -1,5 +1,5 @@
 import { weightOf } from "./coverage";
-import type { Line } from "./types";
+import type { Line, LineMove } from "./types";
 import type { Source } from "./weights";
 
 // Lines sorted so that siblings of the same variation sit together.
@@ -21,6 +21,25 @@ export function byLikelihood(source: Source): (a: Line, b: Line) => number {
   const other = source === "gm" ? "lichess" : "gm";
   const of = (l: Line, s: Source) => weightOf(l, s) ?? -1;
   return (a, b) => of(b, source) - of(a, source) || of(b, other) - of(a, other);
+}
+
+// The move that best tells what a chapter is about: follow its lines while most of them agree.
+const TYPICAL_PLIES = 12;
+export function typicalMove(lines: Line[]): LineMove | undefined {
+  let group = lines;
+  let last: LineMove | undefined;
+  for (let ply = 0; ply < TYPICAL_PLIES; ply++) {
+    const next = new Map<string, Line[]>();
+    for (const l of group) {
+      const san = l.moves[ply]?.san;
+      if (san) next.set(san, [...(next.get(san) ?? []), l]);
+    }
+    const most = [...next.values()].sort((a, b) => b.length - a.length)[0];
+    if (!most || most.length < lines.length * 0.6) break;
+    group = most;
+    last = most[0].moves[ply];
+  }
+  return last;
 }
 
 // For lines already in sortBySan order: how many leading plies each one shares

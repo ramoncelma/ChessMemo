@@ -101,7 +101,7 @@ export default {
   "about.intro.body": "ChessReMind t'ajuda a memoritzar les teves obertures d'escacs i a recordar-les quan jugues. Funciona al teu navegador, també sense connexió. El compte és opcional: desa les teves dades i les porta a tots els dispositius. La pots instal·lar des del menú del navegador.",
   "about.repertoires.h": "Repertoris, capítols i línies",
   "about.repertoires.body":
-    "Un repertori és una obertura per a un color, dividida en capítols. Cada capítol surt d'un PGN amb les seves variants.\nCada camí des de la primera jugada fins al final d'una variant és una línia. El que repasses són les línies: cadascuna té el seu nivell, la seva data i el seu historial. Pots pausar les que no vulguis repassar.\nSi un capítol ve d'un estudi de Lichess, a «Repertori → Gestiona» pots portar el que hi hagi canviat. Es conserven el teu progrés i els teus canvis, i una línia que ara sigui més llarga torna a sortir per repassar.\nUn repertori amb diversos capítols s'obre mostrant-los tots, en targetes o en llista. Cadascun mostra el que has après, les línies pendents i la seva probabilitat: la part de les partides que les seves línies segueixen fins al final.",
+    "Un repertori és una obertura per a un color, dividida en capítols. Cada capítol surt d'un PGN amb les seves variants.\nCada camí des de la primera jugada fins al final d'una variant és una línia. El que repasses són les línies: cadascuna té el seu nivell, la seva data i el seu historial. Pots pausar les que no vulguis repassar.\nSi un capítol ve d'un estudi de Lichess, a «Repertori → Gestiona» pots portar el que hi hagi canviat. Es conserven el teu progrés i els teus canvis, i una línia que ara sigui més llarga torna a sortir per repassar.\nUn repertori amb diversos capítols s'obre mostrant-los tots, amb un tauler per a cadascun, en la posició de què tracta, o ordenats per probabilitat. Cadascun mostra el que has après, les línies pendents i la seva probabilitat: la part de les partides que les seves línies segueixen fins al final. Els colors són els nivells de les seves línies.",
   "about.method.h": "Mètode de memorització",
   "about.method.body":
     "Amb nivells fixos, cada repàs sense errors puja la línia un nivell i un error la torna al primer. Pots canviar quants nivells hi ha, els noms i les esperes.\nAmb Anki (FSRS), l'algorisme calcula la data a partir de les teves respostes i del teu historial amb aquella línia. En canviar de mètode, parteix de l'interval que cada línia ja tenia. Busca que recordis el 90 % de les línies en la seva data; a partir de 100 repassos, també adapta les esperes a la teva memòria.\nUna línia es considera retinguda quan el pròxim repàs és d'aquí a un mes o més. Aquests són els teus nivells:",
@@ -219,6 +219,7 @@ export default {
   "lines.orderLikely": "Més probables primer ({source})",
   "lines.orderHelp": "En practicar també surten abans les més probables.",
   "chapters.due": "{n} línia pendent|{n} línies pendents",
+  "chapters.unknown": "Encara no se'n coneixen les probabilitats.",
   "chapters.likelyHelp":
     "GM i Lichess: part de totes les partides que cada capítol segueix fins al final.",
   "lines.pause": "Pausa aquesta línia",
@@ -403,8 +404,8 @@ export default {
   "settings.tab.about": "Ajuda",
   "settings.auto": "Automàtic",
   "settings.chapterView": "Mostra els capítols com a",
-  "settings.viewList": "Llista",
-  "settings.viewGrid": "Targetes",
+  "settings.viewBoards": "Posicions",
+  "settings.viewLikely": "Probabilitat",
   "pref.vacation": "Mode vacances",
   "pref.vacationSince": "De vacances des del {date}",
   "pref.vacationHelp":

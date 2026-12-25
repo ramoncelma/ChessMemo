@@ -82,10 +82,11 @@ it("falls back to safe settings", () => {
   expect(s.srsLevels.length).toBeGreaterThan(1);
 });
 
-it("whoever had the chapters as a dropdown now gets the cards", () => {
-  expect(sanitizeSettings({ chapterView: "list" }).chapterView).toBe("grid");
-  expect(sanitizeSettings({ chapterView: "rings", lineOrder: "likely" })).toMatchObject({
-    chapterView: "rings",
+it("whoever had the chapters as a dropdown or as cards now gets the boards", () => {
+  for (const old of ["list", "grid"])
+    expect(sanitizeSettings({ chapterView: old }).chapterView).toBe("boards");
+  expect(sanitizeSettings({ chapterView: "likely", lineOrder: "likely" })).toMatchObject({
+    chapterView: "likely",
     lineOrder: "likely",
   });
   expect(sanitizeSettings({ lineOrder: "x" }).lineOrder).toBe("moves");

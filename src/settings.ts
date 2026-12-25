@@ -75,7 +75,7 @@ export const LICHESS_FIRST_YEAR = 2010;
 // to it as a secondary number — this just picks which one is "primary".
 export type WeightRankingSource = "gm" | "lichess";
 
-export type ChapterView = "grid" | "rings"; // cards, or a list with progress rings
+export type ChapterView = "boards" | "likely"; // a board each, or ranked by probability
 // In lists and in practice: by their moves (practice: by date), or the most likely first,
 // according to `weightRankingSource`.
 export type LineOrder = "moves" | "likely";
@@ -176,7 +176,7 @@ const DEFAULTS: Settings = {
   localEngine: true,
   replayFromStartOnMiss: false,
   vacationStartedAt: null,
-  chapterView: "grid",
+  chapterView: "boards",
   lineOrder: "moves",
   forgiveIfEngineEquivalent: false,
   forgiveCpTolerance: 20,
@@ -294,8 +294,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     replayFromStartOnMiss: bool(r.replayFromStartOnMiss, false),
     vacationStartedAt:
       typeof r.vacationStartedAt === "number" ? r.vacationStartedAt : null,
-    // "list" was a dropdown, and the default: whoever had it now gets the cards.
-    chapterView: oneOf<ChapterView>(r.chapterView, ["grid", "rings"], d.chapterView),
+    // Earlier versions stored "list" (a dropdown) or "grid"; both now get the boards.
+    chapterView: oneOf<ChapterView>(r.chapterView, ["boards", "likely"], d.chapterView),
     lineOrder: oneOf<LineOrder>(r.lineOrder, ["moves", "likely"], d.lineOrder),
     forgiveIfEngineEquivalent: bool(r.forgiveIfEngineEquivalent, false),
     forgiveCpTolerance: num(r.forgiveCpTolerance, d.forgiveCpTolerance, 1, 500),

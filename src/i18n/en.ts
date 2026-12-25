@@ -99,7 +99,7 @@ export default {
   "about.intro.body": "ChessReMind helps you memorise your chess openings and remember them when you play. It runs in your browser and works without a connection. An account is optional: it keeps your data safe and on all your devices. You can install it from the browser menu.",
   "about.repertoires.h": "Repertoires, chapters and lines",
   "about.repertoires.body":
-    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.\nA repertoire with several chapters opens on all of them, as cards or as a list. Each one shows what you've learned, the lines due and its probability: the share of games that its lines follow to the end.",
+    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.\nA repertoire with several chapters opens on all of them, as a board each, with the position it's about, or ordered by probability. Each one shows what you've learned, the lines due and its probability: the share of games that its lines follow to the end. The colours are the levels of its lines.",
   "about.method.h": "Memorisation method",
   "about.method.body":
     "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had. It aims for you to remember 90% of lines on their date; after 100 reviews it also adapts the waits to your own memory.\nA line counts as retained when its next review is a month or more away. These are your levels:",
@@ -216,6 +216,7 @@ export default {
   "lines.orderLikely": "Most likely first ({source})",
   "lines.orderHelp": "Practice also starts with the most likely lines.",
   "chapters.due": "{n} line due|{n} lines due",
+  "chapters.unknown": "Their probabilities aren't known yet.",
   "chapters.likelyHelp":
     "GM and Lichess: share of all games that each chapter follows to the end.",
   "lines.pause": "Pause this line",
@@ -398,8 +399,8 @@ export default {
   "settings.tab.about": "Help",
   "settings.auto": "Automatic",
   "settings.chapterView": "Chapters shown as",
-  "settings.viewList": "List",
-  "settings.viewGrid": "Cards",
+  "settings.viewBoards": "Positions",
+  "settings.viewLikely": "Probability",
   "pref.vacation": "Vacation mode",
   "pref.vacationSince": "On vacation since {date}",
   "pref.vacationHelp":

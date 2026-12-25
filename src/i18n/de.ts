@@ -102,7 +102,7 @@ export default {
   "about.intro.body": "ChessReMind hilft dir, deine Schacheröffnungen zu lernen und dich beim Spielen an sie zu erinnern. Es läuft in deinem Browser, auch ohne Verbindung. Ein Konto ist freiwillig: Es bewahrt deine Daten auf und bringt sie auf alle deine Geräte. Du kannst die App über das Browsermenü installieren.",
   "about.repertoires.h": "Repertoires, Kapitel und Linien",
   "about.repertoires.body":
-    "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.\nEin Repertoire mit mehreren Kapiteln zeigt beim Öffnen alle, als Karten oder als Liste. Bei jedem siehst du, was du gelernt hast, die fälligen Linien und seine Häufigkeit: den Anteil der Partien, denen seine Linien bis zum Ende folgen.",
+    "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.\nEin Repertoire mit mehreren Kapiteln zeigt beim Öffnen alle, mit je einem Brett in der Stellung, um die es geht, oder nach Häufigkeit geordnet. Bei jedem siehst du, was du gelernt hast, die fälligen Linien und seine Häufigkeit: den Anteil der Partien, denen seine Linien bis zum Ende folgen. Die Farben sind die Stufen seiner Linien.",
   "about.method.h": "Lernmethode",
   "about.method.body":
     "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte. Ziel ist, dass du zum Termin 90 % der Linien noch weißt; ab 100 Wiederholungen passt er die Wartezeiten auch an dein eigenes Gedächtnis an.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
@@ -221,6 +221,7 @@ export default {
   "lines.orderLikely": "Häufigste zuerst ({source})",
   "lines.orderHelp": "Auch beim Üben kommen die häufigsten Linien zuerst.",
   "chapters.due": "{n} Linie fällig|{n} Linien fällig",
+  "chapters.unknown": "Ihre Häufigkeiten sind noch nicht bekannt.",
   "chapters.likelyHelp":
     "GM und Lichess: Anteil aller Partien, denen jedes Kapitel bis zum Ende folgt.",
   "lines.pause": "Linie pausieren",
@@ -404,8 +405,8 @@ export default {
   "settings.tab.about": "Hilfe",
   "settings.auto": "Automatisch",
   "settings.chapterView": "Kapitel anzeigen als",
-  "settings.viewList": "Liste",
-  "settings.viewGrid": "Karten",
+  "settings.viewBoards": "Stellungen",
+  "settings.viewLikely": "Häufigkeit",
   "pref.vacation": "Urlaubsmodus",
   "pref.vacationSince": "Im Urlaub seit {date}",
   "pref.vacationHelp":

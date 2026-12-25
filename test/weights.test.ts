@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { positionKey } from "../src/chessUtil";
 import { coverage } from "../src/coverage";
-import { byLikelihood } from "../src/divergence";
+import { byLikelihood, typicalMove } from "../src/divergence";
 import { RequestQueue, RetryLater } from "../src/requestQueue";
 import { setLichessToken, updateSettings } from "../src/settings";
 import {
@@ -85,6 +85,13 @@ describe("most likely first", () => {
     updateSettings({ lineOrder: "likely" });
     expect(due()).toBe("e5 c5 d5 a5 b5");
   });
+});
+
+it("a chapter's position is the last one most of its lines agree on", () => {
+  const at = (pgn: string) => typicalMove(makeStudy(pgn).lines)?.san;
+  expect(at("1. d4 (1. g3 g6) 1... Nf6 2. Bg5 e6 (2... c5) (2... d5)")).toBe("Bg5");
+  expect(at("1. e4 e5 2. Nf3")).toBe("Nf3");
+  expect(typicalMove([])).toBeUndefined();
 });
 
 describe("explorer requests", () => {

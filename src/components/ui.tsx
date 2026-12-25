@@ -177,24 +177,33 @@ export function LevelBadge({ level }: { level: number }) {
   );
 }
 
+// How many lines are at each level, by colour.
+export function LevelStrip({ lines }: { lines: Line[] }) {
+  const t = useT();
+  const r = retention(lines);
+  return (
+    <span className="level-bar" aria-hidden="true">
+      {r.levels.map((n, i) =>
+        n > 0 ? (
+          <span
+            key={i}
+            className={`level-seg lvl-${Math.min(i, 8)}`}
+            style={{ width: `${(n / r.total) * 100}%` }}
+            title={`${levelName(t, i)}: ${n}`}
+          />
+        ) : null,
+      )}
+    </span>
+  );
+}
+
 export function LevelBar({ lines }: { lines: Line[] }) {
   const t = useT();
   const r = retention(lines);
   if (r.total === 0) return null;
   return (
     <div className="levels">
-      <div className="level-bar" aria-hidden="true">
-        {r.levels.map((n, i) =>
-          n > 0 ? (
-            <span
-              key={i}
-              className={`level-seg lvl-${Math.min(i, 8)}`}
-              style={{ width: `${(n / r.total) * 100}%` }}
-              title={`${levelName(t, i)}: ${n}`}
-            />
-          ) : null,
-        )}
-      </div>
+      <LevelStrip lines={lines} />
       <span className="muted small">{t("practice.retainedPct", { n: r.retainedPct })}</span>
     </div>
   );
