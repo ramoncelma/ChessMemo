@@ -1,6 +1,6 @@
 import type { PieceSet } from "./settings";
 
-// Who drew each set, as Lichess's COPYING.md says for the commit that `Board.tsx` uses.
+// Who drew each set, as Lichess's COPYING.md says for the commit that `pieces.ts` uses.
 // Several licences require saying so. `null`: "free for personal non commercial use".
 const GPL = ["GPL v2+", "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html"] as const;
 const AGPL = ["AGPL v3+", "https://www.gnu.org/licenses/agpl-3.0.html"] as const;

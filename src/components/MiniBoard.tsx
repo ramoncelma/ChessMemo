@@ -1,6 +1,6 @@
+import { pieceUrl } from "../pieces";
 import { themeById, useSettings } from "../settings";
 import type { Orientation } from "../types";
-import { pieceUrl } from "./Board";
 
 const FILES = "abcdefgh";
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Chessboard, type PieceRenderObject } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
 import { useT } from "../i18n";
+import { pieceUrl } from "../pieces";
 import { themeById, useSettings, type PieceSet } from "../settings";
 import type { Orientation } from "../types";
 
@@ -15,13 +16,6 @@ interface Props {
   hintSquare?: string;
   arrows?: BoardArrow[];
 }
-
-// Lichess piece sets, pinned to a commit so the files can't change under us.
-// The service worker keeps the ones in use for offline play.
-const PIECES =
-  "https://cdn.jsdelivr.net/gh/lichess-org/lila@f3f61203e7843c2c7ede71f48a130f0caa808b3c/public/piece";
-
-export const pieceUrl = (set: PieceSet, code: string) => `${PIECES}/${set}/${code}.svg`;
 
 function renderers(set: PieceSet): PieceRenderObject {
   const out: PieceRenderObject = {};

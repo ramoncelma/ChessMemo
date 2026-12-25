@@ -1,4 +1,5 @@
-import { Board, pieceUrl } from "../../components/Board";
+import { Board } from "../../components/Board";
+import { pieceUrl } from "../../pieces";
 import { Field, Segmented } from "../../components/ui";
 import { LANGS, useT, type Lang } from "../../i18n";
 import { PIECE_CREDITS } from "../../pieceCredits";
