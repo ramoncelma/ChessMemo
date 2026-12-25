@@ -345,7 +345,7 @@ test("two tabs syncing don't take each other for another device", async ({ page,
   for (const name of ["First", "Second", "Third"]) expect(cloud).toContain(name);
 
   // Signing out clears the device, in every tab.
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(other.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
   await other.goto("./#practice");
   await expect(other.getByText("Nothing to practice")).toBeVisible();
@@ -398,6 +398,21 @@ test("update a repertoire when its Lichess study changes", async ({ page, contex
   await page.getByRole("button", { name: "Edit", exact: true }).first().click();
   await page.getByRole("button", { name: "Next move" }).click();
   await expect(page.getByText("My own note")).toBeVisible();
+});
+
+test("sign out on all devices, and see who drew the pieces", async ({ page, server }) => {
+  await page.goto("./#settings/sync");
+  await page.getByRole("link", { name: "Sign in with Google" }).click();
+  const button = page.getByRole("button", { name: "Sign out on all devices" });
+  await expect(button).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await button.click();
+  await expect(page.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
+  expect(server.rows("SELECT * FROM sessions")).toHaveLength(0);
+
+  await page.goto("./#settings/appearance");
+  await page.getByText("Who drew the pieces").click();
+  await expect(page.getByRole("link", { name: "CC BY-NC-SA 4.0" })).toHaveCount(4);
 });
 
 test("the old site's notice lets people take their repertoires to the new one", async ({ page }) => {

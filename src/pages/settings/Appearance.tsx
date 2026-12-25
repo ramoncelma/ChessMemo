@@ -1,6 +1,7 @@
 import { Board, pieceUrl } from "../../components/Board";
 import { Field, Segmented } from "../../components/ui";
 import { LANGS, useT, type Lang } from "../../i18n";
+import { PIECE_CREDITS } from "../../pieceCredits";
 import { BOARD_THEMES, PIECE_SETS, updateSettings, useSettings } from "../../settings";
 
 const PREVIEW = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
@@ -89,6 +90,26 @@ export function Appearance() {
             </button>
           ))}
         </div>
+        <details>
+          <summary>{t("settings.pieceCredits")}</summary>
+          <ul className="muted small">
+            {PIECE_SETS.map((set) => {
+              const { author, licence } = PIECE_CREDITS[set];
+              return (
+                <li key={set}>
+                  {set}: {author} ·{" "}
+                  {licence ? (
+                    <a href={licence[1]} target="_blank" rel="noopener noreferrer">
+                      {licence[0]}
+                    </a>
+                  ) : (
+                    t("settings.nonCommercial")
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       </section>
     </>
   );

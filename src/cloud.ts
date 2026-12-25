@@ -123,6 +123,10 @@ export const endSession = async (): Promise<void> => {
   ok(await request("/api/logout", { method: "POST" }));
 };
 
+export const endAllSessions = async (): Promise<void> => {
+  ok(await request("/api/logout-all", { method: "POST" }));
+};
+
 export const removeAccount = async (): Promise<void> => {
   ok(await request("/api/account", { method: "DELETE" }));
 };

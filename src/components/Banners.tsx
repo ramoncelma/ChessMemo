@@ -124,12 +124,14 @@ export function SyncBanner({ onOpenSettings }: { onOpenSettings: () => void }) {
         const name = s.detail;
         return (
           <div className="banner warn" role="alert">
-            <span>{t("account.otherAccount", { name })}</span>
+            <span>{t(s.recreated ? "account.recreated" : "account.otherAccount", { name })}</span>
             <button
               className="small"
               disabled={busy}
               onClick={() =>
-                confirm(t("account.removeConfirm", { name })) &&
+                confirm(
+                  t(s.recreated ? "account.recreatedConfirm" : "account.removeConfirm", { name }),
+                ) &&
                 void run(async () => {
                   await clearDevice();
                   window.location.replace("?signin=ok#settings/sync");

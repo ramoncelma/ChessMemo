@@ -33,7 +33,10 @@ Reviewed in December 2026, before accounts were added; updated when they were.
 - The session cookie is `__Host-`, `HttpOnly`, `Secure` and `SameSite=Lax`; the database
   keeps only its SHA-256. Changes are refused from any other `Origin`.
 - Every query for data is filtered by the session's user. Answers are `no-store`.
-- Deleting the account removes every row of it.
+- Deleting the account removes every row of it. "Sign out on all devices" ends every session.
+- The server logs errors only, not requests, so no IP addresses are kept.
+- Outside the code, in Cloudflare: a limit of requests per IP address, TLS 1.2 or later, and a
+  DMARC record against mail that pretends to come from the domain.
 - A device's data is never mixed with another account's, and signing out removes it.
 - Signing in to Lichess asks for no permissions. It only accepts a reply to a request made on
   this device (`state`), once, and the code is useless without a secret that never goes in an
@@ -51,8 +54,9 @@ Reviewed in December 2026, before accounts were added; updated when they were.
 | Risk | Why | What can be done |
 | --- | --- | --- |
 | Whoever runs the server can read users' data | It isn't encrypted beyond Cloudflare's own encryption at rest | Protect the Cloudflare and GitHub accounts with two-step verification |
-| The account and the Lichess token can be used by someone with access to the unlocked device or a malicious browser extension | The browser holds them | Sign out on shared computers |
+| The account and the Lichess token can be used by someone with access to the unlocked device or a malicious browser extension | The browser holds them | Sign out on shared computers; "Sign out on all devices" if one is lost, though it keeps its data |
 | Anyone with a Google account can create one here and fill its 10 MB | No limit on accounts | Watch the database's size; add a limit if it's abused |
+| Someone with many IP addresses could use up the day's 100,000 free requests | The limit is per address | Sync stops until midnight UTC and the app keeps working. Move to the paid plan, or block them in Cloudflare |
 | A lost or damaged database | One copy, plus D1's Time Travel | Devices keep their data; backups from Settings → Accounts |
 | Cloudflare, Google, Lichess, Chess.com and jsDelivr see the user's IP address and requests | Necessary for those features | Don't use the feature |
 

@@ -291,6 +291,33 @@ describe("cloud sync", () => {
     expect(await ids()).toEqual(["b"]);
   });
 
+  it("signing out everywhere ends the other devices' sessions, and needs one here", async () => {
+    await device("a");
+    await signIn();
+    const phone = new Map<string, string>();
+    await server.signIn("me", {}, phone);
+    await signOut(true);
+    expect(await ids()).toEqual([]);
+    expect((await server.handle("/api/me", {}, phone)).status).toBe(401);
+    await signIn();
+    server.exec("DELETE FROM sessions");
+    await expect(signOut(true)).rejects.toMatchObject({ code: "auth" });
+    expect(await ids()).toEqual(["a"]); // not told that it worked
+  });
+
+  it("explains it when the account was deleted and created again", async () => {
+    await device("a");
+    await signIn();
+    const phone = new Map<string, string>();
+    await server.signIn("me", {}, phone);
+    await server.handle("/api/account", { method: "DELETE", headers: asOwner() }, phone);
+    await syncOnStart();
+    expect(getSyncState()).toMatchObject({ code: "auth" });
+    await signIn();
+    expect(getSyncState()).toMatchObject({ code: "other-account", recreated: true });
+    expect(await ids()).toEqual(["a"]);
+  });
+
   it("doesn't clear the device if what's pending can't be uploaded", async () => {
     await device("a");
     await signIn();
@@ -318,7 +345,9 @@ describe("cloud sync", () => {
     await signIn("ana");
     server.cookies.clear();
     await signIn("bob");
-    expect(getSyncState()).toMatchObject({ kind: "error", code: "other-account", detail: "ana@example.com" });
+    expect(getSyncState()).toMatchObject({
+      kind: "error", code: "other-account", detail: "ana@example.com", recreated: false,
+    });
     expect(getAccount()?.email).toBe("ana@example.com");
     // Nothing Ana's screen offers may touch Bob's account.
     for (const action of [() => pushToCloud(), () => pushToCloud(true), pullFromCloud, deleteAccount])

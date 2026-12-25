@@ -100,7 +100,9 @@ presses "Upload now", and read in the background. If it fails, the user's data s
 has data combines it with the account's copy. Signing out uploads what's pending (and
 refuses if it can't), then removes the data and the Lichess token from the device. If
 another account signs in on a device that wasn't signed out, nothing is mixed: the app
-offers to remove the local data.
+offers to remove the local data. If both have the same address, the person deleted the account
+and made it again, and the notice says so. "Sign out on all devices" ends every session; the
+other devices keep their data, because nothing can be removed from them remotely.
 
 ## The server
 
@@ -113,9 +115,10 @@ running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
 | `GET /api/me` | Who is signed in; extends a session past half its 180 days. |
 | `GET /api/sync` | The revision of each document. |
 | `GET`, `PUT /api/data`, `/api/stats` | A document. `PUT` says which revision it replaces in `X-Expected-Revision` (`none`, `any` or the revision) and gets 412 otherwise. It can name the new one in `X-Revision` (a UUID). Up to 10 MB gzipped. |
-| `POST /api/logout`, `DELETE /api/account` | End the session; delete the account and all its data. |
+| `POST /api/logout`, `/api/logout-all` | End this session; end all the user's sessions. |
+| `DELETE /api/account` | Delete the account and all its data. |
 
-`/api/sync`, the documents and `/api/account` also need `X-Account`, the id of the account the
+`/api/sync`, the documents, `/api/logout-all` and `/api/account` also need `X-Account`, the id of the account the
 device's data belongs to, and get 409 if the session is someone else's.
 
 D1 tables: `users`, `sessions` (hashes), `documents` (current revision) and `chunks` (the
@@ -206,7 +209,10 @@ named in `CLAUDE.md`. `wrangler.jsonc` has the domain, the database and the serv
 `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set in Cloudflare's dashboard. Database
 changes are applied first: `npx wrangler d1 migrations apply chessremind --remote`.
 
-Set in Cloudflare's dashboard, not in this repository: "Always Use HTTPS"; a redirect rule
+Set in Cloudflare's dashboard, not in this repository: "Always Use HTTPS"; TLS 1.2 or later; a
+rate limit of 30 requests in 10 seconds per IP address to `/api/` and `/auth/` (the free plan
+allows one such rule), which answers 429; a DMARC record that rejects mail claiming to come
+from this domain, which sends none (change it before sending any); a redirect rule
 from `www.chessremind.com` to `chessremind.com`, with a proxied `AAAA 100::` record for `www`;
 and Email Routing, which forwards `privacy@chessremind.com`, the privacy page's contact.
 

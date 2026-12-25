@@ -184,10 +184,20 @@ function SignedIn({ busy, run }: { busy: boolean; run: Run }) {
             className="link small"
             disabled={busy}
             onClick={() =>
-              confirm(t("account.signOutConfirm")) && void run(signOut, undefined, true)
+              confirm(t("account.signOutConfirm")) && void run(() => signOut(), undefined, true)
             }
           >
             {t("account.signOut")}
+          </button>
+          <button
+            className="link small"
+            disabled={busy}
+            onClick={() =>
+              confirm(t("account.signOutAllConfirm")) &&
+              void run(() => signOut(true), undefined, true)
+            }
+          >
+            {t("account.signOutAll")}
           </button>
         </div>
       </div>

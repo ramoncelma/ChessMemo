@@ -12,6 +12,7 @@ import {
 } from "./backup";
 import {
   ACCOUNT_KEY,
+  endAllSessions,
   endSession,
   fetchAccount,
   fetchRevisions,
@@ -64,7 +65,8 @@ export type SyncState =
   | { kind: "offline" }
   | { kind: "stale" } // another device pushed; reload to get it
   | { kind: "conflict" }
-  | { kind: "error"; code: SyncErrorCode; detail: string };
+  // `recreated`: the other account is the same person's, who deleted the first one.
+  | { kind: "error"; code: SyncErrorCode; detail: string; recreated?: boolean };
 
 const listeners = new Set<() => void>();
 let state: SyncState = { kind: getAccount() ? "ok" : "off" };
@@ -77,6 +79,12 @@ export function subscribeSync(fn: () => void): () => void {
 function setState(next: SyncState) {
   state = next;
   for (const fn of listeners) fn();
+}
+
+// This device's data belongs to `mine`, and the session is another account's.
+function otherAccount(mine: Account, signedIn: Account) {
+  const recreated = mine.email === signedIn.email;
+  setState({ kind: "error", code: "other-account", detail: mine.email, recreated });
 }
 
 function fail(err: unknown): SyncError {
@@ -131,13 +139,15 @@ export async function clearDevice(): Promise<void> {
   await forgetAccount();
 }
 
-// Rejects, changing nothing, if there are changes that can't be uploaded.
-export async function signOut(): Promise<void> {
+// Rejects, changing nothing, if there are changes that can't be uploaded. With
+// `everywhere`, the other devices keep their data but stop syncing.
+export async function signOut(everywhere = false): Promise<void> {
   if (getAccount() && getLocalChange() > 0) await pushToCloud();
   try {
-    await endSession();
+    await (everywhere ? endAllSessions() : endSession());
   } catch (err) {
-    if (!(err instanceof SyncError && err.code === "auth")) throw fail(err);
+    // Without a session there's nothing to end here, but the others can't be ended either.
+    if (everywhere || !(err instanceof SyncError && err.code === "auth")) throw fail(err);
   }
   await clearDevice();
 }
@@ -392,7 +402,7 @@ export async function syncOnStart(signedIn = false): Promise<void> {
       const known = getAccount();
       if (known && known.id !== account.id) {
         // Never mix two people's data.
-        setState({ kind: "error", code: "other-account", detail: known.email });
+        otherAccount(known, account);
         return;
       }
       saveAccount({ lastSyncedAt: 0, ...known, ...account });
@@ -419,7 +429,7 @@ async function start(p: Profile): Promise<void> {
     // The cookie may belong to another account by now.
     const account = await fetchAccount();
     if (account.id !== p.id) {
-      setState({ kind: "error", code: "other-account", detail: p.email });
+      otherAccount(p, account);
       return;
     }
     const basis = { revision: await storedRevision() };

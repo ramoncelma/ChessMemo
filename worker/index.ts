@@ -332,6 +332,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
   // and one person's data must never be written over, or into, another's.
   if (request.headers.get("X-Account") !== user.id) return json({ error: "other-account" }, 409);
   if (method === "GET" && pathname === "/api/sync") return revisions(env, user);
+  if (method === "POST" && pathname === "/api/logout-all") {
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
+    return json({}, 200, { "Set-Cookie": cookie(SESSION, "", 0) });
+  }
   const kind = KINDS.find((k) => pathname === `/api/${k}`);
   if (kind && method === "GET") return readDocument(env, user, kind);
   if (kind && method === "PUT") return writeDocument(env, user, kind, request);

@@ -162,6 +162,19 @@ describe("data", () => {
       expect((await server.handle(path, { method, headers: { Origin: "https://evil.example" } })).status).toBe(403);
   });
 
+  it("signs out every device of the user, and nobody else's", async () => {
+    const server = new TestServer();
+    const phone = new Map<string, string>();
+    const bob = new Map<string, string>();
+    await server.signIn("ana", {}, phone);
+    await server.signIn("bob", {}, bob);
+    await server.signIn("ana");
+    expect((await call(server, "/api/logout-all", { method: "POST" })).status).toBe(200);
+    expect(server.cookies.size).toBe(0);
+    expect((await server.handle("/api/me", {}, phone)).status).toBe(401);
+    expect((await server.handle("/api/me", {}, bob)).status).toBe(200);
+  });
+
   it("goes with the account", async () => {
     const server = new TestServer();
     await server.signIn("bob");
