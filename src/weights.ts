@@ -98,7 +98,9 @@ export class ExplorerAuthError extends Error {
   }
 }
 
-const queue = new RequestQueue(1000, 200);
+// The explorer answers in about 0.15 s, so a longer gap is mostly waiting. After a 429 the
+// queue halves the pace by itself.
+const queue = new RequestQueue(500, 200);
 
 // The documented host first; the previous one as a fallback for networks where
 // the new name doesn't resolve yet.

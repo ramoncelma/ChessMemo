@@ -42,7 +42,9 @@ the point is to ask for less and in the right order (`planLookups`). The positio
 often goes first; the results at the end of the lines go last; and after a move nobody plays,
 the rest of the line isn't asked for. Partial results are saved further and further apart,
 because each one is synced; meanwhile the coverage, which would be too low, isn't shown.
-Background requests start at least 1 s apart, and those the user is waiting for, 0.2 s. After a
+Background requests start at least 0.5 s apart, and those the user is waiting for, 0.2 s. (In
+December 2026, 700 requests in a row to the masters database at that pace got no 429, and each
+took about 0.15 s. The Lichess database wasn't measured: it needs a token.) After a
 429 everything stops for a minute and then goes at half the pace. Five failures in a row end the
 job, which is tried again after 10 minutes.
 
