@@ -222,7 +222,9 @@ named in `CLAUDE.md`. `wrangler.jsonc` has the domain, the database and the serv
 `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set in Cloudflare's dashboard. Database
 changes are applied first: `npx wrangler d1 migrations apply chessremind --remote`.
 
-Set in Cloudflare's dashboard, not in this repository: "Always Use HTTPS"; TLS 1.2 or later; a
+Set in Cloudflare's dashboard, not in this repository: preview builds of other branches are
+off (they always failed: they need a `previews` block with a database that isn't the real
+one); "Always Use HTTPS"; TLS 1.2 or later; a
 rate limit of 30 requests in 10 seconds per IP address to `/api/` and `/auth/` (the free plan
 allows one such rule), which answers 429; a DMARC record that rejects mail claiming to come
 from this domain, which sends none (change it before sending any); a redirect rule
