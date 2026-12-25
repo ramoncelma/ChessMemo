@@ -25,5 +25,6 @@
   // GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set in Cloudflare's dashboard, and a
   // deploy leaves them there.
   "keep_vars": true,
-  "observability": { "enabled": true }
+  // Errors only: the log of every request would keep people's IP addresses.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

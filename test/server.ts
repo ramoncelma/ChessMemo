@@ -5,6 +5,13 @@ import { createRequire } from "node:module";
 import worker, { type Database, type Env, type Statement } from "../worker/index";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
+// Cloudflare's runtime has these; Node, from version 25.
+const bytes = Uint8Array as unknown as { fromBase64?: unknown; prototype: { toBase64?: unknown } };
+bytes.fromBase64 ??= (s: string) => new Uint8Array(Buffer.from(s, "base64"));
+bytes.prototype.toBase64 ??= function (this: Uint8Array) {
+  return Buffer.from(this).toString("base64");
+};
+
 type Value = null | number | bigint | string | Uint8Array;
 
 function memoryDatabase() {
@@ -34,7 +41,7 @@ function memoryDatabase() {
       }
     },
   } satisfies Database;
-  return { db, rows: (sql: string) => sqlite.prepare(sql).all() as Record<string, unknown>[] };
+  return { db, sqlite, rows: (sql: string) => sqlite.prepare(sql).all() as Record<string, unknown>[] };
 }
 
 export const ORIGIN = "https://chessremind.test";
@@ -50,6 +57,7 @@ export class TestServer {
   cookies = new Map<string, string>(); // of the browser the tests stand in for
   log: string[] = []; // "PUT /api/data"
   rows = (sql: string) => this.memory.rows(sql);
+  exec = (sql: string) => this.memory.sqlite.exec(sql);
 
   constructor(readonly origin = ORIGIN) {}
 

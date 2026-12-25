@@ -65,6 +65,10 @@ PGN trees, and the lines are then derived again. If the revision isn't the one t
 last saw, the copy is ignored and everything from both sides is kept. For each line, the
 progress practised last wins.
 
+The device names the revision of each upload and notes it in `chessmemo.syncSent` until the
+answer arrives. If it never does (the phone was locked, the network failed) and the account
+turns out to hold that revision, it's this device's own upload and not a conflict.
+
 Combining or downloading changes the stored data under the running app, so the page must
 reload at once: the result is uploaded at the next start. Until then `saveStudies` does
 nothing, so background work can't save the old data over the new (`replaceData`).
@@ -108,14 +112,20 @@ running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
 | `GET /auth/google`, `/auth/callback` | Sign-in with Google: authorization code with PKCE and `state` in a 10-minute cookie. Sends the app back to `/?signin=ok` (or `cancelled`, `error`, `unavailable`). |
 | `GET /api/me` | Who is signed in; extends a session past half its 180 days. |
 | `GET /api/sync` | The revision of each document. |
-| `GET`, `PUT /api/data`, `/api/stats` | A document. `PUT` says which revision it replaces in `X-Expected-Revision` (`none`, `any` or the revision) and gets 412 otherwise. Up to 10 MB gzipped. |
+| `GET`, `PUT /api/data`, `/api/stats` | A document. `PUT` says which revision it replaces in `X-Expected-Revision` (`none`, `any` or the revision) and gets 412 otherwise. It can name the new one in `X-Revision` (a UUID). Up to 10 MB gzipped. |
 | `POST /api/logout`, `DELETE /api/account` | End the session; delete the account and all its data. |
 
 `/api/sync`, the documents and `/api/account` also need `X-Account`, the id of the account the
 device's data belongs to, and get 409 if the session is someone else's.
 
 D1 tables: `users`, `sessions` (hashes), `documents` (current revision) and `chunks` (the
-content, in pieces of 1 MB because a row can't exceed 2 MB).
+content, in pieces of 1 MB because a row can't exceed 2 MB). The content is stored as base64
+text: D1 passes bytes as a list of numbers, which for 140 KB took 9 of the 10 ms of CPU that
+the free plan allows a request. Rows from before 26 December 2026 may still be bytes. The
+tests can't measure this: look at the CPU time in Cloudflare after changing how data is stored.
+
+Cloudflare only logs errors. The log of every request is off, because it would keep IP
+addresses, and the privacy page says they aren't kept.
 
 **Updates.** The service worker waits. The app shows a notice, and reloads when the user
 accepts or on the next start.
@@ -137,6 +147,7 @@ IndexedDB (`idb-keyval`):
 | `chessmemo.reminder` | text for the reminder notification | no |
 | `chessmemo.studiesRev` | revision of the stored repertoires | no |
 | `chessmemo.syncBase` | copy last in common with the account | **no** |
+| `chessmemo.syncSent` | revision and content of an upload not yet confirmed | **no** |
 | `chessmemo.syncStats` | signature of the account's scores and probabilities | only the signature |
 
 localStorage:
@@ -201,8 +212,9 @@ and Email Routing, which forwards `privacy@chessremind.com`, the privacy page's 
 
 `.github/workflows/deploy.yml` runs the tests, with the browser tests, on pushes and pull
 requests. On GitHub Pages, where the app used to be, it only publishes `oldsite/`: a notice
-with the new address, and a service worker that makes installed copies of the old app show
-it. That worker deletes the app's offline files, never what the user stored.
+with the new address, a button to download the repertoires still in that browser as a backup
+file, and a service worker that makes installed copies of the old app show it. That worker
+deletes the app's offline files, never what the user stored.
 
 The CSP is added by a small plugin in `vite.config.ts`, only in production builds;
 `public/_headers` adds what a `<meta>` tag can't.

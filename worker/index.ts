@@ -26,12 +26,18 @@ export interface Env {
 const SESSION = "__Host-session";
 const OAUTH = "__Host-oauth"; // a sign-in in progress
 const SESSION_S = 180 * 24 * 3600;
-const CHUNK = 1_000_000;
+const CHUNK = 1_000_000; // before base64, which adds a third: a row can't exceed 2 MB
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const MAX_BYTES = 10_000_000; // of one document, gzipped
 const KINDS = ["data", "stats"] as const;
 type Kind = (typeof KINDS)[number];
 
 // --- Small tools ---------------------------------------------------------------------
+
+// Built into the runtime, but not yet in TypeScript's types.
+const toBase64 = (b: Uint8Array) => (b as Uint8Array & { toBase64(): string }).toBase64();
+const fromBase64 = (s: string) =>
+  (Uint8Array as unknown as { fromBase64(s: string): Uint8Array<ArrayBuffer> }).fromBase64(s);
 
 const hex = (b: ArrayBuffer) =>
   Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -213,9 +219,13 @@ async function readDocument(env: Env, user: User, kind: Kind): Promise<Response>
       "WHERE documents.user_id = ? AND documents.kind = ? ORDER BY chunks.seq",
   )
     .bind(user.id, kind)
-    .all<{ revision: string; body: ArrayLike<number> }>();
+    .all<{ revision: string; body: string | ArrayLike<number> }>();
   if (results.length === 0) return json({ error: "not-found" }, 404);
-  return new Response(new Blob(results.map((r) => new Uint8Array(r.body))), {
+  // Copies saved before 26 December 2026 are bytes, not text.
+  const parts = results.map(({ body }) =>
+    typeof body === "string" ? fromBase64(body) : new Uint8Array(body),
+  );
+  return new Response(new Blob(parts), {
     headers: {
       "Content-Type": "application/octet-stream",
       "Cache-Control": "no-store",
@@ -225,7 +235,11 @@ async function readDocument(env: Env, user: User, kind: Kind): Promise<Response>
 }
 
 // `expected` is the revision the caller's copy comes from: "none" if there must be none
-// yet, "any" to replace whatever there is.
+// yet, "any" to replace whatever there is. The caller may name the new revision, to be able
+// to recognise it if this answer never reaches it.
+//
+// The content is kept as base64: D1 passes bytes as a list of numbers, and for 140 KB that
+// alone took most of the 10 ms of CPU a request has on the free plan.
 async function writeDocument(
   env: Env,
   user: User,
@@ -240,14 +254,16 @@ async function writeDocument(
   if (body.length === 0) return json({ error: "bad-request" }, 400);
   if (body.length > MAX_BYTES) return json({ error: "too-large" }, 413);
 
-  const revision = crypto.randomUUID();
+  const named = request.headers.get("X-Revision");
+  if (named && !UUID.test(named)) return json({ error: "bad-request" }, 400);
+  const revision = named ?? crypto.randomUUID();
   const { DB } = env;
   const statements: Statement[] = [];
   for (let seq = 0; seq * CHUNK < body.length; seq++)
     statements.push(
       DB.prepare(
         "INSERT INTO chunks (user_id, kind, revision, seq, body) VALUES (?, ?, ?, ?, ?)",
-      ).bind(user.id, kind, revision, seq, body.subarray(seq * CHUNK, (seq + 1) * CHUNK)),
+      ).bind(user.id, kind, revision, seq, toBase64(body.subarray(seq * CHUNK, (seq + 1) * CHUNK))),
     );
   const now = Date.now();
   const insert =

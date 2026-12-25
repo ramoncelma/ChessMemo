@@ -98,17 +98,22 @@ export async function readDocument(
 }
 
 // `expected` is the revision this is based on, "none" if there must be none yet, or
-// "any". Returns the new revision.
+// "any". Returns the new revision, which is `revision` if given.
 export async function writeDocument(
   kind: DocumentKind,
   value: unknown,
   expected: string,
+  revision?: string,
 ): Promise<string> {
   const zipped = await pipe(new Blob([JSON.stringify(value)]), new CompressionStream("gzip"));
   const body = await zipped.arrayBuffer();
   const res = await request(`/api/${kind}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/octet-stream", "X-Expected-Revision": expected },
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-Expected-Revision": expected,
+      ...(revision && { "X-Revision": revision }),
+    },
     body,
   });
   return (await read<{ revision: string }>(res)).revision;

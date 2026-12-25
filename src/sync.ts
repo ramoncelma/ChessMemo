@@ -41,6 +41,7 @@ export { SyncError, type SyncErrorCode };
 // are a document of their own (see `syncStats.ts`).
 
 const BASE_KEY = "chessmemo.syncBase"; // IndexedDB, never exported
+const SENT_KEY = "chessmemo.syncSent"; // IndexedDB, never exported
 const STUDIES = "chessmemo.studies";
 const LOG = "chessmemo.reviewlog";
 const GAMES = "chessmemo.lichessGames";
@@ -112,6 +113,7 @@ async function forgetAccount(): Promise<void> {
   timer = null;
   clearLocalChange();
   await forgetBase();
+  await del(SENT_KEY);
   await forgetStats();
   // Last: other tabs reload when they see it go.
   localStorage.removeItem(ACCOUNT_KEY);
@@ -212,6 +214,22 @@ async function recordSync(
   if (p) saveAccount({ ...p, lastVersion: version, lastSyncedAt: Date.now() });
 }
 
+// The last upload whose answer hasn't arrived. The server may have saved it all the same,
+// for instance if the phone was locked just then.
+interface Sent extends Base {
+  stamp: number;
+}
+
+// If the account's copy is that upload, take note of it as if the answer had arrived.
+// Otherwise it would look like another device's.
+async function recogniseOwn(remote: string | null): Promise<boolean> {
+  const sent = await get<Sent>(SENT_KEY);
+  if (!remote || sent?.version !== remote) return false;
+  await recordSync(sent.version, sent.backup, sent.stamp);
+  await del(SENT_KEY);
+  return true;
+}
+
 // Combine the cloud copy into this device's data and leave the result to be
 // uploaded. The app's memory is out of date until the page reloads.
 async function mergeRemote(): Promise<void> {
@@ -263,16 +281,21 @@ let pushing: Promise<void> | null = null;
 type StatsWhen = "auto" | "now" | "skip" | "renew";
 
 async function push(force: boolean, when: StatsWhen): Promise<void> {
+  if (!getAccount()) return;
+  setState({ kind: "syncing" });
+  if (await get(SENT_KEY)) await recogniseOwn((await fetchRevisions()).data);
   const p = getAccount();
   if (!p) return;
-  setState({ kind: "syncing" });
   const expected = (force ? (await fetchRevisions()).data : p.lastVersion) ?? "none";
   if (when !== "skip") await readStats();
   const stamp = getLocalChange();
   const backup = await exportAll();
   const stats = await uploadStats(statsOf(backup), when);
-  const version = await writeDocument("data", await seal(backup, stats), expected);
+  const version = crypto.randomUUID();
+  await set(SENT_KEY, { version, stamp, backup: asBase(backup) } satisfies Sent);
+  await writeDocument("data", await seal(backup, stats), expected, version);
   await recordSync(version, backup, stamp);
+  await del(SENT_KEY);
   if (getLocalChange() === 0) setState({ kind: "ok" });
   else schedulePush(); // edited while uploading
 }
@@ -400,8 +423,9 @@ async function start(p: Profile): Promise<void> {
       return;
     }
     const basis = { revision: await storedRevision() };
-    const dirty = getLocalChange() > 0;
     const remote = (await fetchRevisions()).data;
+    if (await recogniseOwn(remote)) p = getAccount() ?? p;
+    const dirty = getLocalChange() > 0;
     if (!remote) {
       // The first device of this account.
       saveAccount({ ...p, lastVersion: undefined });
@@ -433,6 +457,7 @@ async function checkRemote() {
   if (!p?.lastVersion || !["ok", "offline"].includes(state.kind)) return;
   try {
     const remote = (await fetchRevisions()).data;
+    await recogniseOwn(remote);
     if (remote && remote !== getAccount()?.lastVersion && !timer) {
       setState(getLocalChange() > 0 ? { kind: "conflict" } : { kind: "stale" });
     } else if (state.kind === "offline") {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { TestServer } from "../test/server";
 import { expect, importPgn, mockServices, play, STUDY_LATER, test, watch } from "./fixtures";
@@ -397,4 +398,41 @@ test("update a repertoire when its Lichess study changes", async ({ page, contex
   await page.getByRole("button", { name: "Edit", exact: true }).first().click();
   await page.getByRole("button", { name: "Next move" }).click();
   await expect(page.getByText("My own note")).toBeVisible();
+});
+
+test("the old site's notice lets people take their repertoires to the new one", async ({ page }) => {
+  // It's served here so that it finds what the app has stored.
+  await page.route("**/old/*", (route) =>
+    route.fulfill({ path: `oldsite/${new URL(route.request().url()).pathname.split("/").pop() || "index.html"}` }),
+  );
+  await page.goto("./old/");
+  await expect(page.getByRole("link", { name: "chessremind.com" })).toBeVisible();
+  await expect(page.getByRole("button")).toHaveCount(0); // nothing to download
+
+  await importPgn(page);
+  await page.evaluate(() => {
+    localStorage.setItem("chessmemo.lichessToken", "lip_SECRET");
+    localStorage.setItem("chessmemo.profile", '{"token":"ghp_SECRET"}');
+  });
+  await page.goto("./old/");
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download my data" }).click();
+  const file = await (await downloading).path();
+  expect(readFileSync(file, "utf8")).not.toContain("SECRET");
+
+  await page.evaluate(() => {
+    localStorage.clear();
+    return new Promise((done) => (indexedDB.deleteDatabase("keyval-store").onsuccess = done));
+  });
+  await page.goto("./#settings/sync");
+  await expect(page.getByRole("heading", { name: "Backup" })).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: readFileSync(file),
+  });
+  await page.waitForEvent("load");
+  await page.goto("./#practice");
+  await expect(page.getByText("3 lines · you play White")).toBeVisible();
 });

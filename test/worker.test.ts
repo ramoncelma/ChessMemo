@@ -105,6 +105,30 @@ describe("data", () => {
     expect(Buffer.from(got).equals(Buffer.from(big))).toBe(true);
   });
 
+  // D1 turns bytes into a list of numbers, which takes too much CPU for the free plan.
+  it("is stored as text, and copies stored as bytes are still read", async () => {
+    const server = new TestServer();
+    await server.signIn();
+    await put(server, "hello", "none");
+    expect(server.rows("SELECT typeof(body) AS type FROM chunks")).toEqual([{ type: "text" }]);
+    server.exec("UPDATE chunks SET body = CAST('before' AS BLOB)");
+    expect(await (await call(server, "/api/data")).text()).toBe("before");
+  });
+
+  it("lets the app name the revision", async () => {
+    const server = new TestServer();
+    await server.signIn();
+    const send = (name: string) =>
+      call(server, "/api/data", {
+        method: "PUT",
+        headers: { "X-Expected-Revision": "any", "X-Revision": name },
+        body: "x",
+      });
+    const id = crypto.randomUUID();
+    expect(await revisionOf(await send(id))).toBe(id);
+    expect((await send("made-up")).status).toBe(400);
+  });
+
   it("has a size limit", async () => {
     const server = new TestServer();
     await server.signIn();

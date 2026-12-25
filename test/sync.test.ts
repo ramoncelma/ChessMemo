@@ -1,6 +1,6 @@
 import { get, set } from "idb-keyval";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { markDirty } from "../src/dirty";
+import { getLocalChange, markDirty } from "../src/dirty";
 import {
   clearDevice, deleteAccount, forgetBase, getAccount, getSyncState, mergeWithCloud, pullFromCloud,
   pushToCloud, signOut, syncOnStart,
@@ -194,6 +194,65 @@ describe("cloud sync", () => {
     server.log = [];
     await syncOnStart();
     expect(uploads("data")).toBe(1);
+  });
+
+  describe("when the answer to an upload is lost", () => {
+    const losingAnswers = () =>
+      vi.spyOn(globalThis, "fetch").mockImplementation((async (url: string, init?: RequestInit) => {
+        const res = await server.handle(url, init);
+        if (init?.method === "PUT" && url === "/api/data") throw new TypeError("lost");
+        return res;
+      }) as typeof fetch);
+    const add = async (id: string) => {
+      await set(STUDIES, [...(await get<Study[]>(STUDIES))!, makeStudy("1. d4", "white", { id })]);
+      markDirty();
+    };
+    beforeEach(async () => {
+      await device("a");
+      await signIn();
+      losingAnswers();
+      await add("b");
+      await expect(pushToCloud()).rejects.toMatchObject({ code: "offline" });
+      serve();
+    });
+
+    it("isn't taken for another device's on opening the app", async () => {
+      await syncOnStart();
+      expect(getSyncState().kind).toBe("ok");
+      expect(getLocalChange()).toBe(0);
+      expect(getAccount()!.lastVersion).toBe(await revision());
+    });
+
+    it("isn't taken for another device's on uploading again, with later changes", async () => {
+      await add("c");
+      await pushToCloud();
+      expect(getSyncState().kind).toBe("ok");
+      expect(JSON.parse(await copy()).data[STUDIES]).toHaveLength(3);
+    });
+
+    it("still sees what another device did afterwards", async () => {
+      await otherDevicePushes("theirs");
+      await syncOnStart();
+      expect(getSyncState().kind).toBe("conflict");
+      await mergeWithCloud();
+      expect(await ids()).toEqual(["a", "b", "theirs"]);
+    });
+  });
+
+  it("isn't confused by a first upload whose answer was lost", async () => {
+    await device("a");
+    vi.spyOn(globalThis, "fetch").mockImplementation((async (url: string, init?: RequestInit) => {
+      const res = await server.handle(url, init);
+      if (init?.method === "PUT" && url === "/api/data") throw new TypeError("lost");
+      return res;
+    }) as typeof fetch);
+    await signIn();
+    expect(getSyncState().kind).toBe("offline");
+    serve();
+    server.log = [];
+    await syncOnStart();
+    expect(getSyncState().kind).toBe("ok");
+    expect(uploads("data")).toBe(0);
   });
 
   it("pulls at start, but asks when both sides changed", async () => {
