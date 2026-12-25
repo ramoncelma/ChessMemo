@@ -123,7 +123,7 @@ export default {
     "ChessReMind lädt deine Partien von Lichess und Chess.com, oder du fügst sie von Hand hinzu, und vergleicht sie mit deinen Repertoires. Verlässt du dein Repertoire ab Zug 3, ist das eine Abweichung; vorher gilt es als andere Eröffnung. Verglichen werden nur die Partietypen, die beim Repertoire gewählt sind.\n„Fehler korrigieren“ führt dich zu diesen Stellungen zurück, ohne zu verraten, was du gespielt hast.",
   "about.weights.h": "Häufigkeit und Abdeckung",
   "about.weights.body":
-    "Die Wahrscheinlichkeit einer Linie gibt an, wie oft deine Gegner alle ihre Züge spielen würden, wenn du deine spielst. Sie ist das Produkt der Häufigkeiten ihrer Züge, nach Meisterpartien (GM) oder nach Lichess-Spielern mit deinen Filtern.\nDie Abdeckung summiert die Linien eines Repertoires: der Anteil der Partien, dem es bis zum Ende deiner Vorbereitung folgt. Hast du mehrere eigene Möglichkeiten, zählt nur die am besten abgedeckte.\n„Keine Partien“ heißt, dass es in dieser Datenbank niemand gespielt hat. Ein Strich heißt, dass noch nicht abgefragt wurde.\nDiese Zahlen brauchen eine Verbindung mit Lichess, unter Einstellungen → Statistik. Sie bleibt auf dem jeweiligen Gerät und wird nie synchronisiert.\nDie häufigsten Linien werden zuerst abgefragt, und die Zahlen erscheinen, während der Rest abgefragt wird.",
+    "Die Wahrscheinlichkeit einer Linie gibt an, wie oft deine Gegner alle ihre Züge spielen würden, wenn du deine spielst. Sie ist das Produkt der Häufigkeiten ihrer Züge, nach Meisterpartien (GM) oder nach Lichess-Spielern mit deinen Filtern.\nDie Abdeckung summiert die Linien eines Repertoires: der Anteil der Partien, dem es bis zum Ende deiner Vorbereitung folgt. Hast du mehrere eigene Möglichkeiten, zählt nur die am besten abgedeckte.\n„Keine Partien“ heißt, dass es in dieser Datenbank niemand gespielt hat. Ein Strich heißt, dass noch nicht abgefragt wurde.\nDiese Zahlen brauchen eine Verbindung mit Lichess, unter Einstellungen → Statistik. Sie bleibt auf dem jeweiligen Gerät und wird nie synchronisiert.\nDie häufigsten Linien werden zuerst abgefragt, und die Zahlen erscheinen, während der Rest abgefragt wird. Kommt eine Linie in weniger als 1 von 10.000 Partien vor, wird der Rest nicht abgefragt, und sie zählt nicht zur Abdeckung.",
   "about.eval.h": "Bewertungen von Stockfish",
   "about.eval.body":
     "Sie stammen aus den bei Lichess gespeicherten Analysen. Ist eine Stellung dort nicht analysiert, berechnet eine leichte Version von Stockfish sie auf deinem Gerät: weniger tief, aber für eine Eröffnung mehr als genug. Nach einem Monat fragt ChessReMind erneut bei Lichess nach. Abschalten kannst du das unter Einstellungen → Üben.\n+ ist besser für Weiß, − für Schwarz, in Bauern; #3 ist Matt in drei.",
@@ -285,6 +285,7 @@ export default {
   "source.lichess": "Lichess-Spieler",
   "source.lichess.short": "Lichess",
   "weights.oneIn": "1 zu {n}",
+  "weights.rarer": "weniger als 1 zu {n}",
   "weights.unplayed": "keine Partien",
   "weights.showDetail": "Berechnung anzeigen",
   "wdb.label": "Weiß gewinnt {w} %, Remis {d} %, Schwarz gewinnt {b} %",
@@ -305,6 +306,7 @@ export default {
   "trace.unplayed": "Keine Partie dieser Datenbank geht mit dem letzten Zug weiter.",
   "trace.no-games": "Keine Partie dieser Datenbank erreicht diese Stellung.",
   "trace.missing": "Diese Stellung wurde noch nicht abgefragt.",
+  "trace.rare": "Das ist schon so selten, dass der Rest der Linie nicht abgefragt wird.",
   "eval.tooltip": "Stockfish, Tiefe {depth}. + ist besser für Weiß.",
   "eval.missing": "analysieren ↗",
   "eval.missingHelp":

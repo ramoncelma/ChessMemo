@@ -1,4 +1,5 @@
 import { get } from "idb-keyval";
+import { isRare } from "./coverage";
 import { normSan, positionKey, type Side } from "./chessUtil";
 import { PersistentCache } from "./persistentCache";
 import { politeFetch, RequestQueue, type Priority } from "./requestQueue";
@@ -208,7 +209,7 @@ export async function fetchExplorer(
 export interface WeightTraceStep {
   san: string;
   ply: number;
-  status: "ok" | "unplayed" | "no-games" | "missing";
+  status: "ok" | "rare" | "unplayed" | "no-games" | "missing";
   count?: number;
   total?: number;
   conditional?: number;
@@ -217,7 +218,8 @@ export interface WeightTraceStep {
 
 // Walk the opponent's moves of a line, multiplying the share of games in which
 // each one was played. The user's own moves count as certain. Stops at the
-// first move without games ("unplayed" / "no-games") or without data.
+// first move without games ("unplayed" / "no-games") or without data, and once the line is
+// so rare that the rest isn't worth asking for ("rare").
 export function traceLine(
   moves: { color: Side; san: string; fenBefore: string }[],
   opponent: Side,
@@ -235,16 +237,17 @@ export function traceLine(
     }
     const count = data.counts[normSan(san)] ?? 0;
     p *= count / data.total;
+    const rare = isRare(p * 100);
     steps.push({
       san,
       ply,
-      status: count > 0 ? "ok" : "unplayed",
+      status: count === 0 ? "unplayed" : rare ? "rare" : "ok",
       count,
       total: data.total,
       conditional: count / data.total,
       cumulative: p,
     });
-    if (count === 0) break;
+    if (count === 0 || rare) break;
   }
   return steps;
 }
@@ -254,7 +257,7 @@ export function traceWeight(steps: WeightTraceStep[]): number | undefined {
   const last = steps.at(-1);
   if (!last) return 100; // no opponent moves: always reached
   if (last.status === "missing") return undefined;
-  return last.status === "ok" ? last.cumulative! * 100 : 0;
+  return last.status === "ok" || last.status === "rare" ? last.cumulative! * 100 : 0;
 }
 
 export const opponentOf = (study: Study): Side =>
@@ -299,7 +302,8 @@ interface Needed {
 
 // What's left to look up, and what to ask next: the position reached most often, so that
 // the lines that matter get their numbers first. Results at the end of a line come after
-// all the probabilities. Once nobody has played a move, the rest of its line isn't needed.
+// all the probabilities. Once nobody has played a move, or the line is rare, the rest of it
+// isn't needed.
 function planLookups(
   study: Study,
   sources: Source[],
@@ -335,10 +339,10 @@ function planLookups(
           rank ??= p;
         } else if (rank === undefined) {
           p *= data.total > 0 ? (data.counts[san] ?? 0) / data.total : 0;
-          if (p === 0) break;
+          if (p === 0 || isRare(p * 100)) break;
         }
       }
-      if (p === 0) continue;
+      if (p === 0 || isRare(p * 100)) continue;
       if (leaf && !caches[leaf.source].peek(leaf.key)) {
         wanted.push(leaf);
         rank ??= p - 1; // after every probability, which are above 0

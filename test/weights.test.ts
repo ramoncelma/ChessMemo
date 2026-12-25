@@ -53,6 +53,11 @@ describe("coverage", () => {
     const l = weigh("1. e4 e5", { "e4 e5": 40 });
     expect(coverage([...l, ...l], "white", "gm")).toBe(40);
   });
+  it("doesn't count what rare lines share several times", () => {
+    const w = { "e4 e5": 40, "e4 c5 Nf3 d6": 0.009, "e4 c5 Nf3 Nc6": 0.009 };
+    const pgn = "1. e4 e5 (1... c5 2. Nf3 d6 (2... Nc6))";
+    expect(coverage(weigh(pgn, w), "white", "gm")).toBe(40);
+  });
   it("is unknown without data", () => {
     expect(coverage(makeStudy("1. e4 e5").lines, "white", "gm")).toBeNull();
   });
@@ -112,6 +117,20 @@ describe("explorer requests", () => {
     expect(out.completed).toBe(true);
     expect(progress).toEqual([...progress].sort((a, b) => a - b));
     expect(progress.at(-1)).toBe(1);
+  });
+
+  it("doesn't look up the rest of a line that is already rare, nor call it unplayed", async () => {
+    const study = makeStudy("1. e4 e5 (1... a5 2. d4 b6 3. c4 c6) 2. Nf3 Nc6");
+    const [common, rare] = ["e4 e5 Nf3 Nc6", "e4 a5 d4 b6 c4 c6"];
+    const asked = explorer({
+      [before(study, common, 1)]: { e5: 99_995, a5: 5 },
+      [before(study, common, 3)]: { Nc6: 10 },
+    });
+    const out = await settle(computeStudyWeights(study));
+    const weight = out.lines.get(study.lines.find((l) => sans(l) === rare)!.id)!.weight!;
+    expect(weight).toBeCloseTo(0.005);
+    expect(asked).toHaveLength(6); // two positions and one end, in each database
+    expect(out.completed).toBe(true);
   });
 
   it("shows what it knows before it ends", async () => {

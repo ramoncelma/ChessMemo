@@ -122,7 +122,7 @@ export default {
     "ChessReMind descarrega les teves partides de Lichess i Chess.com, o les pots afegir a mà, i les compara amb els teus repertoris. Si surts del repertori a partir de la jugada 3, és una desviació; abans, es considera una altra obertura. Només es comparen els tipus de partida triats a cada repertori.\n«Corregeix errors» et torna a aquestes posicions sense dir-te què vas jugar.",
   "about.weights.h": "Probabilitats i cobertura",
   "about.weights.body":
-    "La probabilitat d'una línia és amb quina freqüència els teus rivals farien totes les seves jugades, suposant que tu fas les teves. És el producte de la freqüència de cada jugada seva, segons partides de mestres (GM) o de jugadors de Lichess filtrats al teu gust.\nLa cobertura suma les línies d'un repertori: la part de les partides que segueix fins al final de la teva preparació. Si tens diverses opcions pròpies, només compta la més ben coberta.\n«Sense partides» vol dir que ningú l'ha jugada en aquella base. Un guió vol dir que encara no s'ha consultat.\nAquestes dades necessiten una connexió amb Lichess, a Ajustos → Estadístiques. Es desa a cada dispositiu i mai se sincronitza.\nPrimer es consulten les línies més freqüents, i els números van apareixent mentre es consulta la resta.",
+    "La probabilitat d'una línia és amb quina freqüència els teus rivals farien totes les seves jugades, suposant que tu fas les teves. És el producte de la freqüència de cada jugada seva, segons partides de mestres (GM) o de jugadors de Lichess filtrats al teu gust.\nLa cobertura suma les línies d'un repertori: la part de les partides que segueix fins al final de la teva preparació. Si tens diverses opcions pròpies, només compta la més ben coberta.\n«Sense partides» vol dir que ningú l'ha jugada en aquella base. Un guió vol dir que encara no s'ha consultat.\nAquestes dades necessiten una connexió amb Lichess, a Ajustos → Estadístiques. Es desa a cada dispositiu i mai se sincronitza.\nPrimer es consulten les línies més freqüents, i els números van apareixent mentre es consulta la resta. Quan una línia surt en menys d'1 de cada 10.000 partides, la resta no es consulta i no suma a la cobertura.",
   "about.eval.h": "Avaluacions de Stockfish",
   "about.eval.body":
     "Vénen de les anàlisis desades a Lichess. Si no ha analitzat una posició, una versió lleugera de Stockfish la calcula al teu dispositiu: amb menys profunditat, però de sobres per a una obertura. ChessReMind torna a preguntar a Lichess passat un mes. Ho pots desactivar a Ajustos → Pràctica.\n+ és millor per a les blanques i − per a les negres, en peons; #3 és mat en tres.",
@@ -283,6 +283,7 @@ export default {
   "source.lichess": "Jugadors de Lichess",
   "source.lichess.short": "Lichess",
   "weights.oneIn": "1 de cada {n}",
+  "weights.rarer": "menys d'1 de cada {n}",
   "weights.unplayed": "sense partides",
   "weights.showDetail": "Mostra d'on surt",
   "wdb.label": "Guanyen blanques {w}%, taules {d}%, guanyen negres {b}%",
@@ -304,6 +305,7 @@ export default {
   "trace.unplayed": "Cap partida d'aquesta base segueix amb l'última jugada.",
   "trace.no-games": "Cap partida d'aquesta base arriba a aquesta posició.",
   "trace.missing": "Aquesta posició encara no s'ha consultat.",
+  "trace.rare": "Ja és tan poc freqüent que la resta de la línia no es consulta.",
   "eval.tooltip": "Stockfish, profunditat {depth}. + és millor per a les blanques.",
   "eval.missing": "analitza ↗",
   "eval.missingHelp":

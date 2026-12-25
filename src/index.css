@@ -891,6 +891,7 @@ button.line-open:hover .line-unique {
 }
 .tag {
   display: inline-flex;
+  flex-wrap: wrap; /* only a rare line with its results, on a narrow screen */
   align-items: center;
   gap: 6px;
   min-height: 28px;

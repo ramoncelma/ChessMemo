@@ -40,7 +40,9 @@ position makes the result unknown (`undefined`); a move nobody played makes it 0
 **Looking probabilities up.** Lichess allows one request at a time and doesn't say how many, so
 the point is to ask for less and in the right order (`planLookups`). The position reached most
 often goes first; the results at the end of the lines go last; and after a move nobody plays,
-the rest of the line isn't asked for. Partial results are saved further and further apart,
+the rest of the line isn't asked for. Nor is it once the line is rarer than 1 game in 10,000
+(`RARE_PCT`): its weight is then only an upper bound, shown as "less than 1 in 10,000", and
+adds nothing to the coverage, because several lines may carry the same one. Partial results are saved further and further apart,
 because each one is synced; meanwhile the coverage, which would be too low, isn't shown.
 Background requests start at least 0.5 s apart, and those the user is waiting for, 0.2 s. (In
 December 2026, 700 requests in a row to the masters database at that pace got no 429, and each

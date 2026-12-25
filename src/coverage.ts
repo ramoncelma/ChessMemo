@@ -2,12 +2,18 @@ import { getSettings } from "./settings";
 import type { Line, Study } from "./types";
 import type { Source } from "./weights";
 
+// Below this (in %), a line is too rare to look up any further: 1 game in 10,000. Its
+// weight is then only "less than this", but never 0, which means that nobody played it.
+export const RARE_PCT = 0.01;
+export const isRare = (weight: number) => weight > 0 && weight < RARE_PCT;
+
 // Share of games (in %) that a repertoire handles to the end of its lines.
 //
 // A line's weight is the probability of the opponent's moves along it. Walking
 // the lines as a tree: different opponent replies are disjoint, so they add up;
 // different moves of our own are alternatives to the same games, so only the
-// best-covered one counts. Lines repeated across chapters count once.
+// best-covered one counts. Lines repeated across chapters count once. Rare lines
+// add nothing: several may carry the weight of the same earlier position.
 export function coverage(
   lines: Line[],
   orientation: Study["orientation"],
@@ -24,7 +30,8 @@ export function coverage(
     const next = new Map<string, Line[]>();
     for (const l of group) {
       const m = l.moves[ply];
-      if (!m) ended = Math.max(ended, weightOf(l, source)!);
+      const w = weightOf(l, source)!;
+      if (!m) ended = Math.max(ended, isRare(w) ? 0 : w);
       else next.set(m.san, [...(next.get(m.san) ?? []), l]);
     }
     if (next.size === 0) return ended;

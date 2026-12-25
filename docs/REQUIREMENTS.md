@@ -81,6 +81,8 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 - E3. Both sources need the user's own Lichess token. Without it, no probabilities are
   shown (owner decision: "all or nothing", no precomputed databases).
 - E4. Coverage of a repertoire: the share of games it follows to the end of its lines.
+  Lines rarer than 1 game in 10,000 add nothing, and what follows isn't looked up, to load
+  sooner (owner decision).
 - E5. Scores appear when choosing lines and when reading, not during practice, where they
   would give the answer away (owner decision).
 - E6. If Lichess hasn't analysed a position, Stockfish works it out on the device, also

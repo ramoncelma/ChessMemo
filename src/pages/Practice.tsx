@@ -191,7 +191,7 @@ function WeightTrace({
         </thead>
         <tbody>
           {steps.map((s) => (
-            <tr key={s.ply} className={s.status === "ok" ? "" : "trace-broken"}>
+            <tr key={s.ply} className={s.status === "ok" || s.status === "rare" ? "" : "trace-broken"}>
               <td>
                 {Math.floor(s.ply / 2) + 1}
                 {s.ply % 2 ? "…" : "."} {s.san}

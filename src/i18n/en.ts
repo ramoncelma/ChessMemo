@@ -120,7 +120,7 @@ export default {
     "ChessReMind fetches your games from Lichess and Chess.com, or you can add them by hand, and compares them with your repertoires. If you leave your repertoire from move 3 on, it's a deviation; before that, it's treated as a different opening. Only the game types chosen for each repertoire are compared.\n“Fix mistakes” takes you back to those positions without telling you what you played.",
   "about.weights.h": "Probabilities and coverage",
   "about.weights.body":
-    "The probability of a line is how often your opponents would play all its moves, assuming you play yours. It's the product of how often each of their moves is chosen, according to master games (GM) or Lichess players filtered to your taste.\nCoverage adds up the lines of a repertoire: the share of games it follows to the end of your preparation. If you have several options of your own, only the best covered counts.\n“No games” means nobody in that database played it. A dash means it hasn't been looked up yet.\nThese figures need a connection to Lichess, in Settings → Statistics. It's kept on each device and never synced.\nThe most common lines are looked up first, and numbers appear while the rest are looked up.",
+    "The probability of a line is how often your opponents would play all its moves, assuming you play yours. It's the product of how often each of their moves is chosen, according to master games (GM) or Lichess players filtered to your taste.\nCoverage adds up the lines of a repertoire: the share of games it follows to the end of your preparation. If you have several options of your own, only the best covered counts.\n“No games” means nobody in that database played it. A dash means it hasn't been looked up yet.\nThese figures need a connection to Lichess, in Settings → Statistics. It's kept on each device and never synced.\nThe most common lines are looked up first, and numbers appear while the rest are looked up. Once a line comes up in fewer than 1 in 10,000 games, the rest of it isn't looked up, and it adds nothing to the coverage.",
   "about.eval.h": "Stockfish scores",
   "about.eval.body":
     "They come from the analyses stored on Lichess. If it hasn't analysed a position, a light version of Stockfish works it out on your device: it's less deep, but plenty for an opening. ChessReMind asks Lichess again after a month. You can turn this off in Settings → Practice.\n+ is better for White and − for Black, in pawns; #3 is mate in three.",
@@ -280,6 +280,7 @@ export default {
   "source.lichess": "Lichess players",
   "source.lichess.short": "Lichess",
   "weights.oneIn": "1 in {n}",
+  "weights.rarer": "less than 1 in {n}",
   "weights.unplayed": "no games",
   "weights.showDetail": "See where this comes from",
   "wdb.label": "White wins {w}%, draws {d}%, Black wins {b}%",
@@ -300,6 +301,7 @@ export default {
   "trace.unplayed": "No game in this database continues with the last move.",
   "trace.no-games": "No game in this database reaches that position.",
   "trace.missing": "That position hasn't been looked up yet.",
+  "trace.rare": "This is already so rare that the rest of the line isn't looked up.",
   "eval.tooltip": "Stockfish, depth {depth}. + is better for White.",
   "eval.missing": "analyse ↗",
   "eval.missingHelp":

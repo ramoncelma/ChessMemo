@@ -1,4 +1,4 @@
-import { formatPct } from "../coverage";
+import { formatPct, isRare, RARE_PCT } from "../coverage";
 import { useT } from "../i18n";
 import { formatScore } from "../chessUtil";
 import { lichessAnalysisUrl } from "../lichess";
@@ -54,7 +54,9 @@ function Tag({
       </span>
       {weight !== undefined && weight > 0 && (
         <span className="tag-extra">
-          {t("weights.oneIn", { n: Math.max(1, Math.round(100 / weight)) })}
+          {isRare(weight)
+            ? t("weights.rarer", { n: (100 / RARE_PCT).toLocaleString(t.lang) })
+            : t("weights.oneIn", { n: Math.max(1, Math.round(100 / weight)) })}
         </span>
       )}
       {wdb && <WdbBar w={wdb.w} d={wdb.d} b={wdb.b} />}

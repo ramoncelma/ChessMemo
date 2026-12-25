@@ -122,7 +122,7 @@ export default {
     "ChessReMind descarga tus partidas de Lichess y Chess.com, o puedes añadirlas a mano, y las compara con tus repertorios. Si te sales del repertorio a partir de la jugada 3, es una desviación; antes, se considera otra apertura. Solo se comparan los tipos de partida elegidos en cada repertorio.\n«Corregir fallos» te lleva de vuelta a esas posiciones sin decirte qué jugaste.",
   "about.weights.h": "Probabilidades y cobertura",
   "about.weights.body":
-    "La probabilidad de una línea es con qué frecuencia tus rivales harían todas sus jugadas, suponiendo que tú haces las tuyas. Es el producto de la frecuencia de cada jugada suya, según partidas de maestros (GM) o de jugadores de Lichess filtrados a tu gusto.\nLa cobertura suma las líneas de un repertorio: la parte de las partidas que sigue hasta el final de tu preparación. Si tienes varias opciones propias, solo cuenta la mejor cubierta.\n«Sin partidas» significa que nadie la ha jugado en esa base. Un guion significa que aún no se ha consultado.\nEstos datos necesitan una conexión con Lichess, en Ajustes → Estadísticas. Se guarda en cada dispositivo y nunca se sincroniza.\nSe consultan primero las líneas más frecuentes, y los números van apareciendo mientras se consulta el resto.",
+    "La probabilidad de una línea es con qué frecuencia tus rivales harían todas sus jugadas, suponiendo que tú haces las tuyas. Es el producto de la frecuencia de cada jugada suya, según partidas de maestros (GM) o de jugadores de Lichess filtrados a tu gusto.\nLa cobertura suma las líneas de un repertorio: la parte de las partidas que sigue hasta el final de tu preparación. Si tienes varias opciones propias, solo cuenta la mejor cubierta.\n«Sin partidas» significa que nadie la ha jugado en esa base. Un guion significa que aún no se ha consultado.\nEstos datos necesitan una conexión con Lichess, en Ajustes → Estadísticas. Se guarda en cada dispositivo y nunca se sincroniza.\nSe consultan primero las líneas más frecuentes, y los números van apareciendo mientras se consulta el resto. Cuando una línea sale en menos de 1 de cada 10.000 partidas, el resto no se consulta y no suma a la cobertura.",
   "about.eval.h": "Evaluaciones de Stockfish",
   "about.eval.body":
     "Vienen de los análisis guardados en Lichess. Si no ha analizado una posición, una versión ligera de Stockfish la calcula en tu dispositivo: con menos profundidad, pero de sobra para una apertura. ChessReMind vuelve a preguntar a Lichess pasado un mes. Puedes desactivarlo en Ajustes → Práctica.\n+ es mejor para las blancas y − para las negras, en peones; #3 es mate en tres.",
@@ -283,6 +283,7 @@ export default {
   "source.lichess": "Jugadores de Lichess",
   "source.lichess.short": "Lichess",
   "weights.oneIn": "1 de cada {n}",
+  "weights.rarer": "menos de 1 de cada {n}",
   "weights.unplayed": "sin partidas",
   "weights.showDetail": "Ver de dónde sale",
   "wdb.label": "Ganan blancas {w}%, tablas {d}%, ganan negras {b}%",
@@ -303,6 +304,7 @@ export default {
   "trace.unplayed": "Ninguna partida de esta base sigue con la última jugada.",
   "trace.no-games": "Ninguna partida de esta base llega a esa posición.",
   "trace.missing": "Esa posición aún no se ha consultado.",
+  "trace.rare": "Ya es tan poco frecuente que el resto de la línea no se consulta.",
   "eval.tooltip": "Stockfish, profundidad {depth}. + es mejor para las blancas.",
   "eval.missing": "analizar ↗",
   "eval.missingHelp":
