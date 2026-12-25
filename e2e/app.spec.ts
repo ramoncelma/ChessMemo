@@ -157,7 +157,7 @@ test("a daily event can be added to a calendar", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Google Calendar" })).toHaveAttribute("href", /T083000/);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Other calendar" }).click();
-  expect((await download).suggestedFilename()).toBe("chessmemo.ics");
+  expect((await download).suggestedFilename()).toBe("chessremind.ics");
 });
 
 test("positions Lichess doesn't have are analysed on the device, unless turned off", async ({ page }) => {

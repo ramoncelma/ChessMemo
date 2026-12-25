@@ -93,9 +93,9 @@ export default {
   "settings.posReset": "Position mistakes reset the line",
   "settings.posResetDesc":
     "A wrong move in “Practice positions” counts as a miss for the whole line.",
-  "about.intro.h": "About ChessMemo",
+  "about.intro.h": "About ChessReMind",
   "about.intro.body":
-    "ChessMemo helps you memorise your chess openings and remember them when you play. It runs entirely in your browser: there's no ChessMemo account and no ChessMemo server. You can install it from the browser menu and practise without a connection.",
+    "ChessReMind helps you memorise your chess openings and remember them when you play. It runs entirely in your browser: there's no ChessReMind account and no ChessReMind server. You can install it from the browser menu and practise without a connection.",
   "about.repertoires.h": "Repertoires, chapters and lines",
   "about.repertoires.body":
     "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.",
@@ -104,7 +104,7 @@ export default {
     "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had. It aims for you to remember 90% of lines on their date; after 100 reviews it also adapts the waits to your own memory.\nA line counts as retained when its next review is a month or more away. These are your levels:",
   "about.practice.h": "Practice",
   "about.practice.body":
-    "You play your side's moves and ChessMemo answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.",
+    "You play your side's moves and ChessReMind answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.",
   "about.read.h": "Read",
   "about.read.body":
     "Go through a chapter as a tree or line by line, using the buttons or the arrow keys. For each position you see how often the last move is played, the results from there and Stockfish's score. “Best moves” asks for the engine's variations.\nYou can add or change the note on any move, delete a line, or delete a move with everything after it. The other lines keep their progress.",
@@ -116,20 +116,20 @@ export default {
     "Guess the move: find your repertoire's move in a position from a random line.\nIs this correct?: decide whether a move is in your repertoire. The false ones are at least three times the engine tolerance worse than yours.\nBlunder killer: punish moves that cost your real opponents a pawn or more. It looks at the first 20 moves of each game.\nNone of them changes your schedule.",
   "about.realGames.h": "Real games",
   "about.realGames.body":
-    "ChessMemo fetches your games from Lichess and Chess.com, or you can add them by hand, and compares them with your repertoires. If you leave your repertoire from move 3 on, it's a deviation; before that, it's treated as a different opening. Only the game types chosen for each repertoire are compared.\n“Fix mistakes” takes you back to those positions without telling you what you played.",
+    "ChessReMind fetches your games from Lichess and Chess.com, or you can add them by hand, and compares them with your repertoires. If you leave your repertoire from move 3 on, it's a deviation; before that, it's treated as a different opening. Only the game types chosen for each repertoire are compared.\n“Fix mistakes” takes you back to those positions without telling you what you played.",
   "about.weights.h": "Probabilities and coverage",
   "about.weights.body":
     "The probability of a line is how often your opponents would play all its moves, assuming you play yours. It's the product of how often each of their moves is chosen, according to master games (GM) or Lichess players filtered to your taste.\nCoverage adds up the lines of a repertoire: the share of games it follows to the end of your preparation. If you have several options of your own, only the best covered counts.\n“No games” means nobody in that database played it. A dash means it hasn't been looked up yet.\nThese figures need a connection to Lichess, in Settings → Statistics. It's kept on each device and never synced.",
   "about.eval.h": "Stockfish scores",
   "about.eval.body":
-    "They come from the analyses stored on Lichess. If it hasn't analysed a position, a light version of Stockfish works it out on your device: it's less deep, but plenty for an opening. ChessMemo asks Lichess again after a month. You can turn this off in Settings → Practice.\n+ is better for White and − for Black, in pawns; #3 is mate in three.",
+    "They come from the analyses stored on Lichess. If it hasn't analysed a position, a light version of Stockfish works it out on your device: it's less deep, but plenty for an opening. ChessReMind asks Lichess again after a month. You can turn this off in Settings → Practice.\n+ is better for White and − for Black, in pawns; #3 is mate in three.",
   "about.eval.licence": "Stockfish is free software by its authors:",
   "about.sync.h": "Sync",
   "about.sync.body":
-    "Your data can be kept in a secret gist in your own GitHub account so you can use it on several devices. It's saved a few seconds after each change.\nIf two devices change at once, nothing is overwritten: ChessMemo asks, and can combine both, keeping each line's latest progress. What you delete on one device is deleted on the others too, unless you've added moves or notes to it there.\nScores and probabilities already looked up go in a second gist, saved less often.",
+    "Your data can be kept in a secret gist in your own GitHub account so you can use it on several devices. It's saved a few seconds after each change.\nIf two devices change at once, nothing is overwritten: ChessReMind asks, and can combine both, keeping each line's latest progress. What you delete on one device is deleted on the others too, unless you've added moves or notes to it there.\nScores and probabilities already looked up go in a second gist, saved less often.",
   "about.privacy.h": "Privacy and security",
   "about.privacy.body":
-    "Your data stays in your browser, plus your gist if you sync. There's no analytics or advertising. ChessMemo only contacts Lichess, Chess.com and GitHub for what you ask, and jsDelivr for the piece images.\nA secret gist isn't private: anyone with its link can read it. If that worries you, turn on encryption in Settings → Accounts. Your tokens are never included in the gist or in backups.\nAnyone who can use this browser can use your tokens, so sign out on shared computers.",
+    "Your data stays in your browser, plus your gist if you sync. There's no analytics or advertising. ChessReMind only contacts Lichess, Chess.com and GitHub for what you ask, and jsDelivr for the piece images.\nA secret gist isn't private: anyone with its link can read it. If that worries you, turn on encryption in Settings → Accounts. Your tokens are never included in the gist or in backups.\nAnyone who can use this browser can use your tokens, so sign out on shared computers.",
   "level.new": "Stranger",
   "nav.realGames": "Real games",
   "rg.title": "Real games",
@@ -204,7 +204,7 @@ export default {
   "welcome.title": "Start in three steps",
   "welcome.step1": "Add an opening: paste a PGN, or play the moves on a board.",
   "welcome.step2": "Practise its lines from memory.",
-  "welcome.step3": "Come back when they're due: ChessMemo picks the right moment.",
+  "welcome.step3": "Come back when they're due: ChessReMind picks the right moment.",
   "welcome.action": "Add an opening",
   "read.first": "Go to the start",
   "read.chapters": "Read chapters",
@@ -458,7 +458,7 @@ export default {
   "lichess.connect": "Connect to Lichess",
   "lichess.connected": "Connected on this device",
   "lichess.disconnect": "Disconnect",
-  "lichess.help": "Needed to see how often moves are played. You approve it on Lichess and come back here. It gives ChessMemo no permissions on your account. Do it once on each device.",
+  "lichess.help": "Needed to see how often moves are played. You approve it on Lichess and come back here. It gives ChessReMind no permissions on your account. Do it once on each device.",
   "lichess.manual": "Use a token instead",
   "lichess.connecting": "Connecting to Lichess…",
   "lichess.ok": "Connected to Lichess",
@@ -552,9 +552,9 @@ export default {
     "Another device has saved changes. Choose what to keep in the notice above.",
   "syncErr.passphrase": "This profile is encrypted: enter its passphrase.",
   "syncErr.bad-passphrase": "That passphrase doesn't match.",
-  "syncErr.invalid-data": "That isn't a valid ChessMemo backup.",
+  "syncErr.invalid-data": "That isn't a valid ChessReMind backup.",
   "syncErr.newer":
-    "This copy was saved by a newer version of ChessMemo. Update the app on this device: close it and open it again.",
+    "This copy was saved by a newer version of ChessReMind. Update the app on this device: close it and open it again.",
   "syncErr.http": "GitHub returned an error ({detail}). Try again later.",
   "conflict.title": "This device and the cloud have both changed.",
   "conflict.text":
@@ -588,11 +588,11 @@ export default {
   "reminder.notifyHelp":
     "About once a day, on this device. The browser picks the moment.",
   "reminder.unsupported":
-    "This browser can't notify you while ChessMemo is closed. Use the calendar instead.",
+    "This browser can't notify you while ChessReMind is closed. Use the calendar instead.",
   "reminder.install":
-    "Install ChessMemo from the browser menu first: only installed apps can send reminders.",
+    "Install ChessReMind from the browser menu first: only installed apps can send reminders.",
   "reminder.denied":
-    "Notifications are blocked for ChessMemo. Allow them in the browser's settings.",
+    "Notifications are blocked for ChessReMind. Allow them in the browser's settings.",
   "reminder.calendar": "Daily calendar reminder",
   "reminder.calendarHelp":
     "Adds a daily event with an alert. Works on any phone or computer.",

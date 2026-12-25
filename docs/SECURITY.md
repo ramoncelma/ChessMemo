@@ -1,12 +1,12 @@
 # Security and privacy
 
-Reviewed in December 2026. ChessMemo has no server, so what matters is what is stored in
+Reviewed in December 2026. ChessReMind has no server, so what matters is what is stored in
 the browser, what goes to the gist, and what code runs on the page.
 
 ## What is worth protecting
 
 1. The GitHub token (`gist` permission): can read, change and delete **all** the user's
-   gists, not just ChessMemo's.
+   gists, not just ChessReMind's.
 2. The user's repertoires and progress.
 3. The Lichess token. Created without permissions, it only identifies the account.
 4. Usernames and opponents in downloaded games.
@@ -59,7 +59,7 @@ the browser, what goes to the gist, and what code runs on the page.
 1. Revoke it: Lichess → Preferences → API access tokens; GitHub → Settings → Developer
    settings → Personal access tokens.
 2. If it was in a gist: Settings → Accounts → Replace the gist, which deletes the history.
-3. Create a new one and enter it in ChessMemo.
+3. Create a new one and enter it in ChessReMind.
 
 ## Reporting a problem
 

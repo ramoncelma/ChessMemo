@@ -1,7 +1,7 @@
 # Stockfish.js
 
 An unmodified copy of two files from `stockfish` 19.0.2 on npm: the light,
-single-threaded build. ChessMemo runs it as a separate program, in a worker, for the
+single-threaded build. ChessReMind runs it as a separate program, in a worker, for the
 positions Lichess hasn't analysed. See `src/localEngine.ts`.
 
 - Licence: GNU GPL v3, in `COPYING.txt`. Its authors are named at the top of the `.js` file.

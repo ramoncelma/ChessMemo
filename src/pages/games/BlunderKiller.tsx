@@ -22,7 +22,7 @@ interface Puzzle {
 
 const MIN_BLUNDER_CP = 100;
 const MAX_LOOKUPS = 60; // new positions per search, to stay polite with Lichess
-const LAST_PLY = 40; // ChessMemo is about the opening
+const LAST_PLY = 40; // ChessReMind is about the opening
 
 // Opponents' blunders in the user's own games with this repertoire. Positions
 // are scored as the search goes, so it fills the cache by itself.

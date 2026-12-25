@@ -50,7 +50,7 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
         <img className="logo logo-light" src={`${base}logo-light.png`} alt="" />
         <img className="logo logo-dark" src={`${base}logo-dark.png`} alt="" />
         <div>
-          <h1 className="brand">ChessMemo</h1>
+          <h1 className="brand">ChessReMind</h1>
           <p className="muted small">{t("dash.subtitle")}</p>
         </div>
       </header>

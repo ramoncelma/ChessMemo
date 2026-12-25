@@ -30,7 +30,7 @@ function Crash({ error }: { error: Error }) {
         {t("crash.reload")}
       </button>
       <button
-        onClick={async () => downloadJson("chessmemo-rescue.json", await exportAll())}
+        onClick={async () => downloadJson("chessremind-rescue.json", await exportAll())}
       >
         {t("data.export")}
       </button>

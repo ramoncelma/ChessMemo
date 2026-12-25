@@ -95,9 +95,9 @@ export default {
   "settings.posReset": "Els errors en posicions reinicien la línia",
   "settings.posResetDesc":
     "Una jugada equivocada a «Practicar posicions» compta com a error de tota la línia.",
-  "about.intro.h": "Quant a ChessMemo",
+  "about.intro.h": "Quant a ChessReMind",
   "about.intro.body":
-    "ChessMemo t'ajuda a memoritzar les teves obertures d'escacs i a recordar-les quan jugues. Funciona completament al teu navegador: no hi ha cap compte ni servidor de ChessMemo. La pots instal·lar des del menú del navegador i practicar sense connexió.",
+    "ChessReMind t'ajuda a memoritzar les teves obertures d'escacs i a recordar-les quan jugues. Funciona completament al teu navegador: no hi ha cap compte ni servidor de ChessReMind. La pots instal·lar des del menú del navegador i practicar sense connexió.",
   "about.repertoires.h": "Repertoris, capítols i línies",
   "about.repertoires.body":
     "Un repertori és una obertura per a un color, dividida en capítols. Cada capítol surt d'un PGN amb les seves variants.\nCada camí des de la primera jugada fins al final d'una variant és una línia. El que repasses són les línies: cadascuna té el seu nivell, la seva data i el seu historial. Pots pausar les que no vulguis repassar.\nSi un capítol ve d'un estudi de Lichess, a «Repertori → Gestiona» pots portar el que hi hagi canviat. Es conserven el teu progrés i els teus canvis, i una línia que ara sigui més llarga torna a sortir per repassar.",
@@ -106,7 +106,7 @@ export default {
     "Amb nivells fixos, cada repàs sense errors puja la línia un nivell i un error la torna al primer. Pots canviar quants nivells hi ha, els noms i les esperes.\nAmb Anki (FSRS), l'algorisme calcula la data a partir de les teves respostes i del teu historial amb aquella línia. En canviar de mètode, parteix de l'interval que cada línia ja tenia. Busca que recordis el 90 % de les línies en la seva data; a partir de 100 repassos, també adapta les esperes a la teva memòria.\nUna línia es considera retinguda quan el pròxim repàs és d'aquí a un mes o més. Aquests són els teus nivells:",
   "about.practice.h": "Pràctica",
   "about.practice.body":
-    "Tu jugues les jugades del teu bàndol i ChessMemo respon pel rival. En acabar la línia dius com ha anat: Un altre cop, Difícil, Bé o Fàcil.\nUna jugada equivocada, una pista o trigar més de 30 segons compta com a error. Si jugues una altra jugada del teu repertori, la sessió segueix per aquella línia. Les línies fallades tornen al final de la sessió fins que et surten bé; aquestes voltes extra no canvien cap data.\nPots practicar una línia abans que toqui: si surt bé, la data no canvia.\nPer recordar-te de practicar, activa els avisos o afegeix un esdeveniment diari al calendari a Ajustos → Pràctica.",
+    "Tu jugues les jugades del teu bàndol i ChessReMind respon pel rival. En acabar la línia dius com ha anat: Un altre cop, Difícil, Bé o Fàcil.\nUna jugada equivocada, una pista o trigar més de 30 segons compta com a error. Si jugues una altra jugada del teu repertori, la sessió segueix per aquella línia. Les línies fallades tornen al final de la sessió fins que et surten bé; aquestes voltes extra no canvien cap data.\nPots practicar una línia abans que toqui: si surt bé, la data no canvia.\nPer recordar-te de practicar, activa els avisos o afegeix un esdeveniment diari al calendari a Ajustos → Pràctica.",
   "about.read.h": "Llegir",
   "about.read.body":
     "Recorre un capítol com a arbre o línia a línia, amb els botons o amb les fletxes del teclat. A cada posició veus amb quina freqüència es juga l'última jugada, els resultats a partir d'allà i l'avaluació de Stockfish. «Millors jugades» demana les variants del motor.\nPots afegir o canviar la nota de qualsevol jugada, eliminar una línia, o eliminar una jugada amb tot el que segueix. Les altres línies conserven el seu progrés.",
@@ -118,20 +118,20 @@ export default {
     "Endevina la jugada: troba la jugada del teu repertori en una posició d'una línia a l'atzar.\nÉs correcta?: decideix si una jugada és al teu repertori. Les falses són pitjors que la teva en almenys tres vegades la tolerància del motor.\nCaçaerrors: castiga jugades que van costar als teus rivals reals un peó o més. Mira les primeres 20 jugades de cada partida.\nCap no canvia el teu calendari.",
   "about.realGames.h": "Partides reals",
   "about.realGames.body":
-    "ChessMemo descarrega les teves partides de Lichess i Chess.com, o les pots afegir a mà, i les compara amb els teus repertoris. Si surts del repertori a partir de la jugada 3, és una desviació; abans, es considera una altra obertura. Només es comparen els tipus de partida triats a cada repertori.\n«Corregeix errors» et torna a aquestes posicions sense dir-te què vas jugar.",
+    "ChessReMind descarrega les teves partides de Lichess i Chess.com, o les pots afegir a mà, i les compara amb els teus repertoris. Si surts del repertori a partir de la jugada 3, és una desviació; abans, es considera una altra obertura. Només es comparen els tipus de partida triats a cada repertori.\n«Corregeix errors» et torna a aquestes posicions sense dir-te què vas jugar.",
   "about.weights.h": "Probabilitats i cobertura",
   "about.weights.body":
     "La probabilitat d'una línia és amb quina freqüència els teus rivals farien totes les seves jugades, suposant que tu fas les teves. És el producte de la freqüència de cada jugada seva, segons partides de mestres (GM) o de jugadors de Lichess filtrats al teu gust.\nLa cobertura suma les línies d'un repertori: la part de les partides que segueix fins al final de la teva preparació. Si tens diverses opcions pròpies, només compta la més ben coberta.\n«Sense partides» vol dir que ningú l'ha jugada en aquella base. Un guió vol dir que encara no s'ha consultat.\nAquestes dades necessiten una connexió amb Lichess, a Ajustos → Estadístiques. Es desa a cada dispositiu i mai se sincronitza.",
   "about.eval.h": "Avaluacions de Stockfish",
   "about.eval.body":
-    "Vénen de les anàlisis desades a Lichess. Si no ha analitzat una posició, una versió lleugera de Stockfish la calcula al teu dispositiu: amb menys profunditat, però de sobres per a una obertura. ChessMemo torna a preguntar a Lichess passat un mes. Ho pots desactivar a Ajustos → Pràctica.\n+ és millor per a les blanques i − per a les negres, en peons; #3 és mat en tres.",
+    "Vénen de les anàlisis desades a Lichess. Si no ha analitzat una posició, una versió lleugera de Stockfish la calcula al teu dispositiu: amb menys profunditat, però de sobres per a una obertura. ChessReMind torna a preguntar a Lichess passat un mes. Ho pots desactivar a Ajustos → Pràctica.\n+ és millor per a les blanques i − per a les negres, en peons; #3 és mat en tres.",
   "about.eval.licence": "Stockfish és programari lliure dels seus autors:",
   "about.sync.h": "Sincronització",
   "about.sync.body":
-    "Les teves dades es poden desar en un gist secret del teu propi compte de GitHub per fer-les servir en diversos dispositius. Es desen uns segons després de cada canvi.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessMemo pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. El que elimines en un dispositiu s'elimina també als altres, tret que allà hi hagis afegit jugades o notes.\nLes avaluacions i probabilitats ja consultades van en un segon gist, que es desa amb menys freqüència.",
+    "Les teves dades es poden desar en un gist secret del teu propi compte de GitHub per fer-les servir en diversos dispositius. Es desen uns segons després de cada canvi.\nSi dos dispositius canvien alhora, no se sobreescriu res: ChessReMind pregunta, i pot combinar-los quedant-se amb el progrés més recent de cada línia. El que elimines en un dispositiu s'elimina també als altres, tret que allà hi hagis afegit jugades o notes.\nLes avaluacions i probabilitats ja consultades van en un segon gist, que es desa amb menys freqüència.",
   "about.privacy.h": "Privadesa i seguretat",
   "about.privacy.body":
-    "Les teves dades es queden al teu navegador, i al teu gist si sincronitzes. No hi ha analítica ni publicitat. ChessMemo només contacta amb Lichess, Chess.com i GitHub per al que li demanes, i amb jsDelivr per a les imatges de les peces.\nUn gist secret no és privat: qui en tingui l'enllaç el pot llegir. Si et preocupa, activa el xifratge a Ajustos → Comptes. Els teus tokens mai no s'inclouen al gist ni a les còpies de seguretat.\nQui pugui fer servir aquest navegador pot fer servir els teus tokens, així que tanca la sessió en ordinadors compartits.",
+    "Les teves dades es queden al teu navegador, i al teu gist si sincronitzes. No hi ha analítica ni publicitat. ChessReMind només contacta amb Lichess, Chess.com i GitHub per al que li demanes, i amb jsDelivr per a les imatges de les peces.\nUn gist secret no és privat: qui en tingui l'enllaç el pot llegir. Si et preocupa, activa el xifratge a Ajustos → Comptes. Els teus tokens mai no s'inclouen al gist ni a les còpies de seguretat.\nQui pugui fer servir aquest navegador pot fer servir els teus tokens, així que tanca la sessió en ordinadors compartits.",
   "level.new": "Desconegut",
   "nav.realGames": "Partides reals",
   "rg.title": "Partides reals",
@@ -207,7 +207,7 @@ export default {
   "welcome.step1":
     "Afegeix una obertura: enganxa un PGN o juga les jugades en un tauler.",
   "welcome.step2": "Practica'n les línies de memòria.",
-  "welcome.step3": "Torna quan toqui repassar-les: ChessMemo tria el moment.",
+  "welcome.step3": "Torna quan toqui repassar-les: ChessReMind tria el moment.",
   "welcome.action": "Afegeix una obertura",
   "read.first": "Vés a l'inici",
   "read.chapters": "Llegeix els capítols",
@@ -463,7 +463,7 @@ export default {
   "lichess.connect": "Connecta amb Lichess",
   "lichess.connected": "Connectat en aquest dispositiu",
   "lichess.disconnect": "Desconnecta",
-  "lichess.help": "Cal per veure amb quina freqüència es juga cada jugada. Ho aproves a Lichess i tornes aquí. ChessMemo no obté cap permís sobre el teu compte. Fes-ho un cop a cada dispositiu.",
+  "lichess.help": "Cal per veure amb quina freqüència es juga cada jugada. Ho aproves a Lichess i tornes aquí. ChessReMind no obté cap permís sobre el teu compte. Fes-ho un cop a cada dispositiu.",
   "lichess.manual": "Fes servir un token",
   "lichess.connecting": "Connectant amb Lichess…",
   "lichess.ok": "Connectat amb Lichess",
@@ -559,9 +559,9 @@ export default {
     "Un altre dispositiu ha desat canvis. Tria què conservar a l'avís de dalt.",
   "syncErr.passphrase": "Aquest perfil està xifrat: escriu-ne la frase.",
   "syncErr.bad-passphrase": "Aquesta frase no és correcta.",
-  "syncErr.invalid-data": "Això no és una còpia vàlida de ChessMemo.",
+  "syncErr.invalid-data": "Això no és una còpia vàlida de ChessReMind.",
   "syncErr.newer":
-    "Aquesta còpia la va desar una versió més nova de ChessMemo. Actualitza l'app en aquest dispositiu: tanca-la i torna-la a obrir.",
+    "Aquesta còpia la va desar una versió més nova de ChessReMind. Actualitza l'app en aquest dispositiu: tanca-la i torna-la a obrir.",
   "syncErr.http":
     "GitHub ha retornat un error ({detail}). Torna-ho a provar més tard.",
   "conflict.title": "Aquest dispositiu i el núvol han canviat alhora.",
@@ -598,11 +598,11 @@ export default {
   "reminder.notifyHelp":
     "Més o menys un cop al dia, en aquest dispositiu. El navegador tria el moment.",
   "reminder.unsupported":
-    "Aquest navegador no et pot avisar amb ChessMemo tancat. Fes servir el calendari.",
+    "Aquest navegador no et pot avisar amb ChessReMind tancat. Fes servir el calendari.",
   "reminder.install":
-    "Instal·la abans ChessMemo des del menú del navegador: només les aplicacions instal·lades poden enviar avisos.",
+    "Instal·la abans ChessReMind des del menú del navegador: només les aplicacions instal·lades poden enviar avisos.",
   "reminder.denied":
-    "Les notificacions de ChessMemo estan bloquejades. Permet-les a la configuració del navegador.",
+    "Les notificacions de ChessReMind estan bloquejades. Permet-les a la configuració del navegador.",
   "reminder.calendar": "Recordatori diari al calendari",
   "reminder.calendarHelp":
     "Afegeix un esdeveniment diari amb avís. Funciona en qualsevol mòbil o ordinador.",

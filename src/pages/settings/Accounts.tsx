@@ -108,7 +108,7 @@ export function Accounts() {
           <button
             onClick={async () =>
               downloadJson(
-                `chessmemo-${new Date().toISOString().slice(0, 10)}.json`,
+                `chessremind-${new Date().toISOString().slice(0, 10)}.json`,
                 await exportAll(),
               )
             }
@@ -164,7 +164,7 @@ function SignIn({ busy, run }: { busy: boolean; run: Run }) {
       <p className="muted small">
         {t("cloud.help")}{" "}
         <a
-          href="https://github.com/settings/tokens/new?scopes=gist&description=ChessMemo"
+          href="https://github.com/settings/tokens/new?scopes=gist&description=ChessReMind"
           target="_blank"
           rel="noopener noreferrer"
         >

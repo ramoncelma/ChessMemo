@@ -86,7 +86,7 @@ export function Data({ actions }: { actions: StudyActions }) {
               <p className="muted small">
                 {t("data.tokenHelp")}{" "}
                 <a
-                  href="https://lichess.org/account/oauth/token/create?description=ChessMemo"
+                  href="https://lichess.org/account/oauth/token/create?description=ChessReMind"
                   target="_blank"
                   rel="noopener noreferrer"
                 >

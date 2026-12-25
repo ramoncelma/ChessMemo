@@ -64,7 +64,7 @@ export function Reminders() {
           </a>
           <button
             className="small"
-            onClick={() => downloadFile("chessmemo.ics", calendarFile(event), "text/calendar")}
+            onClick={() => downloadFile("chessremind.ics", calendarFile(event), "text/calendar")}
           >
             {t("reminder.otherCalendar")}
           </button>

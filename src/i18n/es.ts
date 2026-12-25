@@ -95,9 +95,9 @@ export default {
   "settings.posReset": "Los fallos en posiciones reinician la línea",
   "settings.posResetDesc":
     "Una jugada equivocada en «Practicar posiciones» cuenta como fallo de toda la línea.",
-  "about.intro.h": "Acerca de ChessMemo",
+  "about.intro.h": "Acerca de ChessReMind",
   "about.intro.body":
-    "ChessMemo te ayuda a memorizar tus aperturas de ajedrez y a recordarlas cuando juegas. Funciona por completo en tu navegador: no hay cuenta ni servidor de ChessMemo. Puedes instalarla desde el menú del navegador y practicar sin conexión.",
+    "ChessReMind te ayuda a memorizar tus aperturas de ajedrez y a recordarlas cuando juegas. Funciona por completo en tu navegador: no hay cuenta ni servidor de ChessReMind. Puedes instalarla desde el menú del navegador y practicar sin conexión.",
   "about.repertoires.h": "Repertorios, capítulos y líneas",
   "about.repertoires.body":
     "Un repertorio es una apertura para un color, dividida en capítulos. Cada capítulo sale de un PGN con sus variantes.\nCada camino desde la primera jugada hasta el final de una variante es una línea. Lo que repasas son las líneas: cada una tiene su nivel, su fecha y su historial. Puedes pausar las que no quieras repasar.\nSi un capítulo viene de un estudio de Lichess, en «Repertorio → Gestionar» puedes traer lo que haya cambiado allí. Se conservan tu progreso y tus propios cambios, y una línea que ahora sea más larga vuelve a salir para repasar.",
@@ -106,7 +106,7 @@ export default {
     "Con niveles fijos, cada repaso sin fallos sube la línea un nivel y un fallo la devuelve al primero. Puedes cambiar cuántos niveles hay, sus nombres y sus esperas.\nCon Anki (FSRS), el algoritmo calcula la fecha a partir de tus respuestas y de tu historial con esa línea. Al cambiar de método, parte del intervalo que cada línea ya tenía. Busca que recuerdes el 90 % de las líneas en su fecha; a partir de 100 repasos, adapta además las esperas a tu propia memoria.\nUna línea se considera retenida cuando su próximo repaso es dentro de un mes o más. Estos son tus niveles:",
   "about.practice.h": "Práctica",
   "about.practice.body":
-    "Tú juegas las jugadas de tu bando y ChessMemo responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.",
+    "Tú juegas las jugadas de tu bando y ChessReMind responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.",
   "about.read.h": "Leer",
   "about.read.body":
     "Recorre un capítulo como árbol o línea a línea, con los botones o con las flechas del teclado. En cada posición ves con qué frecuencia se juega la última jugada, los resultados a partir de ahí y la evaluación de Stockfish. «Mejores jugadas» pide las variantes del motor.\nPuedes añadir o cambiar la nota de cualquier jugada, eliminar una línea, o eliminar una jugada con todo lo que sigue. Las demás líneas conservan su progreso.",
@@ -118,20 +118,20 @@ export default {
     "Adivina la jugada: encuentra la jugada de tu repertorio en una posición de una línea al azar.\n¿Es correcta?: decide si una jugada está en tu repertorio. Las falsas son peores que la tuya en al menos tres veces la tolerancia del motor.\nCazaerrores: castiga jugadas que costaron a tus rivales reales un peón o más. Mira las primeras 20 jugadas de cada partida.\nNinguno cambia tu calendario.",
   "about.realGames.h": "Partidas reales",
   "about.realGames.body":
-    "ChessMemo descarga tus partidas de Lichess y Chess.com, o puedes añadirlas a mano, y las compara con tus repertorios. Si te sales del repertorio a partir de la jugada 3, es una desviación; antes, se considera otra apertura. Solo se comparan los tipos de partida elegidos en cada repertorio.\n«Corregir fallos» te lleva de vuelta a esas posiciones sin decirte qué jugaste.",
+    "ChessReMind descarga tus partidas de Lichess y Chess.com, o puedes añadirlas a mano, y las compara con tus repertorios. Si te sales del repertorio a partir de la jugada 3, es una desviación; antes, se considera otra apertura. Solo se comparan los tipos de partida elegidos en cada repertorio.\n«Corregir fallos» te lleva de vuelta a esas posiciones sin decirte qué jugaste.",
   "about.weights.h": "Probabilidades y cobertura",
   "about.weights.body":
     "La probabilidad de una línea es con qué frecuencia tus rivales harían todas sus jugadas, suponiendo que tú haces las tuyas. Es el producto de la frecuencia de cada jugada suya, según partidas de maestros (GM) o de jugadores de Lichess filtrados a tu gusto.\nLa cobertura suma las líneas de un repertorio: la parte de las partidas que sigue hasta el final de tu preparación. Si tienes varias opciones propias, solo cuenta la mejor cubierta.\n«Sin partidas» significa que nadie la ha jugado en esa base. Un guion significa que aún no se ha consultado.\nEstos datos necesitan una conexión con Lichess, en Ajustes → Estadísticas. Se guarda en cada dispositivo y nunca se sincroniza.",
   "about.eval.h": "Evaluaciones de Stockfish",
   "about.eval.body":
-    "Vienen de los análisis guardados en Lichess. Si no ha analizado una posición, una versión ligera de Stockfish la calcula en tu dispositivo: con menos profundidad, pero de sobra para una apertura. ChessMemo vuelve a preguntar a Lichess pasado un mes. Puedes desactivarlo en Ajustes → Práctica.\n+ es mejor para las blancas y − para las negras, en peones; #3 es mate en tres.",
+    "Vienen de los análisis guardados en Lichess. Si no ha analizado una posición, una versión ligera de Stockfish la calcula en tu dispositivo: con menos profundidad, pero de sobra para una apertura. ChessReMind vuelve a preguntar a Lichess pasado un mes. Puedes desactivarlo en Ajustes → Práctica.\n+ es mejor para las blancas y − para las negras, en peones; #3 es mate en tres.",
   "about.eval.licence": "Stockfish es software libre de sus autores:",
   "about.sync.h": "Sincronización",
   "about.sync.body":
-    "Tus datos pueden guardarse en un gist secreto de tu propia cuenta de GitHub para usarlos en varios dispositivos. Se guardan unos segundos después de cada cambio.\nSi dos dispositivos cambian a la vez, no se sobrescribe nada: ChessMemo pregunta, y puede combinar ambos quedándose con el progreso más reciente de cada línea. Lo que eliminas en un dispositivo se elimina también en los demás, salvo que allí le hayas añadido jugadas o notas.\nLas evaluaciones y probabilidades ya consultadas van en un segundo gist, que se guarda con menos frecuencia.",
+    "Tus datos pueden guardarse en un gist secreto de tu propia cuenta de GitHub para usarlos en varios dispositivos. Se guardan unos segundos después de cada cambio.\nSi dos dispositivos cambian a la vez, no se sobrescribe nada: ChessReMind pregunta, y puede combinar ambos quedándose con el progreso más reciente de cada línea. Lo que eliminas en un dispositivo se elimina también en los demás, salvo que allí le hayas añadido jugadas o notas.\nLas evaluaciones y probabilidades ya consultadas van en un segundo gist, que se guarda con menos frecuencia.",
   "about.privacy.h": "Privacidad y seguridad",
   "about.privacy.body":
-    "Tus datos se quedan en tu navegador, y en tu gist si sincronizas. No hay analítica ni publicidad. ChessMemo solo contacta con Lichess, Chess.com y GitHub para lo que le pides, y con jsDelivr para las imágenes de las piezas.\nUn gist secreto no es privado: quien tenga su enlace puede leerlo. Si te preocupa, activa el cifrado en Ajustes → Cuentas. Tus tokens nunca se incluyen en el gist ni en las copias de seguridad.\nQuien pueda usar este navegador puede usar tus tokens, así que cierra sesión en ordenadores compartidos.",
+    "Tus datos se quedan en tu navegador, y en tu gist si sincronizas. No hay analítica ni publicidad. ChessReMind solo contacta con Lichess, Chess.com y GitHub para lo que le pides, y con jsDelivr para las imágenes de las piezas.\nUn gist secreto no es privado: quien tenga su enlace puede leerlo. Si te preocupa, activa el cifrado en Ajustes → Cuentas. Tus tokens nunca se incluyen en el gist ni en las copias de seguridad.\nQuien pueda usar este navegador puede usar tus tokens, así que cierra sesión en ordenadores compartidos.",
   "level.new": "Desconocido",
   "nav.realGames": "Partidas reales",
   "rg.title": "Partidas reales",
@@ -207,7 +207,7 @@ export default {
   "welcome.step1":
     "Añade una apertura: pega un PGN o juega las jugadas en un tablero.",
   "welcome.step2": "Practica sus líneas de memoria.",
-  "welcome.step3": "Vuelve cuando toque repasarlas: ChessMemo elige el momento.",
+  "welcome.step3": "Vuelve cuando toque repasarlas: ChessReMind elige el momento.",
   "welcome.action": "Añadir una apertura",
   "read.first": "Ir al inicio",
   "read.chapters": "Leer capítulos",
@@ -463,7 +463,7 @@ export default {
   "lichess.connect": "Conectar con Lichess",
   "lichess.connected": "Conectado en este dispositivo",
   "lichess.disconnect": "Desconectar",
-  "lichess.help": "Hace falta para ver con qué frecuencia se juega cada jugada. Lo apruebas en Lichess y vuelves aquí. ChessMemo no obtiene ningún permiso sobre tu cuenta. Hazlo una vez en cada dispositivo.",
+  "lichess.help": "Hace falta para ver con qué frecuencia se juega cada jugada. Lo apruebas en Lichess y vuelves aquí. ChessReMind no obtiene ningún permiso sobre tu cuenta. Hazlo una vez en cada dispositivo.",
   "lichess.manual": "Usar un token",
   "lichess.connecting": "Conectando con Lichess…",
   "lichess.ok": "Conectado con Lichess",
@@ -559,9 +559,9 @@ export default {
     "Otro dispositivo ha guardado cambios. Elige qué conservar en el aviso de arriba.",
   "syncErr.passphrase": "Este perfil está cifrado: escribe su frase.",
   "syncErr.bad-passphrase": "Esa frase no es correcta.",
-  "syncErr.invalid-data": "Eso no es una copia válida de ChessMemo.",
+  "syncErr.invalid-data": "Eso no es una copia válida de ChessReMind.",
   "syncErr.newer":
-    "Esta copia la guardó una versión más nueva de ChessMemo. Actualiza la app en este dispositivo: ciérrala y vuelve a abrirla.",
+    "Esta copia la guardó una versión más nueva de ChessReMind. Actualiza la app en este dispositivo: ciérrala y vuelve a abrirla.",
   "syncErr.http": "GitHub ha devuelto un error ({detail}). Inténtalo más tarde.",
   "conflict.title": "Este dispositivo y la nube han cambiado a la vez.",
   "conflict.text":
@@ -597,11 +597,11 @@ export default {
   "reminder.notifyHelp":
     "Más o menos una vez al día, en este dispositivo. El navegador elige el momento.",
   "reminder.unsupported":
-    "Este navegador no puede avisarte con ChessMemo cerrado. Usa el calendario.",
+    "Este navegador no puede avisarte con ChessReMind cerrado. Usa el calendario.",
   "reminder.install":
-    "Instala antes ChessMemo desde el menú del navegador: solo las aplicaciones instaladas pueden enviar avisos.",
+    "Instala antes ChessReMind desde el menú del navegador: solo las aplicaciones instaladas pueden enviar avisos.",
   "reminder.denied":
-    "Las notificaciones de ChessMemo están bloqueadas. Permítelas en los ajustes del navegador.",
+    "Las notificaciones de ChessReMind están bloqueadas. Permítelas en los ajustes del navegador.",
   "reminder.calendar": "Recordatorio diario en el calendario",
   "reminder.calendarHelp":
     "Añade un evento diario con aviso. Funciona en cualquier móvil u ordenador.",

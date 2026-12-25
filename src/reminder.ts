@@ -95,7 +95,7 @@ export function calendarFile({ title, url, time }: DailyEvent, now = new Date())
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//ChessMemo//EN",
+    "PRODID:-//ChessReMind//EN",
     "BEGIN:VEVENT",
     "UID:daily-review@chessmemo", // fixed, so a new time replaces the old one
     `SEQUENCE:${Math.floor(now.getTime() / 1000)}`,

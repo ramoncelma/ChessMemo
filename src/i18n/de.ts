@@ -96,9 +96,9 @@ export default {
   "settings.posReset": "Stellungsfehler setzen die Linie zurück",
   "settings.posResetDesc":
     "Ein falscher Zug in „Stellungen üben“ zählt als Fehler für die ganze Linie.",
-  "about.intro.h": "Über ChessMemo",
+  "about.intro.h": "Über ChessReMind",
   "about.intro.body":
-    "ChessMemo hilft dir, deine Schacheröffnungen zu lernen und dich beim Spielen an sie zu erinnern. Alles läuft in deinem Browser: Es gibt weder ein ChessMemo-Konto noch einen ChessMemo-Server. Du kannst die App über das Browsermenü installieren und offline üben.",
+    "ChessReMind hilft dir, deine Schacheröffnungen zu lernen und dich beim Spielen an sie zu erinnern. Alles läuft in deinem Browser: Es gibt weder ein ChessReMind-Konto noch einen ChessReMind-Server. Du kannst die App über das Browsermenü installieren und offline üben.",
   "about.repertoires.h": "Repertoires, Kapitel und Linien",
   "about.repertoires.body":
     "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.",
@@ -107,7 +107,7 @@ export default {
     "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte. Ziel ist, dass du zum Termin 90 % der Linien noch weißt; ab 100 Wiederholungen passt er die Wartezeiten auch an dein eigenes Gedächtnis an.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
   "about.practice.h": "Üben",
   "about.practice.body":
-    "Du spielst die Züge deiner Seite, ChessMemo antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.",
+    "Du spielst die Züge deiner Seite, ChessReMind antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.",
   "about.read.h": "Lesen",
   "about.read.body":
     "Geh ein Kapitel als Baum oder Linie für Linie durch, mit den Schaltflächen oder den Pfeiltasten. Zu jeder Stellung siehst du, wie oft der letzte Zug gespielt wird, die Ergebnisse danach und die Bewertung von Stockfish. „Beste Züge“ fragt die Varianten der Engine ab.\nDu kannst zu jedem Zug eine Notiz hinzufügen oder ändern, eine Linie löschen oder einen Zug mit allem danach löschen. Die übrigen Linien behalten ihren Fortschritt.",
@@ -119,20 +119,20 @@ export default {
     "Errate den Zug: Finde den Zug deines Repertoires in einer Stellung aus einer zufälligen Linie.\nIst das richtig?: Entscheide, ob ein Zug zu deinem Repertoire gehört. Die falschen sind um mindestens das Dreifache der Engine-Toleranz schlechter als deiner.\nPatzerjäger: Bestrafe Züge, die deine echten Gegner einen Bauern oder mehr gekostet haben. Betrachtet werden die ersten 20 Züge jeder Partie.\nKeines davon ändert deinen Plan.",
   "about.realGames.h": "Echte Partien",
   "about.realGames.body":
-    "ChessMemo lädt deine Partien von Lichess und Chess.com, oder du fügst sie von Hand hinzu, und vergleicht sie mit deinen Repertoires. Verlässt du dein Repertoire ab Zug 3, ist das eine Abweichung; vorher gilt es als andere Eröffnung. Verglichen werden nur die Partietypen, die beim Repertoire gewählt sind.\n„Fehler korrigieren“ führt dich zu diesen Stellungen zurück, ohne zu verraten, was du gespielt hast.",
+    "ChessReMind lädt deine Partien von Lichess und Chess.com, oder du fügst sie von Hand hinzu, und vergleicht sie mit deinen Repertoires. Verlässt du dein Repertoire ab Zug 3, ist das eine Abweichung; vorher gilt es als andere Eröffnung. Verglichen werden nur die Partietypen, die beim Repertoire gewählt sind.\n„Fehler korrigieren“ führt dich zu diesen Stellungen zurück, ohne zu verraten, was du gespielt hast.",
   "about.weights.h": "Häufigkeit und Abdeckung",
   "about.weights.body":
     "Die Wahrscheinlichkeit einer Linie gibt an, wie oft deine Gegner alle ihre Züge spielen würden, wenn du deine spielst. Sie ist das Produkt der Häufigkeiten ihrer Züge, nach Meisterpartien (GM) oder nach Lichess-Spielern mit deinen Filtern.\nDie Abdeckung summiert die Linien eines Repertoires: der Anteil der Partien, dem es bis zum Ende deiner Vorbereitung folgt. Hast du mehrere eigene Möglichkeiten, zählt nur die am besten abgedeckte.\n„Keine Partien“ heißt, dass es in dieser Datenbank niemand gespielt hat. Ein Strich heißt, dass noch nicht abgefragt wurde.\nDiese Zahlen brauchen eine Verbindung mit Lichess, unter Einstellungen → Statistik. Sie bleibt auf dem jeweiligen Gerät und wird nie synchronisiert.",
   "about.eval.h": "Bewertungen von Stockfish",
   "about.eval.body":
-    "Sie stammen aus den bei Lichess gespeicherten Analysen. Ist eine Stellung dort nicht analysiert, berechnet eine leichte Version von Stockfish sie auf deinem Gerät: weniger tief, aber für eine Eröffnung mehr als genug. Nach einem Monat fragt ChessMemo erneut bei Lichess nach. Abschalten kannst du das unter Einstellungen → Üben.\n+ ist besser für Weiß, − für Schwarz, in Bauern; #3 ist Matt in drei.",
+    "Sie stammen aus den bei Lichess gespeicherten Analysen. Ist eine Stellung dort nicht analysiert, berechnet eine leichte Version von Stockfish sie auf deinem Gerät: weniger tief, aber für eine Eröffnung mehr als genug. Nach einem Monat fragt ChessReMind erneut bei Lichess nach. Abschalten kannst du das unter Einstellungen → Üben.\n+ ist besser für Weiß, − für Schwarz, in Bauern; #3 ist Matt in drei.",
   "about.eval.licence": "Stockfish ist freie Software seiner Autoren:",
   "about.sync.h": "Synchronisierung",
   "about.sync.body":
-    "Deine Daten können in einem geheimen Gist deines eigenen GitHub-Kontos liegen, damit du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessMemo fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht, außer du hast dort Züge oder Notizen ergänzt.\nBereits abgerufene Bewertungen und Wahrscheinlichkeiten liegen in einem zweiten Gist, das seltener gespeichert wird.",
+    "Deine Daten können in einem geheimen Gist deines eigenen GitHub-Kontos liegen, damit du sie auf mehreren Geräten nutzen kannst. Gespeichert wird einige Sekunden nach jeder Änderung.\nÄndern sich zwei Geräte gleichzeitig, wird nichts überschrieben: ChessReMind fragt nach und kann beide zusammenführen, wobei je Linie der neueste Fortschritt bleibt. Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht, außer du hast dort Züge oder Notizen ergänzt.\nBereits abgerufene Bewertungen und Wahrscheinlichkeiten liegen in einem zweiten Gist, das seltener gespeichert wird.",
   "about.privacy.h": "Datenschutz und Sicherheit",
   "about.privacy.body":
-    "Deine Daten bleiben in deinem Browser und, falls du synchronisierst, in deinem Gist. Es gibt keine Nutzungsanalyse und keine Werbung. ChessMemo kontaktiert Lichess, Chess.com und GitHub nur für das, was du verlangst, und jsDelivr für die Figurenbilder.\nEin geheimer Gist ist nicht privat: Wer den Link hat, kann ihn lesen. Wenn dich das stört, schalte unter Einstellungen → Konten die Verschlüsselung ein. Deine Token sind nie im Gist oder in Sicherungen enthalten.\nWer diesen Browser nutzen kann, kann auch deine Token nutzen; melde dich auf gemeinsam genutzten Computern also ab.",
+    "Deine Daten bleiben in deinem Browser und, falls du synchronisierst, in deinem Gist. Es gibt keine Nutzungsanalyse und keine Werbung. ChessReMind kontaktiert Lichess, Chess.com und GitHub nur für das, was du verlangst, und jsDelivr für die Figurenbilder.\nEin geheimer Gist ist nicht privat: Wer den Link hat, kann ihn lesen. Wenn dich das stört, schalte unter Einstellungen → Konten die Verschlüsselung ein. Deine Token sind nie im Gist oder in Sicherungen enthalten.\nWer diesen Browser nutzen kann, kann auch deine Token nutzen; melde dich auf gemeinsam genutzten Computern also ab.",
   "level.new": "Fremder",
   "nav.realGames": "Echte Partien",
   "rg.title": "Echte Partien",
@@ -209,7 +209,7 @@ export default {
     "Füge eine Eröffnung hinzu: PGN einfügen oder die Züge auf dem Brett spielen.",
   "welcome.step2": "Übe die Linien auswendig.",
   "welcome.step3":
-    "Komm zurück, wenn sie fällig sind: ChessMemo wählt den richtigen Zeitpunkt.",
+    "Komm zurück, wenn sie fällig sind: ChessReMind wählt den richtigen Zeitpunkt.",
   "welcome.action": "Eröffnung hinzufügen",
   "read.first": "Zum Anfang",
   "read.chapters": "Kapitel lesen",
@@ -464,7 +464,7 @@ export default {
   "lichess.connect": "Mit Lichess verbinden",
   "lichess.connected": "Auf diesem Gerät verbunden",
   "lichess.disconnect": "Trennen",
-  "lichess.help": "Nötig, um zu sehen, wie oft Züge gespielt werden. Du bestätigst es auf Lichess und kommst hierher zurück. ChessMemo erhält keine Berechtigungen für dein Konto. Einmal pro Gerät.",
+  "lichess.help": "Nötig, um zu sehen, wie oft Züge gespielt werden. Du bestätigst es auf Lichess und kommst hierher zurück. ChessReMind erhält keine Berechtigungen für dein Konto. Einmal pro Gerät.",
   "lichess.manual": "Stattdessen ein Token verwenden",
   "lichess.connecting": "Verbindung mit Lichess…",
   "lichess.ok": "Mit Lichess verbunden",
@@ -561,9 +561,9 @@ export default {
     "Ein anderes Gerät hat Änderungen gespeichert. Wähle im Hinweis oben, was bleiben soll.",
   "syncErr.passphrase": "Dieses Profil ist verschlüsselt: Gib die Passphrase ein.",
   "syncErr.bad-passphrase": "Diese Passphrase stimmt nicht.",
-  "syncErr.invalid-data": "Das ist keine gültige ChessMemo-Sicherung.",
+  "syncErr.invalid-data": "Das ist keine gültige ChessReMind-Sicherung.",
   "syncErr.newer":
-    "Diese Kopie stammt von einer neueren Version von ChessMemo. Aktualisiere die App auf diesem Gerät: schließe und öffne sie wieder.",
+    "Diese Kopie stammt von einer neueren Version von ChessReMind. Aktualisiere die App auf diesem Gerät: schließe und öffne sie wieder.",
   "syncErr.http":
     "GitHub meldet einen Fehler ({detail}). Versuche es später noch einmal.",
   "conflict.title": "Dieses Gerät und die Cloud haben sich beide geändert.",
@@ -598,11 +598,11 @@ export default {
   "reminder.notifyHelp":
     "Etwa einmal am Tag, auf diesem Gerät. Den Zeitpunkt wählt der Browser.",
   "reminder.unsupported":
-    "Dieser Browser kann dich nicht benachrichtigen, wenn ChessMemo geschlossen ist. Nutze den Kalender.",
+    "Dieser Browser kann dich nicht benachrichtigen, wenn ChessReMind geschlossen ist. Nutze den Kalender.",
   "reminder.install":
-    "Installiere ChessMemo zuerst über das Browsermenü: Nur installierte Apps können erinnern.",
+    "Installiere ChessReMind zuerst über das Browsermenü: Nur installierte Apps können erinnern.",
   "reminder.denied":
-    "Benachrichtigungen von ChessMemo sind blockiert. Erlaube sie in den Browsereinstellungen.",
+    "Benachrichtigungen von ChessReMind sind blockiert. Erlaube sie in den Browsereinstellungen.",
   "reminder.calendar": "Tägliche Erinnerung im Kalender",
   "reminder.calendarHelp":
     "Fügt einen täglichen Termin mit Hinweis hinzu. Geht auf jedem Handy oder Computer.",

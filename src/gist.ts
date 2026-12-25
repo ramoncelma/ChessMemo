@@ -1,4 +1,4 @@
-// The few requests ChessMemo makes to GitHub's gists.
+// The few requests ChessReMind makes to GitHub's gists.
 
 const API = "https://api.github.com/gists";
 

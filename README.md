@@ -1,6 +1,6 @@
-# ChessMemo
+# ChessReMind
 
-Memorise your chess openings with spaced repetition. ChessMemo is an installable
+Memorise your chess openings with spaced repetition. ChessReMind is an installable
 web app that runs entirely in the browser: no account, no server.
 
 **Use it:** https://ramoncelma.github.io/ChessMemo/

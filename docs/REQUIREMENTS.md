@@ -1,9 +1,12 @@
 # Requirements
 
-What ChessMemo must do. "Owner decision" marks choices the owner made explicitly:
+What ChessReMind must do. "Owner decision" marks choices the owner made explicitly:
 don't change them without asking.
 
 ## Purpose and users
+
+The app is called ChessReMind, with that capitalisation (owner decision; it was ChessMemo,
+a name already in use elsewhere).
 
 A chess player keeps their opening repertoires here and practises them until they can
 play them from memory. The owner uses it on phone and desktop. Others can use it from the
@@ -117,7 +120,7 @@ same address, each with their own data and tokens.
   probabilities and scores so other devices don't look them up again (owner decision).
 - D3. Sync must never overwrite another device's changes silently.
 - D4. The Lichess token stays on each device and is never synced (owner decision). The user
-  gets it by approving ChessMemo on Lichess, without any permissions, or pastes one.
+  gets it by approving ChessReMind on Lichess, without any permissions, or pastes one.
 - D5. Optional encryption of the cloud copy with a passphrase.
 - D6. Export and restore a file with all data, without tokens.
 - D7. Deletions reach the other devices. When both sides changed, deleting wins over having

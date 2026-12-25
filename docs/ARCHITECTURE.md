@@ -97,6 +97,10 @@ accepts or on the next start.
 
 ## Stored data
 
+The app was called ChessMemo until December 2026. The names below, the gist file names and
+descriptions, and the calendar event's id keep the old name on purpose: browsers, other
+devices (which may still run an older version) and calendars find existing data by them.
+
 IndexedDB (`idb-keyval`):
 
 | Key | Content | In backups and gist |

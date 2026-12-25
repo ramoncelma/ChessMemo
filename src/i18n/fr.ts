@@ -95,9 +95,9 @@ export default {
   "settings.posReset": "Les fautes sur les positions réinitialisent la ligne",
   "settings.posResetDesc":
     "Un mauvais coup dans « Pratiquer les positions » compte comme une faute pour toute la ligne.",
-  "about.intro.h": "À propos de ChessMemo",
+  "about.intro.h": "À propos de ChessReMind",
   "about.intro.body":
-    "ChessMemo vous aide à mémoriser vos ouvertures d'échecs et à vous en souvenir en partie. Tout se passe dans votre navigateur : il n'y a ni compte ni serveur ChessMemo. Vous pouvez l'installer depuis le menu du navigateur et vous entraîner hors ligne.",
+    "ChessReMind vous aide à mémoriser vos ouvertures d'échecs et à vous en souvenir en partie. Tout se passe dans votre navigateur : il n'y a ni compte ni serveur ChessReMind. Vous pouvez l'installer depuis le menu du navigateur et vous entraîner hors ligne.",
   "about.repertoires.h": "Répertoires, chapitres et lignes",
   "about.repertoires.body":
     "Un répertoire est une ouverture pour une couleur, divisée en chapitres. Chaque chapitre vient d'un PGN avec ses variantes.\nChaque chemin du premier coup à la fin d'une variante est une ligne. Ce sont les lignes que vous révisez : chacune a son niveau, sa date et son historique. Vous pouvez suspendre celles que vous ne voulez pas réviser.\nSi un chapitre vient d'une étude Lichess, « Répertoire → Gérer » permet de récupérer ce qui y a changé. Votre progression et vos propres modifications sont conservées, et une ligne devenue plus longue revient en révision.",
@@ -106,7 +106,7 @@ export default {
     "Avec les niveaux fixes, chaque révision sans faute fait monter la ligne d'un niveau et une faute la ramène au premier. Vous pouvez changer le nombre de niveaux, leurs noms et leurs délais.\nAvec Anki (FSRS), l'algorithme calcule la date d'après vos réponses et votre historique avec la ligne. Lors du changement, il part de l'intervalle que chaque ligne avait déjà. Le but est que vous reteniez 90 % des lignes à leur date ; à partir de 100 révisions, les délais s'adaptent aussi à votre propre mémoire.\nUne ligne est considérée comme retenue quand sa prochaine révision est dans un mois ou plus. Voici vos niveaux :",
   "about.practice.h": "Pratique",
   "about.practice.body":
-    "Vous jouez les coups de votre camp et ChessMemo répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.",
+    "Vous jouez les coups de votre camp et ChessReMind répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.",
   "about.read.h": "Lire",
   "about.read.body":
     "Parcourez un chapitre en arbre ou ligne par ligne, avec les boutons ou les flèches du clavier. Pour chaque position, vous voyez la fréquence du dernier coup, les résultats qui suivent et l'évaluation de Stockfish. « Meilleurs coups » demande les variantes du moteur.\nVous pouvez ajouter ou modifier la note de n'importe quel coup, supprimer une ligne, ou supprimer un coup et tout ce qui suit. Les autres lignes gardent leur progression.",
@@ -118,20 +118,20 @@ export default {
     "Devinez le coup : trouvez le coup de votre répertoire dans une position d'une ligne au hasard.\nEst-ce correct ? : dites si un coup est dans votre répertoire. Les faux sont moins bons que le vôtre d'au moins trois fois la tolérance du moteur.\nChasse aux gaffes : punissez les coups qui ont coûté un pion ou plus à vos vrais adversaires. Le jeu examine les 20 premiers coups de chaque partie.\nAucun ne modifie votre calendrier.",
   "about.realGames.h": "Parties réelles",
   "about.realGames.body":
-    "ChessMemo récupère vos parties sur Lichess et Chess.com, ou vous les ajoutez à la main, puis les compare à vos répertoires. Quitter votre répertoire à partir du coup 3 est un écart ; avant, c'est considéré comme une autre ouverture. Seuls les types de partie choisis pour chaque répertoire sont comparés.\n« Corriger les erreurs » vous ramène à ces positions sans dire ce que vous aviez joué.",
+    "ChessReMind récupère vos parties sur Lichess et Chess.com, ou vous les ajoutez à la main, puis les compare à vos répertoires. Quitter votre répertoire à partir du coup 3 est un écart ; avant, c'est considéré comme une autre ouverture. Seuls les types de partie choisis pour chaque répertoire sont comparés.\n« Corriger les erreurs » vous ramène à ces positions sans dire ce que vous aviez joué.",
   "about.weights.h": "Probabilités et couverture",
   "about.weights.body":
     "La probabilité d'une ligne est la fréquence à laquelle vos adversaires joueraient tous ses coups, en supposant que vous jouez les vôtres. C'est le produit de la fréquence de chacun de leurs coups, d'après les parties de maîtres (GM) ou les joueurs de Lichess filtrés à votre goût.\nLa couverture additionne les lignes d'un répertoire : la part des parties qu'il suit jusqu'au bout de votre préparation. Si vous avez plusieurs options, seule la mieux couverte compte.\n« Aucune partie » signifie que personne ne l'a joué dans cette base. Un tiret signifie que la recherche n'a pas encore été faite.\nCes chiffres nécessitent une connexion à Lichess, dans Réglages → Statistiques. Elle est conservée sur chaque appareil et n'est jamais synchronisée.",
   "about.eval.h": "Évaluations de Stockfish",
   "about.eval.body":
-    "Elles viennent des analyses conservées par Lichess. S'il n'a pas analysé une position, une version légère de Stockfish la calcule sur votre appareil : moins en profondeur, mais bien assez pour une ouverture. ChessMemo redemande à Lichess au bout d'un mois. Vous pouvez désactiver cela dans Réglages → Pratique.\n+ avantage les blancs et − les noirs, en pions ; #3 est un mat en trois.",
+    "Elles viennent des analyses conservées par Lichess. S'il n'a pas analysé une position, une version légère de Stockfish la calcule sur votre appareil : moins en profondeur, mais bien assez pour une ouverture. ChessReMind redemande à Lichess au bout d'un mois. Vous pouvez désactiver cela dans Réglages → Pratique.\n+ avantage les blancs et − les noirs, en pions ; #3 est un mat en trois.",
   "about.eval.licence": "Stockfish est un logiciel libre de ses auteurs :",
   "about.sync.h": "Synchronisation",
   "about.sync.body":
-    "Vos données peuvent être conservées dans un gist secret de votre propre compte GitHub pour servir sur plusieurs appareils. Elles sont enregistrées quelques secondes après chaque changement.\nSi deux appareils changent en même temps, rien n'est écrasé : ChessMemo demande, et peut combiner les deux en gardant la progression la plus récente de chaque ligne. Ce que vous supprimez sur un appareil l'est aussi sur les autres, sauf si vous y avez ajouté des coups ou des notes.\nLes évaluations et probabilités déjà consultées vont dans un second gist, enregistré moins souvent.",
+    "Vos données peuvent être conservées dans un gist secret de votre propre compte GitHub pour servir sur plusieurs appareils. Elles sont enregistrées quelques secondes après chaque changement.\nSi deux appareils changent en même temps, rien n'est écrasé : ChessReMind demande, et peut combiner les deux en gardant la progression la plus récente de chaque ligne. Ce que vous supprimez sur un appareil l'est aussi sur les autres, sauf si vous y avez ajouté des coups ou des notes.\nLes évaluations et probabilités déjà consultées vont dans un second gist, enregistré moins souvent.",
   "about.privacy.h": "Confidentialité et sécurité",
   "about.privacy.body":
-    "Vos données restent dans votre navigateur, et dans votre gist si vous synchronisez. Ni statistiques d'usage ni publicité. ChessMemo ne contacte Lichess, Chess.com et GitHub que pour ce que vous demandez, et jsDelivr pour les images des pièces.\nUn gist secret n'est pas privé : quiconque a son lien peut le lire. Si cela vous préoccupe, activez le chiffrement dans Réglages → Comptes. Vos jetons ne figurent jamais dans le gist ni dans les sauvegardes.\nQuiconque peut utiliser ce navigateur peut utiliser vos jetons : déconnectez-vous sur les ordinateurs partagés.",
+    "Vos données restent dans votre navigateur, et dans votre gist si vous synchronisez. Ni statistiques d'usage ni publicité. ChessReMind ne contacte Lichess, Chess.com et GitHub que pour ce que vous demandez, et jsDelivr pour les images des pièces.\nUn gist secret n'est pas privé : quiconque a son lien peut le lire. Si cela vous préoccupe, activez le chiffrement dans Réglages → Comptes. Vos jetons ne figurent jamais dans le gist ni dans les sauvegardes.\nQuiconque peut utiliser ce navigateur peut utiliser vos jetons : déconnectez-vous sur les ordinateurs partagés.",
   "level.new": "Inconnu",
   "nav.realGames": "Parties réelles",
   "rg.title": "Parties réelles",
@@ -208,7 +208,7 @@ export default {
     "Ajoutez une ouverture : collez un PGN ou jouez les coups sur un échiquier.",
   "welcome.step2": "Entraînez ses lignes de mémoire.",
   "welcome.step3":
-    "Revenez quand elles sont à réviser : ChessMemo choisit le bon moment.",
+    "Revenez quand elles sont à réviser : ChessReMind choisit le bon moment.",
   "welcome.action": "Ajouter une ouverture",
   "read.first": "Aller au début",
   "read.chapters": "Lire les chapitres",
@@ -464,7 +464,7 @@ export default {
   "lichess.connect": "Se connecter à Lichess",
   "lichess.connected": "Connecté sur cet appareil",
   "lichess.disconnect": "Déconnecter",
-  "lichess.help": "Nécessaire pour voir la fréquence des coups. Vous l'approuvez sur Lichess, puis vous revenez ici. ChessMemo n'obtient aucune permission sur votre compte. À faire une fois sur chaque appareil.",
+  "lichess.help": "Nécessaire pour voir la fréquence des coups. Vous l'approuvez sur Lichess, puis vous revenez ici. ChessReMind n'obtient aucune permission sur votre compte. À faire une fois sur chaque appareil.",
   "lichess.manual": "Utiliser un jeton",
   "lichess.connecting": "Connexion à Lichess…",
   "lichess.ok": "Connecté à Lichess",
@@ -561,9 +561,9 @@ export default {
     "Un autre appareil a enregistré des changements. Choisissez quoi garder dans l'avis ci-dessus.",
   "syncErr.passphrase": "Ce profil est chiffré : saisissez sa phrase secrète.",
   "syncErr.bad-passphrase": "Cette phrase est incorrecte.",
-  "syncErr.invalid-data": "Ce n'est pas une sauvegarde ChessMemo valide.",
+  "syncErr.invalid-data": "Ce n'est pas une sauvegarde ChessReMind valide.",
   "syncErr.newer":
-    "Cette copie vient d'une version plus récente de ChessMemo. Mettez l'application à jour sur cet appareil : fermez-la et rouvrez-la.",
+    "Cette copie vient d'une version plus récente de ChessReMind. Mettez l'application à jour sur cet appareil : fermez-la et rouvrez-la.",
   "syncErr.http": "GitHub a renvoyé une erreur ({detail}). Réessayez plus tard.",
   "conflict.title": "Cet appareil et le cloud ont tous deux changé.",
   "conflict.text":
@@ -599,11 +599,11 @@ export default {
   "reminder.notifyHelp":
     "Environ une fois par jour, sur cet appareil. Le navigateur choisit le moment.",
   "reminder.unsupported":
-    "Ce navigateur ne peut pas vous avertir quand ChessMemo est fermé. Utilisez le calendrier.",
+    "Ce navigateur ne peut pas vous avertir quand ChessReMind est fermé. Utilisez le calendrier.",
   "reminder.install":
-    "Installez d'abord ChessMemo depuis le menu du navigateur : seules les applications installées peuvent envoyer des rappels.",
+    "Installez d'abord ChessReMind depuis le menu du navigateur : seules les applications installées peuvent envoyer des rappels.",
   "reminder.denied":
-    "Les notifications de ChessMemo sont bloquées. Autorisez-les dans les réglages du navigateur.",
+    "Les notifications de ChessReMind sont bloquées. Autorisez-les dans les réglages du navigateur.",
   "reminder.calendar": "Rappel quotidien dans le calendrier",
   "reminder.calendarHelp":
     "Ajoute un événement quotidien avec alerte. Fonctionne sur tout téléphone ou ordinateur.",

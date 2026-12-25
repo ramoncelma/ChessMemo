@@ -55,8 +55,8 @@ export default defineConfig({
       registerType: "prompt", // never reload under someone who is practising
       includeAssets: ["logo-dark.png", "logo-light.png"],
       manifest: {
-        name: "ChessMemo",
-        short_name: "ChessMemo",
+        name: "ChessReMind",
+        short_name: "ChessReMind",
         description: "Memorise your chess openings with spaced repetition",
         theme_color: "#1f2933",
         background_color: "#1f2933",

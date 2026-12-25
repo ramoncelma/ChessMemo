@@ -3,7 +3,7 @@ import { parsePgn, PgnError } from "./pgnTree";
 import type { Chapter, Orientation, StudyOrigin } from "./types";
 
 // Public and unlisted Lichess studies, from their link. The request goes without the
-// user's token: reading private ones would need a permission that ChessMemo doesn't ask for.
+// user's token: reading private ones would need a permission that ChessReMind doesn't ask for.
 
 // Links to a study, to one of its chapters, embedded or to its PGN.
 const LINK =

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Start here
 
-ChessMemo is a client-side React/TypeScript PWA for memorising chess openings. There
+ChessReMind is a client-side React/TypeScript PWA for memorising chess openings. There
 is no backend. The owner uses it daily with real data, on several devices.
 
 1. **A push is a release.** Pushing to `claude/chess-spaced-repetition-app-bH1jZ` (also
@@ -43,6 +43,9 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
 - **Engine scores are from White's point of view**, whoever is to move, as Lichess
   returns them. Compare moves with `lossFor(side, best, played)`; never flip signs by
   hand. (UCI is the other way round; only `readInfo` in `localEngine.ts` converts it.)
+- **The app is called ChessReMind; its stored names still say `chessmemo`** (storage keys,
+  gist file names and descriptions, calendar event id). Existing data is found by them:
+  don't rename them without a migration. The repository and its address keep the old name too.
 - **Unknown is not zero.** "Couldn't ask", "never analysed" and "no games" are three
   different results. Failed requests are never cached, and a missing weight is
   `undefined`, not `0`.

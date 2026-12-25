@@ -41,7 +41,7 @@ async function remind() {
 
   const [one, other] = text.due.split("|");
   const form = new Intl.PluralRules(text.lang).select(n) === "one" ? one : other;
-  await self.registration.showNotification("ChessMemo", {
+  await self.registration.showNotification("ChessReMind", {
     body: form.replace("{n}", n.toLocaleString(text.lang)),
     icon: "icon-192.png",
     tag: "due-lines", // replaces the previous one instead of piling up
