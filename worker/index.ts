@@ -31,6 +31,11 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const MAX_BYTES = 10_000_000; // of one document, gzipped
 const KINDS = ["data", "stats"] as const;
 type Kind = (typeof KINDS)[number];
+// What the "data" document needs besides itself: pieces of content that never change, each
+// kept in `chunks` under its name as the revision. The app makes the names (syncParts.ts).
+const PART = "part";
+const PART_NAME = /^[0-9a-f]{32}$/;
+const MAX_PARTS_BYTES = 30_000_000; // of all of a user's parts, as stored
 
 // --- Small tools ---------------------------------------------------------------------
 
@@ -210,6 +215,83 @@ async function revisions(env: Env, user: User): Promise<Response> {
   return json({ data: of("data"), stats: of("stats") });
 }
 
+type Rows = { revision: string; body: string | ArrayLike<number> }[];
+
+function contentOf(rows: Rows): Response {
+  if (rows.length === 0) return json({ error: "not-found" }, 404);
+  // Copies saved before 26 December 2026 are bytes, not text.
+  const parts = rows.map(({ body }) =>
+    typeof body === "string" ? fromBase64(body) : new Uint8Array(body),
+  );
+  return new Response(new Blob(parts), {
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "Cache-Control": "no-store",
+      "X-Revision": rows[0].revision,
+    },
+  });
+}
+
+// The content is kept as base64: D1 passes bytes as a list of numbers, and for 140 KB that
+// alone took most of the 10 ms of CPU a request has on the free plan.
+function insertContent(
+  { DB }: Env,
+  user: User,
+  kind: string,
+  revision: string,
+  body: Uint8Array,
+): Statement[] {
+  const statements: Statement[] = [];
+  for (let seq = 0; seq * CHUNK < body.length; seq++)
+    statements.push(
+      DB.prepare(
+        "INSERT INTO chunks (user_id, kind, revision, seq, body) VALUES (?, ?, ?, ?, ?)",
+      ).bind(user.id, kind, revision, seq, toBase64(body.subarray(seq * CHUNK, (seq + 1) * CHUNK))),
+    );
+  return statements;
+}
+
+// The answer to give instead, if it's empty or too large.
+async function readBody(request: Request): Promise<Uint8Array | Response> {
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BYTES)
+    return json({ error: "too-large" }, 413);
+  const body = new Uint8Array(await request.arrayBuffer());
+  if (body.length === 0) return json({ error: "bad-request" }, 400);
+  if (body.length > MAX_BYTES) return json({ error: "too-large" }, 413);
+  return body;
+}
+
+async function readPart(env: Env, user: User, name: string): Promise<Response> {
+  const { results } = await env.DB.prepare(
+    "SELECT revision, body FROM chunks WHERE user_id = ? AND kind = ? AND revision = ? ORDER BY seq",
+  )
+    .bind(user.id, PART, name)
+    .all<Rows[number]>();
+  return contentOf(results);
+}
+
+// It stays only if the next "data" that is saved needs it.
+async function writePart(env: Env, user: User, name: string, request: Request): Promise<Response> {
+  const body = await readBody(request);
+  if (body instanceof Response) return body;
+  const held = await env.DB.prepare(
+    "SELECT SUM(OCTET_LENGTH(body)) AS size FROM chunks WHERE user_id = ? AND kind = ?",
+  )
+    .bind(user.id, PART)
+    .first<{ size: number | null }>();
+  if ((held?.size ?? 0) + (body.length * 4) / 3 > MAX_PARTS_BYTES)
+    return json({ error: "too-large" }, 413);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM chunks WHERE user_id = ? AND kind = ? AND revision = ?").bind(
+      user.id,
+      PART,
+      name,
+    ),
+    ...insertContent(env, user, PART, name, body),
+  ]);
+  return json({});
+}
+
 async function readDocument(env: Env, user: User, kind: Kind): Promise<Response> {
   // One query, so that a write in between can't mix two revisions.
   const { results } = await env.DB.prepare(
@@ -219,27 +301,19 @@ async function readDocument(env: Env, user: User, kind: Kind): Promise<Response>
       "WHERE documents.user_id = ? AND documents.kind = ? ORDER BY chunks.seq",
   )
     .bind(user.id, kind)
-    .all<{ revision: string; body: string | ArrayLike<number> }>();
-  if (results.length === 0) return json({ error: "not-found" }, 404);
-  // Copies saved before 26 December 2026 are bytes, not text.
-  const parts = results.map(({ body }) =>
-    typeof body === "string" ? fromBase64(body) : new Uint8Array(body),
-  );
-  return new Response(new Blob(parts), {
-    headers: {
-      "Content-Type": "application/octet-stream",
-      "Cache-Control": "no-store",
-      "X-Revision": results[0].revision,
-    },
-  });
+    .all<Rows[number]>();
+  return contentOf(results);
 }
 
 // `expected` is the revision the caller's copy comes from: "none" if there must be none
 // yet, "any" to replace whatever there is. The caller may name the new revision, to be able
 // to recognise it if this answer never reaches it.
 //
-// The content is kept as base64: D1 passes bytes as a list of numbers, and for 140 KB that
-// alone took most of the 10 ms of CPU a request has on the free plan.
+// `X-Parts` names every part the content needs. If one isn't here nothing is saved and the
+// answer says which. Parts are only removed together with saving content that doesn't need
+// them, so if one goes after looking, the revision has changed too and this is refused.
+// That needs a revision to compare: "any" can't be used with parts. Earlier versions of the
+// app don't send the header, and then no part is touched.
 async function writeDocument(
   env: Env,
   user: User,
@@ -248,23 +322,34 @@ async function writeDocument(
 ): Promise<Response> {
   const expected = request.headers.get("X-Expected-Revision");
   if (!expected) return json({ error: "bad-request" }, 400);
-  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BYTES)
-    return json({ error: "too-large" }, 413);
-  const body = new Uint8Array(await request.arrayBuffer());
-  if (body.length === 0) return json({ error: "bad-request" }, 400);
-  if (body.length > MAX_BYTES) return json({ error: "too-large" }, 413);
+  const { DB } = env;
+  const list = request.headers.get("X-Parts");
+  const parts = list?.split(",").filter(Boolean);
+  if (parts) {
+    if (kind !== "data" || expected === "any" || !parts.every((p) => PART_NAME.test(p)))
+      return json({ error: "bad-request" }, 400);
+    const { results } = await DB.prepare(
+      "SELECT value FROM json_each(?) WHERE value NOT IN " +
+        "(SELECT revision FROM chunks WHERE user_id = ? AND kind = ?)",
+    )
+      .bind(JSON.stringify(parts), user.id, PART)
+      .all<{ value: string }>();
+    if (results.length) {
+      // Of no use if this is going to be refused anyway.
+      const now = await DB.prepare("SELECT revision FROM documents WHERE user_id = ? AND kind = ?")
+        .bind(user.id, kind)
+        .first<{ revision: string }>();
+      if ((now?.revision ?? "none") !== expected) return json({ error: "conflict" }, 412);
+      return json({ error: "missing", missing: results.map((r) => r.value) }, 424);
+    }
+  }
+  const body = await readBody(request);
+  if (body instanceof Response) return body;
 
   const named = request.headers.get("X-Revision");
   if (named && !UUID.test(named)) return json({ error: "bad-request" }, 400);
   const revision = named ?? crypto.randomUUID();
-  const { DB } = env;
-  const statements: Statement[] = [];
-  for (let seq = 0; seq * CHUNK < body.length; seq++)
-    statements.push(
-      DB.prepare(
-        "INSERT INTO chunks (user_id, kind, revision, seq, body) VALUES (?, ?, ?, ?, ?)",
-      ).bind(user.id, kind, revision, seq, toBase64(body.subarray(seq * CHUNK, (seq + 1) * CHUNK))),
-    );
+  const statements = insertContent(env, user, kind, revision, body);
   const now = Date.now();
   const insert =
     "INSERT INTO documents (user_id, kind, revision, updated_at) VALUES (?, ?, ?, ?) " +
@@ -289,6 +374,15 @@ async function writeDocument(
         "(SELECT revision FROM documents WHERE user_id = ? AND kind = ?)",
     ).bind(user.id, kind, user.id, kind),
   );
+  // And the parts it doesn't need, but only if it was saved.
+  if (parts)
+    statements.push(
+      DB.prepare(
+        "DELETE FROM chunks WHERE user_id = ? AND kind = ? " +
+          "AND revision NOT IN (SELECT value FROM json_each(?)) " +
+          "AND EXISTS (SELECT 1 FROM documents WHERE user_id = ? AND kind = ? AND revision = ?)",
+      ).bind(user.id, PART, JSON.stringify(parts), user.id, kind, revision),
+    );
   const results = await DB.batch(statements);
   if (results[point].meta.changes !== 1) return json({ error: "conflict" }, 412);
   return json({ revision });
@@ -339,6 +433,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const kind = KINDS.find((k) => pathname === `/api/${k}`);
   if (kind && method === "GET") return readDocument(env, user, kind);
   if (kind && method === "PUT") return writeDocument(env, user, kind, request);
+  const part = /^\/api\/parts\/([^/]+)$/.exec(pathname)?.[1];
+  if (part && PART_NAME.test(part)) {
+    if (method === "GET") return readPart(env, user, part);
+    if (method === "PUT") return writePart(env, user, part, request);
+  }
   if (method === "DELETE" && pathname === "/api/account") return deleteAccount(env, user);
   return json({ error: "not-found" }, 404);
 }

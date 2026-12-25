@@ -1,5 +1,6 @@
 import { get, set } from "idb-keyval";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { packStudies } from "../src/compact";
 import { getLocalChange, markDirty } from "../src/dirty";
 import {
   clearDevice, deleteAccount, forgetBase, getAccount, getSyncState, mergeWithCloud, pullFromCloud,
@@ -200,7 +201,7 @@ describe("cloud sync", () => {
     const losingAnswers = () =>
       vi.spyOn(globalThis, "fetch").mockImplementation((async (url: string, init?: RequestInit) => {
         const res = await server.handle(url, init);
-        if (init?.method === "PUT" && url === "/api/data") throw new TypeError("lost");
+        if (res.ok && init?.method === "PUT" && url === "/api/data") throw new TypeError("lost");
         return res;
       }) as typeof fetch);
     const add = async (id: string) => {
@@ -243,7 +244,7 @@ describe("cloud sync", () => {
     await device("a");
     vi.spyOn(globalThis, "fetch").mockImplementation((async (url: string, init?: RequestInit) => {
       const res = await server.handle(url, init);
-      if (init?.method === "PUT" && url === "/api/data") throw new TypeError("lost");
+      if (res.ok && init?.method === "PUT" && url === "/api/data") throw new TypeError("lost");
       return res;
     }) as typeof fetch);
     await signIn();
@@ -388,7 +389,7 @@ describe("cloud sync", () => {
       const main = await copy();
       expect(main).not.toContain("p1");
       expect(main).not.toContain("fenBefore");
-      expect(JSON.parse(main).v).toBe(3); // refused, not misread, by earlier versions
+      expect(JSON.parse(main).v).toBe(4); // refused, not misread, by earlier versions
       expect(await copy("stats")).toContain("p1");
     });
 
@@ -462,10 +463,158 @@ describe("cloud sync", () => {
     });
   });
 
+  describe("repertoires' moves and notes", () => {
+    const parts = () => server.rows("SELECT DISTINCT revision FROM chunks WHERE kind = 'part'").map((r) => String(r.revision));
+    const traffic = (method: string) => server.log.filter((l) => l.startsWith(`${method} /api/parts/`)).length;
+    const studies = async () => (await get<Study[]>(STUDIES))!;
+    async function practise(id: string, attempts: number) {
+      await set(STUDIES, (await studies()).map((s) =>
+        s.id === id ? { ...s, lines: s.lines.map((l) => ({ ...l, attempts, moveTimes: { 1: [900] } })) } : s));
+      markDirty();
+    }
+    const forget = () => clearDevice(); // as if it were another device
+    beforeEach(async () => {
+      await set(STUDIES, [
+        makeStudy("1. e4 {Best by test} e5 (1... c5 {Sicilian}) 2. Nf3", "white", { id: "a" }),
+        makeStudy("1. d4 d5", "white", { id: "b" }),
+      ]);
+      await signIn();
+      server.log = [];
+    });
+
+    it("aren't uploaded again after practising", async () => {
+      expect(parts()).toHaveLength(2);
+      expect(await copy()).not.toContain("Sicilian");
+      await practise("a", 7);
+      await pushToCloud();
+      expect(server.log.filter((l) => l.startsWith("PUT"))).toEqual(["PUT /api/data"]);
+      const before = await loadStudies();
+      await forget();
+      await signIn();
+      expect(await loadStudies()).toEqual(before);
+      expect(before[0].lines[0].attempts).toBe(7);
+    });
+
+    it("are uploaded only for the repertoire that changed, and the old ones go", async () => {
+      const [a, b] = await studies();
+      const old = parts();
+      await set(STUDIES, [a, makeStudy("1. d4 Nf6", "white", { id: "b" })]);
+      markDirty();
+      await pushToCloud();
+      expect(traffic("PUT")).toBe(1);
+      expect(parts()).toHaveLength(2);
+      expect(parts().filter((p) => old.includes(p))).toHaveLength(1);
+      expect(b.id).toBe("b");
+      await set(STUDIES, []);
+      markDirty();
+      await pushToCloud();
+      expect(parts()).toHaveLength(0);
+    });
+
+    it("aren't downloaded if the device has them", async () => {
+      const b = JSON.parse(await copy());
+      b.data[STUDIES][0].lines[0].attempts = 9; // practised on another device
+      await replaceCopy(JSON.stringify(b));
+      server.log = [];
+      await syncOnStart();
+      expect((await studies())[0].lines[0].attempts).toBe(9);
+      expect(traffic("GET")).toBe(0);
+    });
+
+    it("are read from a copy by the previous version, which is then upgraded", async () => {
+      const before = await loadStudies();
+      const b = JSON.parse(await copy());
+      await replaceCopy(JSON.stringify({ ...b, v: 3, data: { ...b.data, [STUDIES]: await packStudies(before) } }));
+      server.exec("DELETE FROM chunks WHERE kind = 'part'");
+      await forget();
+      await signIn();
+      expect(await loadStudies()).toEqual(before);
+      markDirty();
+      await pushToCloud();
+      expect(JSON.parse(await copy()).v).toBe(4);
+      expect(parts()).toHaveLength(2);
+    });
+
+    it("are sent again if another device's upload removed them", async () => {
+      await set(STUDIES, [...(await studies()), makeStudy("1. c4", "white", { id: "c" })]);
+      markDirty();
+      // Between sending the new part and the data, another device saves without it.
+      vi.spyOn(globalThis, "fetch").mockImplementation((async (url: string, init?: RequestInit) => {
+        const res = await server.handle(url, init);
+        if (init?.method === "PUT" && url.startsWith("/api/parts/")) {
+          serve();
+          const b = await copy();
+          const needed = JSON.parse(b).data[STUDIES].map((s: { part: string }) => s.part);
+          const body = await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
+          const headers = { ...asOwner(), "X-Expected-Revision": String(await revision()), "X-Parts": needed.join(",") };
+          expect((await server.handle("/api/data", { method: "PUT", headers, body })).status).toBe(200);
+          expect(parts()).toHaveLength(2);
+        }
+        return res;
+      }) as typeof fetch);
+      await expect(pushToCloud()).rejects.toMatchObject({ code: "conflict" });
+      await mergeWithCloud();
+      await syncOnStart();
+      expect(getSyncState().kind).toBe("ok");
+      expect(parts()).toHaveLength(3);
+      await forget();
+      await signIn();
+      expect(await ids()).toEqual(["a", "b", "c"]);
+    });
+
+    it("are read again if another device replaces them meanwhile", async () => {
+      const [, b] = await studies();
+      const before = await copy();
+      const gone = JSON.parse(before).data[STUDIES][0].part;
+      await set(STUDIES, [b]);
+      markDirty();
+      await pushToCloud();
+      await forget();
+      // The first answer is the copy as it was just before.
+      let first = true;
+      vi.spyOn(globalThis, "fetch").mockImplementation((async (url: string, init?: RequestInit) => {
+        const res = await server.handle(url, init);
+        if (url !== "/api/data" || init?.method || !first) return res;
+        first = false;
+        const body = new Blob([before]).stream().pipeThrough(new CompressionStream("gzip"));
+        return new Response(body, { headers: { "X-Revision": "old" } });
+      }) as typeof fetch);
+      await signIn();
+      expect(server.log).toContain(`GET /api/parts/${gone}`);
+      expect(await ids()).toEqual(["b"]);
+      expect(getAccount()!.lastVersion).toBe(await revision());
+    });
+
+    it.each([
+      ["lost", "DELETE FROM chunks WHERE kind = 'part' AND revision = "],
+      ["damaged", "UPDATE chunks SET body = (SELECT body FROM chunks WHERE kind = 'data') WHERE revision = "],
+    ])("change nothing here if one is %s", async (_, sql) => {
+      const b = JSON.parse(await copy());
+      b.data[STUDIES][1].name = "changed elsewhere";
+      await replaceCopy(JSON.stringify(b));
+      server.exec(`${sql}'${b.data[STUDIES][0].part}'`);
+      await set(STUDIES, [makeStudy("1. c4", "white", { id: "mine" })]);
+      await expect(pullFromCloud()).rejects.toMatchObject({ code: "invalid-data" });
+      markDirty();
+      await expect(mergeWithCloud()).rejects.toMatchObject({ code: "invalid-data" });
+      expect(await ids()).toEqual(["mine"]);
+      await pushToCloud(true); // what the user can do about it
+      expect(getSyncState().kind).toBe("ok");
+    });
+
+    it("don't fit if the progress is for other lines", async () => {
+      const b = JSON.parse(await copy());
+      b.data[STUDIES][0].lines.pop();
+      await replaceCopy(JSON.stringify(b));
+      await expect(pullFromCloud()).rejects.toMatchObject({ code: "invalid-data" });
+      expect(await ids()).toEqual(["a", "b"]);
+    });
+  });
+
   it("asks to update when the copy is from a later version", async () => {
     await device("a");
     await signIn();
-    await replaceCopy(JSON.stringify({ v: 4, data: {} }));
+    await replaceCopy(JSON.stringify({ v: 5, data: {} }));
     await syncOnStart();
     expect(getSyncState()).toMatchObject({ kind: "error", code: "newer" });
     expect(await ids()).toEqual(["a"]);

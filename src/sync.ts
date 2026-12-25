@@ -23,12 +23,14 @@ import {
   type Account,
   type SyncErrorCode,
 } from "./cloud";
-import { packLog, packStudies } from "./compact";
+import { packLog } from "./compact";
 import { clearLocalChange, getLocalChange, noteLocalChange, onDirty } from "./dirty";
 import { getSettings, replaceSettings, setLichessToken } from "./settings";
 import { forgetStats, noteStats, readStats, uploadStats, type StatsRef } from "./syncStats";
+import { fetchParts, joinStudies, partsNeeded, splitStudies, type Parts } from "./syncParts";
 import { ChangedError, replaceData, storedRevision, type ReviewEntry } from "./storage";
 import type { Study } from "./types";
+import { isObj } from "./validate";
 
 export { SyncError, type SyncErrorCode };
 
@@ -39,7 +41,8 @@ export { SyncError, type SyncErrorCode };
 // refuses an upload based on another one instead of discarding what another device wrote.
 //
 // Looked-up scores and probabilities are most of the data and rarely change, so they
-// are a document of their own (see `syncStats.ts`).
+// are a document of their own (see `syncStats.ts`). So are the repertoires' moves and notes
+// (see `syncParts.ts`), so that practising a line uploads little more than the progress.
 
 const BASE_KEY = "chessmemo.syncBase"; // IndexedDB, never exported
 const SENT_KEY = "chessmemo.syncSent"; // IndexedDB, never exported
@@ -171,28 +174,64 @@ interface Remote {
 }
 
 async function readRemote(): Promise<Remote> {
-  const doc = await readDocument("data");
-  if (!doc) throw new SyncError("invalid-data");
+  let here: Parts | undefined;
+  for (let i = 1; ; i++) {
+    const doc = await readDocument("data");
+    if (!doc) throw new SyncError("invalid-data");
+    let payload = doc.payload;
+    if (isObj(payload) && payload.v === 4 && isObj(payload.data)) {
+      const studies = payload.data[STUDIES];
+      here ??= await partsHere();
+      const parts = await fetchParts(partsNeeded(studies), here);
+      if (!parts) {
+        // Another device has just replaced the copy, and its old parts went with it.
+        if (i < 5) continue;
+        throw new SyncError("invalid-data");
+      }
+      try {
+        payload = {
+          ...payload,
+          v: 3,
+          data: { ...payload.data, [STUDIES]: joinStudies(studies, parts) },
+        };
+      } catch {
+        throw new SyncError("invalid-data");
+      }
+    }
+    try {
+      return {
+        backup: readBackup(payload),
+        stats: (payload as { stats?: unknown }).stats,
+        version: doc.revision,
+      };
+    } catch (err) {
+      throw new SyncError(err instanceof NewerBackupError ? "newer" : "invalid-data");
+    }
+  }
+}
+
+// What this device already has doesn't need downloading.
+async function partsHere(): Promise<Parts> {
   try {
-    return {
-      backup: readBackup(doc.payload),
-      stats: (doc.payload as { stats?: unknown }).stats,
-      version: doc.revision,
-    };
-  } catch (err) {
-    throw new SyncError(err instanceof NewerBackupError ? "newer" : "invalid-data");
+    return (await splitStudies((await get<Study[]>(STUDIES)) ?? [])).parts;
+  } catch {
+    return new Map();
   }
 }
 
 // What is uploaded: the backup in its compact form. Versions of the app that don't
-// know it must refuse it rather than drop what they can't read, hence `v: 3`
-// (2 had the review log in full, with less in it).
-async function seal(b: Backup, stats: StatsRef | undefined): Promise<unknown> {
+// know it must refuse it rather than drop what they can't read, hence `v: 4`
+// (3 had the repertoires whole; 2, also the review log in full, with less in it).
+async function seal(
+  b: Backup,
+  stats: StatsRef | undefined,
+): Promise<{ value: unknown; parts: Parts }> {
   const data: Record<string, unknown> = { ...b.data };
-  data[STUDIES] = await packStudies((data[STUDIES] ?? []) as Study[]);
+  const { studies, parts } = await splitStudies((data[STUDIES] ?? []) as Study[]);
+  data[STUDIES] = studies;
   data[LOG] = packLog((data[LOG] ?? []) as ReviewEntry[]);
   for (const key of Object.keys(statsOf(b))) delete data[key];
-  return { ...b, v: 3, data, stats };
+  return { value: { ...b, v: 4, data, stats }, parts };
 }
 
 // --- Operations -------------------------------------------------------------------------
@@ -303,7 +342,8 @@ async function push(force: boolean, when: StatsWhen): Promise<void> {
   const stats = await uploadStats(statsOf(backup), when);
   const version = crypto.randomUUID();
   await set(SENT_KEY, { version, stamp, backup: asBase(backup) } satisfies Sent);
-  await writeDocument("data", await seal(backup, stats), expected, version);
+  const { value, parts } = await seal(backup, stats);
+  await writeDocument("data", value, expected, { revision: version, parts });
   await recordSync(version, backup, stamp);
   await del(SENT_KEY);
   if (getLocalChange() === 0) setState({ kind: "ok" });

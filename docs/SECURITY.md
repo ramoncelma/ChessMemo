@@ -55,7 +55,7 @@ Reviewed in December 2026, before accounts were added; updated when they were.
 | --- | --- | --- |
 | Whoever runs the server can read users' data | It isn't encrypted beyond Cloudflare's own encryption at rest | Protect the Cloudflare and GitHub accounts with two-step verification |
 | The account and the Lichess token can be used by someone with access to the unlocked device or a malicious browser extension | The browser holds them | Sign out on shared computers; "Sign out on all devices" if one is lost, though it keeps its data |
-| Anyone with a Google account can create one here and fill its 10 MB | No limit on accounts | Watch the database's size; add a limit if it's abused |
+| Anyone with a Google account can create one here and fill its 50 MB (10 for each of the two documents, 30 for the parts) | No limit on accounts | Watch the database's size; add a limit if it's abused |
 | Someone with many IP addresses could use up the day's 100,000 free requests | The limit is per address | Sync stops until midnight UTC and the app keeps working. Move to the paid plan, or block them in Cloudflare |
 | A lost or damaged database | One copy, plus D1's Time Travel | Devices keep their data; backups from Settings → Accounts |
 | Cloudflare, Google, Lichess, Chess.com and jsDelivr see the user's IP address and requests | Necessary for those features | Don't use the feature |

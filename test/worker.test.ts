@@ -129,6 +129,71 @@ describe("data", () => {
     expect((await send("made-up")).status).toBe(400);
   });
 
+  describe("in parts", () => {
+    const [A, B] = ["a".repeat(32), "b".repeat(32)];
+    const putPart = (server: TestServer, name: string, body = name) =>
+      call(server, `/api/parts/${name}`, { method: "PUT", body });
+    const putData = (server: TestServer, expected: string, ...parts: string[]) =>
+      call(server, "/api/data", {
+        method: "PUT",
+        headers: { "X-Expected-Revision": expected, "X-Parts": parts.join(",") },
+        body: "x",
+      });
+    const names = (server: TestServer) =>
+      server.rows("SELECT revision FROM chunks WHERE kind = 'part' ORDER BY revision").map((r) => r.revision);
+
+    it("isn't saved until they're all here", async () => {
+      const server = new TestServer();
+      await server.signIn();
+      await putPart(server, A);
+      const res = await putData(server, "none", A, B);
+      expect(res.status).toBe(424);
+      expect(await res.json()).toMatchObject({ missing: [B] });
+      expect(server.rows("SELECT * FROM documents")).toHaveLength(0);
+      await putPart(server, B);
+      expect((await putData(server, "none", A, B)).status).toBe(200);
+      expect(await (await call(server, `/api/parts/${B}`)).text()).toBe(B);
+    });
+
+    it("removes those no longer needed only once it's saved", async () => {
+      const server = new TestServer();
+      await server.signIn();
+      await putPart(server, A);
+      const first = await revisionOf(await putData(server, "none", A));
+      await putPart(server, B);
+      expect((await putData(server, "made-up", B)).status).toBe(412);
+      expect(names(server)).toEqual([A, B]);
+      await put(server, "stats", "any", "stats");
+      await put(server, "by an earlier version", first);
+      expect(names(server)).toEqual([A, B]);
+      const now = String(server.rows("SELECT revision FROM documents WHERE kind = 'data'")[0].revision);
+      expect((await putData(server, now, B)).status).toBe(200);
+      expect(names(server)).toEqual([B]);
+    });
+
+    it("refuses what it couldn't keep consistent, and made-up names", async () => {
+      const server = new TestServer();
+      await server.signIn();
+      expect((await putData(server, "any")).status).toBe(400);
+      expect((await putData(server, "none", "made-up")).status).toBe(400);
+      expect((await putPart(server, "made-up")).status).toBe(404);
+    });
+
+    it("keeps each user's apart, and has a limit", async () => {
+      const server = new TestServer();
+      await server.signIn("ana");
+      await putPart(server, A);
+      await server.signIn("bob");
+      expect((await call(server, `/api/parts/${A}`)).status).toBe(404);
+      expect((await putData(server, "none", A)).status).toBe(424);
+      await putPart(server, B);
+      expect((await putData(server, "none", B)).status).toBe(200);
+      expect(names(server)).toEqual([A, B]);
+      server.exec("INSERT INTO chunks SELECT user_id, 'part', 'big', 0, zeroblob(30000000) FROM chunks WHERE revision = '" + B + "'");
+      expect((await putPart(server, A)).status).toBe(413);
+    });
+  });
+
   it("has a size limit", async () => {
     const server = new TestServer();
     await server.signIn();
@@ -149,7 +214,7 @@ describe("data", () => {
     const ana = ((await (await server.handle("/api/me")).json()) as { id: string }).id;
     await server.signIn("bob");
     const asAna = { "X-Account": ana, "X-Expected-Revision": "any" };
-    for (const [method, path] of [["GET", "/api/data"], ["PUT", "/api/data"], ["DELETE", "/api/account"]])
+    for (const [method, path] of [["GET", "/api/data"], ["PUT", "/api/data"], ["DELETE", "/api/account"], ["GET", `/api/parts/${"a".repeat(32)}`]])
       expect((await server.handle(path, { method, headers: asAna })).status).toBe(409);
     expect(server.rows("SELECT * FROM users")).toHaveLength(2);
     expect(server.rows("SELECT * FROM documents")).toHaveLength(0);

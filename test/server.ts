@@ -55,7 +55,7 @@ export class TestServer {
     GOOGLE_CLIENT_SECRET: "client-secret",
   };
   cookies = new Map<string, string>(); // of the browser the tests stand in for
-  log: string[] = []; // "PUT /api/data"
+  log: string[] = []; // "PUT /api/data", with the status if it asks for parts first
   rows = (sql: string) => this.memory.rows(sql);
   exec = (sql: string) => this.memory.sqlite.exec(sql);
 
@@ -74,8 +74,8 @@ export class TestServer {
     if (cookie) headers.set("Cookie", cookie);
     const method = init.method ?? "GET";
     if (method !== "GET" && !headers.has("Origin")) headers.set("Origin", this.origin);
-    this.log.push(`${method} ${url.pathname}`);
     const res = await worker.fetch(new Request(url, { ...init, method, headers }), this.env);
+    this.log.push(`${method} ${url.pathname}${res.status === 424 ? " 424" : ""}`);
     for (const set of res.headers.getSetCookie()) {
       const [, name, value] = /^([^=]+)=([^;]*)/.exec(set)!;
       if (/Max-Age=0\b/.test(set)) jar.delete(name);

@@ -113,8 +113,9 @@ export function watch(page: Page, problems: string[]) {
   page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
   page.on("console", (m) => {
     // Chrome logs every 404, and an unanalysed position is one.
-    // It also logs the server's refusal of an upload based on an older copy.
-    if (m.type() === "error" && !/status of (404|412)/.test(m.text()))
+    // It also logs the server's refusal of an upload based on an older copy, and its
+    // asking for the parts it lacks before saving one.
+    if (m.type() === "error" && !/status of (404|412|424)/.test(m.text()))
       problems.push(`console: ${m.text()}`);
   });
 }

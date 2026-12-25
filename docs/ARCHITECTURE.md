@@ -98,11 +98,24 @@ The check and the write are one transaction, so two devices can't overwrite each
 The server keeps only the latest copy; D1's Time Travel can restore the database to any
 minute of the last 7 days (30 on the paid plan).
 
-What's uploaded isn't a backup file but a smaller form of it (`v: 3`; backup files are
-`v: 1`, and `readBackup` takes them all), gzipped. Lines keep only their moves' names, and
+What's uploaded isn't a backup file but a smaller form of it (`v: 4`; backup files are
+`v: 1`), gzipped. `sync.ts` puts version 4 together again before `readBackup`, which takes all
+the earlier ones and refuses a 4 that hasn't been. Lines keep only their moves' names, and
 `compact.ts` works the positions out again; a line that wouldn't come back the same is kept
 in full. Versions of the app that don't know a format must refuse it, not drop what they
 can't read: raise `v` whenever an earlier version would misread the change.
+
+**Parts** (`syncParts.ts`). Every line practised uploads the user's data, so what rarely
+changes isn't in it. Each repertoire's chapters, moves and notes are a part, named after a
+hash of its content and never modified; the data keeps the progress and probabilities, in the
+same order as the part's lines, and says which parts it needs. The app sends the data with
+those names; if the server lacks any it saves nothing and says which (424), and the app
+uploads them and sends the data again. The server removes parts only in the transaction that
+saves data without them. So the data never needs a part that isn't there, whatever two
+devices do at once. A device reading the copy just as another replaces it may find a part
+gone, and reads the data again. A part that is lost or damaged is an error, never a smaller
+repertoire: what's missing would be taken for deleted. With a 729-line study, practising a
+line uploads 36 KB instead of 174.
 
 Scores and probabilities are a second document (`syncStats.ts`): they are most of the data
 and rarely change. The user's data holds a signature of what it has, so other devices only
@@ -128,6 +141,7 @@ running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
 | `GET /api/me` | Who is signed in; extends a session past half its 180 days. |
 | `GET /api/sync` | The revision of each document. |
 | `GET`, `PUT /api/data`, `/api/stats` | A document. `PUT` says which revision it replaces in `X-Expected-Revision` (`none`, `any` or the revision) and gets 412 otherwise. It can name the new one in `X-Revision` (a UUID). Up to 10 MB gzipped. |
+| `GET`, `PUT /api/parts/<name>` | A part of `/api/data`. `PUT /api/data` lists the parts it needs in `X-Parts` and gets 424 with the missing ones if any isn't there. A user's parts can take up to 30 MB as stored. |
 | `POST /api/logout`, `/api/logout-all` | End this session; end all the user's sessions. |
 | `DELETE /api/account` | Delete the account and all its data. |
 
@@ -135,7 +149,8 @@ running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
 device's data belongs to, and get 409 if the session is someone else's.
 
 D1 tables: `users`, `sessions` (hashes), `documents` (current revision) and `chunks` (the
-content, in pieces of 1 MB because a row can't exceed 2 MB). The content is stored as base64
+content, in pieces of 1 MB because a row can't exceed 2 MB; a part is there under the kind
+`part`, with its name as the revision, and has no row in `documents`). The content is stored as base64
 text: D1 passes bytes as a list of numbers, which for 140 KB took 9 of the 10 ms of CPU that
 the free plan allows a request. Rows from before 26 December 2026 may still be bytes. The
 tests can't measure this: look at the CPU time in Cloudflare after changing how data is stored.
