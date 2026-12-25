@@ -4,9 +4,9 @@ import type { Study } from "./types";
 import {
   computeStudyWeights,
   ExplorerAuthError,
+  RETRY_AFTER_MS,
   weightsSignature,
   WEIGHTS_VERSION,
-  type FetchStats,
   type WeightsResult,
 } from "./weights";
 
@@ -17,7 +17,6 @@ import {
 export interface JobStatus {
   done: number;
   total: number;
-  stats?: FetchStats;
 }
 
 type Kind = "weights" | "evals";
@@ -39,6 +38,10 @@ export function subscribeJobs(fn: () => void): () => void {
 export const getJobStatus = (kind: Kind, studyId: string) =>
   status.get(`${kind}:${studyId}`) ?? null;
 
+// Adding up a repertoire while its first numbers arrive would show too little.
+export const coverageReady = (study: Study) =>
+  study.weightsVersion !== undefined || !getJobStatus("weights", study.id);
+
 // The explorer rejected the token (revoked or mistyped).
 export const explorerAuthFailed = () => authFailed;
 
@@ -58,18 +61,20 @@ function schedule(
   kind: Kind,
   study: Study,
   inputs: string,
-  run: (report: (s: JobStatus) => void) => Promise<void>,
+  // `stale`: the inputs changed meanwhile, and another job is waiting to replace this one.
+  run: (report: (s: JobStatus) => void, stale: () => boolean) => Promise<void>,
 ): void {
   const id = `${kind}:${study.id}`;
   if (attempted.get(id) === inputs) return;
   attempted.set(id, inputs);
+  const stale = () => attempted.get(id) !== inputs;
   chains[kind] = chains[kind].then(async () => {
-    if (attempted.get(id) !== inputs) return; // superseded while waiting
+    if (stale()) return;
     try {
       await run((s) => {
         status.set(id, s);
         notify();
-      });
+      }, stale);
     } catch (err) {
       if (err instanceof ExplorerAuthError) authFailed = true;
       else console.warn(`${kind} job failed`, err);
@@ -94,12 +99,18 @@ export function scheduleWeights(
 ): void {
   if (!getLichessToken() || study.lines.length === 0 || !needsWeights(study)) return;
   const inputs = `${weightsSignature()}|${study.lines.map((l) => l.id).join()}`;
-  schedule("weights", study, inputs, async (report) => {
+  schedule("weights", study, inputs, async (report, stale) => {
     report({ done: 0, total: 0 });
-    const result = await computeStudyWeights(study, (done, total, stats) =>
-      report({ done, total, stats }),
-    );
+    const result = await computeStudyWeights(study, {
+      onProgress: (done, total) => report({ done, total }),
+      onPartial: (partial) => apply(study.id, partial),
+      stop: stale,
+    });
     if (result.signature === weightsSignature()) apply(study.id, result);
+    if (result.gaveUp)
+      setTimeout(() => {
+        if (!stale()) attempted.delete(`weights:${study.id}`);
+      }, RETRY_AFTER_MS);
   });
 }
 

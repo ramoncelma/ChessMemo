@@ -98,7 +98,7 @@ export class ExplorerAuthError extends Error {
   }
 }
 
-const queue = new RequestQueue(1000);
+const queue = new RequestQueue(1000, 200);
 
 // The documented host first; the previous one as a fallback for networks where
 // the new name doesn't resolve yet.
@@ -165,6 +165,7 @@ function parse(data: {
 
 // Positions that failed recently, so a background pass doesn't insist.
 const failedAt = new Map<string, number>();
+export const RETRY_AFTER_MS = 600_000;
 
 // Explorer data for a position, from cache or the network. Null = unavailable
 // right now. Throws ExplorerAuthError when the token is missing or rejected.
@@ -180,7 +181,7 @@ export async function fetchExplorer(
   const path = queryPath(source, fen);
   if (!path) return null;
   if (!getLichessToken()) throw new ExplorerAuthError();
-  const quiet = opts.priority === "interactive" ? 10_000 : 600_000;
+  const quiet = opts.priority === "interactive" ? 10_000 : RETRY_AFTER_MS;
   if (Date.now() - (failedAt.get(key) ?? 0) < quiet) return null;
   try {
     const data = await queue.run(async () => {
@@ -268,12 +269,6 @@ export function traceLineWeight(
     : [];
 }
 
-export interface FetchStats {
-  fetched: number;
-  cached: number;
-  failed: number;
-}
-
 export interface LineWeights {
   weight?: number;
   weightLichess?: number;
@@ -285,6 +280,7 @@ export interface WeightsResult {
   lines: Map<string, LineWeights>;
   signature: string;
   completed: boolean; // enough answers to stop retrying
+  gaveUp?: boolean; // too many failures in a row
 }
 
 function leafWdb(data: ExplorerData | undefined): Wdb | undefined {
@@ -293,50 +289,127 @@ function leafWdb(data: ExplorerData | undefined): Wdb | undefined {
     : undefined;
 }
 
+interface Needed {
+  source: Source;
+  fen: string;
+  key: string; // in its source's cache
+}
+
+// What's left to look up, and what to ask next: the position reached most often, so that
+// the lines that matter get their numbers first. Results at the end of a line come after
+// all the probabilities. Once nobody has played a move, the rest of its line isn't needed.
+function planLookups(
+  study: Study,
+  sources: Source[],
+): { total: number; next: (failed: Set<string>) => { ask?: Needed; left: number } } {
+  const opponent = opponentOf(study);
+  const all = new Set<string>();
+  const lines = sources.flatMap((source) => {
+    const need = (fen: string): Needed => {
+      const key = keyOf(source, fen);
+      all.add(source + key);
+      return { source, fen, key };
+    };
+    return study.lines.map((line) => ({
+      steps: line.moves
+        .filter((m) => m.color === opponent)
+        .map((m) => ({ san: normSan(m.san), at: need(m.fenBefore) })),
+      leaf: line.moves.length > 0 ? need(line.moves.at(-1)!.fenAfter) : undefined,
+    }));
+  });
+
+  const next = (failed: Set<string>) => {
+    const left = new Set<string>();
+    let ask: Needed | undefined;
+    let best = -Infinity;
+    for (const { steps, leaf } of lines) {
+      const wanted: Needed[] = [];
+      let p = 1;
+      let rank: number | undefined;
+      for (const { san, at } of steps) {
+        const data = caches[at.source].peek(at.key);
+        if (!data) {
+          wanted.push(at);
+          rank ??= p;
+        } else if (rank === undefined) {
+          p *= data.total > 0 ? (data.counts[san] ?? 0) / data.total : 0;
+          if (p === 0) break;
+        }
+      }
+      if (p === 0) continue;
+      if (leaf && !caches[leaf.source].peek(leaf.key)) {
+        wanted.push(leaf);
+        rank ??= p - 1; // after every probability, which are above 0
+      }
+      const first = wanted[0];
+      if (!first || failed.has(first.source + first.key)) continue;
+      for (const w of wanted) left.add(w.source + w.key);
+      if (rank! > best) {
+        best = rank!;
+        ask = first;
+      }
+    }
+    return { ask, left: left.size };
+  };
+  return { total: all.size, next };
+}
+
+const MAX_FAILURES = 5; // in a row: offline or blocked
+
 export async function computeStudyWeights(
   study: Study,
-  onProgress?: (done: number, total: number, stats: FetchStats) => void,
+  opts: {
+    onProgress?: (done: number, total: number) => void;
+    onPartial?: (result: WeightsResult) => void; // what's known so far, now and then
+    stop?: () => boolean;
+  } = {},
 ): Promise<WeightsResult> {
   await Promise.all([caches.gm.load(), caches.lichess.load()]);
   const signature = weightsSignature();
   const opponent = opponentOf(study);
+  const sources = (["gm", "lichess"] as const).filter((s) =>
+    queryPath(s, "8/8/8/8/8/8/8/8 w -"),
+  );
 
-  // Opponent-to-move positions feed the product; leaves feed the W/D/B tag.
-  const fens = new Map<string, string>();
-  for (const line of study.lines) {
-    for (const m of line.moves)
-      if (m.color === opponent) fens.set(positionKey(m.fenBefore), m.fenBefore);
-    const leaf = line.moves.at(-1)?.fenAfter;
-    if (leaf) fens.set(positionKey(leaf), leaf);
-  }
-
-  const sources: Source[] = ["gm", "lichess"];
-  const active = sources.filter((s) => queryPath(s, "8/8/8/8/8/8/8/8 w -"));
-  const stats: FetchStats = { fetched: 0, cached: 0, failed: 0 };
-  let done = 0;
-  for (const fen of fens.values()) {
-    for (const source of active) {
-      const cached = !!peekExplorer(source, fen);
-      const data = await fetchExplorer(source, fen);
-      stats[data ? (cached ? "cached" : "fetched") : "failed"]++;
+  const result = (completed: boolean, gaveUp = false): WeightsResult => {
+    const lines = new Map<string, LineWeights>();
+    for (const line of study.lines) {
+      const leaf = line.moves.at(-1)?.fenAfter;
+      const of = (s: Source) =>
+        traceWeight(traceLine(line.moves, opponent, (f) => peekExplorer(s, f)));
+      lines.set(line.id, {
+        weight: of("gm"),
+        weightLichess: of("lichess"),
+        gmWdb: leaf ? leafWdb(peekExplorer("gm", leaf)) : undefined,
+        lichessWdb: leaf ? leafWdb(peekExplorer("lichess", leaf)) : undefined,
+      });
     }
-    onProgress?.(++done, fens.size, { ...stats });
-    // Filters changed under us: abandon, the caller will reschedule.
-    if (weightsSignature() !== signature) break;
-  }
+    return { lines, signature, completed, gaveUp };
+  };
 
-  const lines = new Map<string, LineWeights>();
-  for (const line of study.lines) {
-    const leaf = line.moves.at(-1)?.fenAfter;
-    const of = (s: Source) =>
-      traceWeight(traceLine(line.moves, opponent, (f) => peekExplorer(s, f)));
-    lines.set(line.id, {
-      weight: of("gm"),
-      weightLichess: of("lichess"),
-      gmWdb: leaf ? leafWdb(peekExplorer("gm", leaf)) : undefined,
-      lichessWdb: leaf ? leafWdb(peekExplorer("lichess", leaf)) : undefined,
-    });
+  const { total, next } = planLookups(study, sources);
+  const failed = new Set<string>();
+  let inARow = 0;
+  // Each partial result is saved and synced, so they get further apart.
+  let pause = 10_000;
+  let shownAt = Date.now();
+  for (;;) {
+    const { ask, left } = next(failed);
+    opts.onProgress?.(total - left, total);
+    if (!ask) break;
+    // Filters or lines changed under us: abandon, the caller will reschedule.
+    if (weightsSignature() !== signature || opts.stop?.()) return result(false);
+    if (await fetchExplorer(ask.source, ask.fen)) {
+      inARow = 0;
+      if (Date.now() - shownAt >= pause && weightsSignature() === signature) {
+        opts.onPartial?.(result(false));
+        shownAt = Date.now();
+        pause = Math.min(pause * 2, 120_000);
+      }
+    } else {
+      failed.add(ask.source + ask.key);
+      if (++inARow >= MAX_FAILURES) return result(false, true);
+    }
   }
-  const asked = fens.size * active.length;
-  return { lines, signature, completed: stats.failed <= asked * 0.05 };
+  return result(failed.size <= total * 0.05);
 }

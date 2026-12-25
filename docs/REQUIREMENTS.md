@@ -139,6 +139,7 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
   German.
 - Usable from 340 px wide, with touch, mouse and keyboard; zoom allowed; light and dark.
 - Contact only the hosts listed in `docs/ARCHITECTURE.md`. No analytics.
-- Respect Lichess's limits: one request at a time, and wait a minute after a 429.
+- Respect Lichess's limits: one request at a time, wait a minute after a 429, and then ask
+  less often.
 - The browser's Back button goes up one level at a time, as the app's own does.
 - An update never interrupts a practice session: the app offers it and the user chooses.

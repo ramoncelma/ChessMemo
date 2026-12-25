@@ -37,6 +37,15 @@ storage  persistentCache  validate  backup  cloud ──> worker/ (Google sign-i
 divided by games in that position. The user's own moves count as certain. A missing
 position makes the result unknown (`undefined`); a move nobody played makes it 0.
 
+**Looking probabilities up.** Lichess allows one request at a time and doesn't say how many, so
+the point is to ask for less and in the right order (`planLookups`). The position reached most
+often goes first; the results at the end of the lines go last; and after a move nobody plays,
+the rest of the line isn't asked for. Partial results are saved further and further apart,
+because each one is synced; meanwhile the coverage, which would be too low, isn't shown.
+Background requests start at least 1 s apart, and those the user is waiting for, 0.2 s. After a
+429 everything stops for a minute and then goes at half the pace. Five failures in a row end the
+job, which is tried again after 10 minutes.
+
 **Adapting FSRS.** Each entry in the review log has the days since the line's previous review
 and how long FSRS thought it would last (its stability). `adapt.ts` finds the single factor on
 that stability that best explains what was remembered, pulled towards 1 while there are few

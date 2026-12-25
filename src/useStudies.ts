@@ -12,7 +12,7 @@ import { scheduleEvals, scheduleWeights, subscribeJobs } from "./studyJobs";
 import type { StudyChapter } from "./lichessStudy";
 import type { Chapter, Line, Orientation, Study } from "./types";
 import { weightOf } from "./coverage";
-import { WEIGHTS_VERSION, type Source, type WeightsResult } from "./weights";
+import { RETRY_AFTER_MS, WEIGHTS_VERSION, type Source, type WeightsResult } from "./weights";
 
 export type StudyActions = ReturnType<typeof useStudies>["actions"];
 
@@ -264,7 +264,11 @@ export function useStudies() {
     };
     // Let bursts (typing a year, ticking filters, several edits) settle first.
     const timer = setTimeout(run, 2500);
-    return () => clearTimeout(timer);
+    const again = setInterval(run, RETRY_AFTER_MS); // what gave up, for instance offline
+    return () => {
+      clearTimeout(timer);
+      clearInterval(again);
+    };
   }, [
     studies,
     settings.mastersSinceYear,

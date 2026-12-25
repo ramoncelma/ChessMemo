@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { positionKey } from "../src/chessUtil";
 import { coverage } from "../src/coverage";
+import { RequestQueue, RetryLater } from "../src/requestQueue";
 import { setLichessToken } from "../src/settings";
 import {
+  clearExplorerCache,
   computeStudyWeights,
   ExplorerAuthError,
   fetchExplorer,
@@ -57,6 +59,130 @@ describe("coverage", () => {
 });
 
 describe("explorer requests", () => {
+  beforeEach(async () => {
+    await Promise.all([clearExplorerCache("gm"), clearExplorerCache("lichess")]);
+  });
+
+  // Stands in for the explorer. `games` gives each position's moves; the time is simulated.
+  function explorer(games: Record<string, Record<string, number>>) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    setLichessToken("lip_test");
+    const asked: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      const fen = url.searchParams.get("fen")!;
+      asked.push(url.pathname + " " + fen);
+      const moves = Object.entries(games[fen] ?? {}).map(([san, white]) => ({ san, white }));
+      return json({ white: moves.reduce((n, m) => n + m.white, 0), moves });
+    });
+    return asked;
+  }
+  async function settle<T>(work: Promise<T>): Promise<T> {
+    let done = false;
+    void work.finally(() => (done = true)).catch(() => {});
+    while (!done) await vi.advanceTimersByTimeAsync(500);
+    return work;
+  }
+  const before = (study: ReturnType<typeof makeStudy>, line: string, ply: number) =>
+    positionKey(study.lines.find((l) => sans(l) === line)!.moves[ply].fenBefore);
+
+  it("asks for the most common lines first, and nothing after a move nobody plays", async () => {
+    const study = makeStudy("1. e4 e5 (1... c5 2. Nf3 d6) (1... a5 2. d4 b6 3. c4 c6) 2. Nf3 Nc6");
+    const [e4e5, sicilian, odd] = ["e4 e5 Nf3 Nc6", "e4 c5 Nf3 d6", "e4 a5 d4 b6 c4 c6"];
+    const asked = explorer({
+      [before(study, e4e5, 1)]: { c5: 60, e5: 40 },
+      [before(study, e4e5, 3)]: { Nc6: 10 },
+      [before(study, sicilian, 3)]: { d6: 5, Nc6: 5 },
+    });
+    const progress: number[] = [];
+    const out = await settle(
+      computeStudyWeights(study, { onProgress: (done, total) => progress.push(done / total) }),
+    );
+    const weightOf = (line: string) =>
+      out.lines.get(study.lines.find((l) => sans(l) === line)!.id)!.weight;
+    expect([sicilian, e4e5, odd].map(weightOf)).toEqual([30, 40, 0]);
+    expect(asked.filter((a) => a.startsWith("/masters")).slice(0, 3)).toEqual(
+      [before(study, e4e5, 1), before(study, sicilian, 3), before(study, e4e5, 3)].map(
+        (f) => `/masters ${f}`,
+      ),
+    );
+    // Three positions and the ends of two lines, in each database.
+    expect(asked).toHaveLength(10);
+    expect(new Set(asked).size).toBe(10);
+    expect(out.completed).toBe(true);
+    expect(progress).toEqual([...progress].sort((a, b) => a - b));
+    expect(progress.at(-1)).toBe(1);
+  });
+
+  it("shows what it knows before it ends", async () => {
+    const moves = "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6";
+    const study = makeStudy(moves + " (7... O-O)");
+    const line = study.lines[0];
+    const games: Record<string, Record<string, number>> = {};
+    for (const m of line.moves)
+      games[positionKey(m.fenBefore)] = { [m.san]: 9, h6: 1 };
+    explorer(games);
+    const partial: (number | undefined)[] = [];
+    const out = await settle(
+      computeStudyWeights(study, {
+        onPartial: (r) => {
+          expect(r.completed).toBe(false);
+          partial.push(r.lines.get(line.id)!.weight);
+        },
+      }),
+    );
+    expect(partial.length).toBeGreaterThan(0);
+    expect(out.lines.get(line.id)!.weight).toBeCloseTo(100 * 0.9 ** 7);
+  });
+
+  it("gives up when Lichess can't be reached, instead of trying every position", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    setLichessToken("lip_test");
+    const f = vi.spyOn(globalThis, "fetch").mockImplementation(async () => json({}, 400));
+    const replies = ["e5", "c5", "e6", "c6", "d6", "g6", "Nf6", "d5"];
+    const study = makeStudy(replies.map((r) => `1. e4 ${r} 2. ${r === "d5" ? "exd5" : "a3"} a6`));
+    // Give the first position, so that there are many next ones.
+    const fen = positionKey(study.lines[0].moves[1].fenBefore);
+    f.mockImplementation(async (input) =>
+      new URL(String(input)).searchParams.get("fen") === fen
+        ? json({ white: 80, moves: replies.map((san) => ({ san, white: 10 })) })
+        : json({}, 400),
+    );
+    const out = await settle(computeStudyWeights(study));
+    expect(out).toMatchObject({ completed: false, gaveUp: true });
+    expect(f).toHaveBeenCalledTimes(7); // the first position in each database, and 5 failures
+  });
+
+  it("what the user is waiting for doesn't wait like the background work", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    const t0 = Date.now();
+    const at: Record<string, number> = {};
+    const task = (name: string) => async () => void (at[name] = Date.now() - t0);
+    const queue = new RequestQueue(1000, 200);
+    void queue.run(task("one"));
+    void queue.run(task("two"));
+    await vi.advanceTimersByTimeAsync(300);
+    void queue.run(task("urgent"), { priority: "interactive" });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(at).toEqual({ one: 0, urgent: 300, two: 1300 });
+  });
+
+  it("slows down for good when Lichess asks for fewer requests", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    const t0 = Date.now();
+    const at: number[] = [];
+    const queue = new RequestQueue(1000, 200);
+    for (let i = 0; i < 3; i++)
+      void queue.run(async () => {
+        at.push(Date.now() - t0);
+        if (at.length === 1) throw new RetryLater(60_000, true);
+      });
+    await vi.advanceTimersByTimeAsync(30_000);
+    void queue.run(async () => void at.push(Date.now() - t0), { priority: "interactive" });
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(at).toEqual([0, 60_000, 62_000, 64_000, 66_000]); // nobody jumps the pause
+  });
+
   it("never calls Lichess without a token", async () => {
     const f = vi.spyOn(globalThis, "fetch");
     await expect(fetchExplorer("gm", makeStudy("1. e4").lines[0].moves[0].fenAfter)).rejects.toThrow(ExplorerAuthError);
@@ -64,13 +190,14 @@ describe("explorer requests", () => {
   });
 
   it("a failed request leaves the probability unknown, not 0 %", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
     setLichessToken("lip_test");
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => json({}, 400));
     const study = makeStudy("1. d4 d5");
-    const out = await computeStudyWeights(study);
+    const out = await settle(computeStudyWeights(study));
     expect(out.completed).toBe(false);
     expect(out.lines.get(study.lines[0].id)?.weight).toBeUndefined();
-  }, 20_000);
+  });
 });
 
 it("keeps masters data cached by earlier versions", () => {

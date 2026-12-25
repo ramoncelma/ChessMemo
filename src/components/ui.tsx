@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { coverage, formatPct } from "../coverage";
 import { levelInterval, levelName, useT, type Key } from "../i18n";
 import { retention } from "../stats";
-import { explorerAuthFailed, getJobStatus } from "../studyJobs";
+import { coverageReady, explorerAuthFailed, getJobStatus } from "../studyJobs";
 import type { Line, Study } from "../types";
 import { useJobs } from "../useStudies";
 import { connectLichess } from "../lichessAuth";
@@ -207,6 +207,8 @@ export function CoverageLine({ study, chapterIdx }: { study: Study; chapterIdx?:
     chapterIdx === undefined
       ? study.lines
       : study.lines.filter((l) => l.chapterIdx === chapterIdx);
+  useJobs();
+  if (!coverageReady(study)) return null;
   const parts = (["gm", "lichess"] as const).flatMap((src) => {
     const pct = coverage(lines, study.orientation, src);
     return pct ? [{ src, pct }] : [];
