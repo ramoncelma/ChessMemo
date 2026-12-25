@@ -195,6 +195,10 @@ named in `CLAUDE.md`. `wrangler.jsonc` has the domain, the database and the serv
 `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set in Cloudflare's dashboard. Database
 changes are applied first: `npx wrangler d1 migrations apply chessremind --remote`.
 
+Set in Cloudflare's dashboard, not in this repository: "Always Use HTTPS"; a redirect rule
+from `www.chessremind.com` to `chessremind.com`, with a proxied `AAAA 100::` record for `www`;
+and Email Routing, which forwards `privacy@chessremind.com`, the privacy page's contact.
+
 `.github/workflows/deploy.yml` runs the tests, with the browser tests, on pushes and pull
 requests. On GitHub Pages, where the app used to be, it only publishes `oldsite/`: a notice
 with the new address, and a service worker that makes installed copies of the old app show

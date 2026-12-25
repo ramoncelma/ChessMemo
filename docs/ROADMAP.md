@@ -42,7 +42,6 @@ before running `npm run check` and the browser tests on it.
 
 - Fit all of FSRS's parameters to the user, instead of one correction (`adapt.ts`). The review
   log has what it takes since December 2026, but it needs 1,000 reviews or more.
-- Redirect www.chessremind.com.
 - Sign in with Apple (needs a paid Apple developer account).
 
 **Decided against** (don't propose again without a new reason)
