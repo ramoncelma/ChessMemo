@@ -12,7 +12,7 @@ data in D1. The owner uses it daily with real data, on several devices.
    move to accounts there are two sites:
    - `claude/sleepy-cray-hcqnfs` is what Cloudflare deploys to https://chessremind.com.
    - `claude/chess-spaced-repetition-app-bH1jZ` (the default branch) deploys to
-     https://ramoncelma.github.io/ChessMemo/, which still syncs through gists. **Don't
+     https://ramoncelma.github.io/ChessReMind/, which still syncs through gists. **Don't
      merge the accounts work into it**: GitHub Pages has no server, so sync would be lost.
      That changes only when the owner confirms their data is in the new site.
 2. **Never lose user data.** Any change to a stored format needs a migration and a test.
@@ -54,7 +54,7 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
   hand. (UCI is the other way round; only `readInfo` in `localEngine.ts` converts it.)
 - **The app is called ChessReMind; its stored names still say `chessmemo`** (storage keys,
   calendar event id). Existing data is found by them:
-  don't rename them without a migration. The repository and its address keep the old name too.
+  don't rename them without a migration. The repository was renamed to ChessReMind.
 - **Unknown is not zero.** "Couldn't ask", "never analysed" and "no games" are three
   different results. Failed requests are never cached, and a missing weight is
   `undefined`, not `0`.
