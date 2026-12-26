@@ -123,6 +123,27 @@ test("daily packet: so many lines a day, and another one on request", async ({ p
   await expect(page.getByRole("button", { name: "Review all due (2)" })).toBeVisible();
 });
 
+test("marks the lines that carry the most weight", async ({ page }) => {
+  await page.route("https://explorer.lichess.org/**", (route) => {
+    const move = (san: string, white: number) => ({ uci: "", san, white, draws: 0, black: 0 });
+    return route.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ white: 100, draws: 0, black: 0, topGames: [], recentGames: [],
+        moves: [move("c5", 60), move("e5", 20), move("e6", 10), move("c6", 5)] }),
+    });
+  });
+  await page.addInitScript(() => localStorage.setItem("chessmemo.lichessToken", "lio_test"));
+  await importPgn(page, "1. e4 (1. g3) 1... e5 (1... c5) (1... e6) (1... c6)", "Marks");
+  for (const tab of ["practice", "read"]) {
+    await page.goto(`./#${tab}`);
+    await page.getByRole("button", { name: /Chapters and lines|Read chapters/ }).click();
+    // Not before all the probabilities are in: two lookups a second.
+    await expect(page.locator(".key-mark")).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.locator(".line-row", { has: page.locator(".key-mark") })).toContainText("c5");
+  }
+});
+
 test("back goes up one level at a time", async ({ page }) => {
   await importPgn(page);
   await page.goto("./#read");

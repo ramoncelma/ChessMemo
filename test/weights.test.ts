@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { positionKey } from "../src/chessUtil";
-import { coverage } from "../src/coverage";
+import { coverage, standOut } from "../src/coverage";
 import { byLikelihood, typicalMove } from "../src/divergence";
 import { RequestQueue, RetryLater } from "../src/requestQueue";
 import { setLichessToken, updateSettings } from "../src/settings";
@@ -73,6 +73,19 @@ it("a line without opponent's moves has no probability, and adds nothing", () =>
   expect(coverage(lines, "white", "gm")).toBe(40);
   expect(lines.sort(byLikelihood("gm")).map(sans)).toEqual(["d4 Nf6 Bg5", "g3"]);
   expect(coverage(lines.filter((l) => l.moves.length === 1), "white", "gm")).toBeNull();
+});
+
+it("marks the few that make up most of the weight, and nothing when none stands out", () => {
+  const marked = (pcts: (number | null | undefined)[]) =>
+    standOut(pcts).flatMap((yes, i) => (yes ? [i] : []));
+  expect(marked([1, 15, 2, 13, 7, 4, 10, 5, 3])).toEqual([1, 3, 6]);
+  expect(marked([80, 5, 5, 5])).toEqual([0]);
+  expect(marked([5.8, 5.4, 1.3, 0.8, 0.4, 0.1])).toEqual([0, 1]);
+  expect(marked([30, 5, 5, 5, 5, 5, 5])).toEqual([0]); // its equals are too many
+  expect(marked([5, 5, 5, 5])).toEqual([]);
+  expect(marked([200, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3])).toEqual([0]);
+  expect(marked([null, undefined, 0, 0.005])).toEqual([]);
+  expect(marked([100])).toEqual([]);
 });
 
 describe("whose games they are", () => {

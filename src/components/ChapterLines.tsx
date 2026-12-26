@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from "react";
+import { hasReply, standOut, weightOf } from "../coverage";
 import { sharedPrefixes, sortBySan } from "../divergence";
 import { useT } from "../i18n";
 import { go, swap, up } from "../route";
 import { updateSettings, useSettings } from "../settings";
+import { coverageReady } from "../studyJobs";
 import type { Line, Study } from "../types";
 import { orderedLines, type StudyActions } from "../useStudies";
 import { ChapterOverview } from "./ChapterOverview";
-import { BackButton, JobsLine, LineText, Segmented, ShareLines, toast } from "./ui";
+import { BackButton, JobsLine, KeyMark, LineText, Segmented, ShareLines, toast } from "./ui";
 
 // Chapter choice + list of its lines: the common body of Practice and Read.
 // The chapter is part of the address: "#practice/<study>/<chapter>".
@@ -68,6 +70,9 @@ export function ChapterLines({
 
   const lines = orderedLines(study, chapter);
   const shared = sharedPrefixes(sortBySan(lines));
+  const active = lines.filter((l) => !l.paused);
+  const stands = standOut(active.map((l) => (hasReply(l) ? weightOf(l, source) : null)));
+  const key = new Set(active.filter((_, i) => stands[i] && coverageReady(study)));
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const visible = words.length
     ? lines.filter((l) => {
@@ -164,7 +169,14 @@ export function ChapterLines({
       {visible.length === 0 && <p className="muted">{t("lines.none")}</p>}
       <ul className="list">
         {visible.map((l) =>
-          renderLine(l, <LineText line={l} shared={shared.get(l.id) ?? 0} />, visible),
+          renderLine(
+            l,
+            <>
+              {key.has(l) && <KeyMark />}
+              <LineText line={l} shared={shared.get(l.id) ?? 0} />
+            </>,
+            visible,
+          ),
         )}
       </ul>
     </div>

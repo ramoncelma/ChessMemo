@@ -44,6 +44,21 @@ export function coverage(
   return Math.min(100, walk(usable, 0));
 }
 
+// Which of these percentages carry the most weight: the fewest that make up three
+// quarters of the total. Equal ones stand or fall together, and if that's over a third of them, nobody stands
+// out by it. Unknown and rare ones never do.
+export function standOut(pcts: (number | null | undefined)[]): boolean[] {
+  const sorted = pcts.filter((p): p is number => !!p && !isRare(p)).sort((a, b) => b - a);
+  const enough = sorted.reduce((sum, p) => sum + p, 0) * 0.75;
+  let sum = 0;
+  const last = sorted.find((p) => (sum += p) >= enough) ?? Infinity;
+  const most = Math.max(1, Math.floor(pcts.length / 3));
+  const fits = sorted.filter((p) => p >= last).length <= most;
+  return pcts.map(
+    (p) => pcts.length > 1 && !!p && !isRare(p) && (fits ? p >= last : p > sorted[most]),
+  );
+}
+
 // A line with a single move has none by the opponent ("1. g3", an aside in a study). It's
 // met whenever the user wants, so 100 % would pass it off as the most likely of all.
 export const hasReply = (line: Line) => line.moves.length > 1;

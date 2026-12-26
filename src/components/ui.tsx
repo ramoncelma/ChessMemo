@@ -340,6 +340,16 @@ export function JobsLine({ study }: { study: Study }) {
   return evals ? row("jobs.evals", evals) : null;
 }
 
+// On the chapters and lines that carry the most weight (`standOut`).
+export function KeyMark() {
+  const t = useT();
+  return (
+    <span className="key-mark" role="img" aria-label={t("lines.key")} title={t("lines.key")}>
+      !
+    </span>
+  );
+}
+
 // A line's moves: the part it shares with its neighbours is dimmed.
 export function LineText({ line, shared }: { line: Line; shared: number }) {
   const sans = line.moves.map((m) => m.san);

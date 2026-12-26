@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { DEFAULT_POSITION } from "chess.js";
-import { formatPct } from "../coverage";
+import { formatPct, standOut } from "../coverage";
 import { typicalMove } from "../divergence";
 import { useT } from "../i18n";
 import { updateSettings, useSettings } from "../settings";
@@ -10,7 +10,7 @@ import { getStudies } from "../studyStore";
 import type { Study } from "../types";
 import { Icon } from "./Icon";
 import { MiniBoard } from "./MiniBoard";
-import { LevelStrip, Segmented } from "./ui";
+import { KeyMark, LevelStrip, Segmented } from "./ui";
 
 const SOURCES = ["gm", "lichess"] as const;
 
@@ -49,6 +49,7 @@ export function ChapterOverview({
     ...c,
     likely: { gm: of("gm", c.idx), lichess: of("lichess", c.idx) },
   }));
+  const stands = standOut(chapters.map((c) => c.likely[main]));
   type Chapter = (typeof chapters)[number];
   const known = chapters.some((c) => c.likely.gm !== null || c.likely.lichess !== null);
 
@@ -108,7 +109,10 @@ export function ChapterOverview({
               />
               <LevelStrip lines={c.lines} />
               <span className="chapter-text">
-                <span className="chapter-title">{c.name}</span>
+                <span className="chapter-title">
+                  {stands[c.idx] && <KeyMark />}
+                  {c.name}
+                </span>
                 <span className="chapter-meta">{figures(c, SOURCES)}</span>
                 <span className="chapter-meta">{status(c)}</span>
               </span>
@@ -143,7 +147,10 @@ export function ChapterOverview({
           return (
             <button key={c.idx} className="chapter-rank" onClick={() => onPick(c.idx)}>
               <span className="chapter-rank-head">
-                <span className="chapter-title">{c.name}</span>
+                <span className="chapter-title">
+                  {stands[c.idx] && <KeyMark />}
+                  {c.name}
+                </span>
                 <strong>{pct === null ? "—" : formatPct(pct)}</strong>
               </span>
               <span className="chapter-rank-track">
