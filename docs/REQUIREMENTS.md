@@ -147,12 +147,18 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 
 ### Data and sync
 
-- D1. Everything is stored in the browser and works offline, except lookups and sync. No
-  account is needed to use the app.
-- D2. Signing in with Google ("Sign in with Google" button) keeps the user's data on the
+- D1. Everything is stored in the browser and works offline, except lookups and sync.
+- D1b. Without an account the app only shows two small example repertoires, the Italian with
+  White and the Caro-Kann with Black (owner decision; until December 2026 no account was
+  needed). They can be read, practised and explored, but nothing is saved, and adding
+  repertoires and real games asks to sign in. Repertoires already on a device from before
+  aren't shown or lost: a notice offers a backup, and signing in adds them to the account.
+- D1c. A guide goes through each part of the menu. It opens by itself the first time, and
+  again from the question mark in the menu (owner decision).
+- D2. Signing in with Google or Apple (owner decision: these two and no others) keeps the user's data on the
   app's server, like any website with accounts, including stored probabilities and scores so
   other devices don't look them up again (owner decision; it replaces sync through gists).
-  Apple sign-in is left for later.
+  Both lead to the same account if they give the same Gmail address.
 - D3. Sync must never overwrite another device's changes silently.
 - D4. The Lichess token stays on each device and is never synced (owner decision). The user
   gets it by approving ChessReMind on Lichess, without any permissions, or pastes one.

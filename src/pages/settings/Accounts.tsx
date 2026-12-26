@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { downloadJson, exportAll, importAll } from "../../backup";
+import { downloadBackup, importAll } from "../../backup";
+import { inDemo } from "../../demo";
 import { noteLocalChange } from "../../dirty";
 import { syncErrorText, useSyncState } from "../../components/Banners";
-import { GoogleButton, PrivacyLink } from "../../components/SignIn";
+import { PrivacyLink, SignInButtons } from "../../components/SignIn";
 import { SpeedChips } from "../../components/TargetPicker";
 import { Field, toast } from "../../components/ui";
 import { useT } from "../../i18n";
@@ -19,7 +20,6 @@ import {
 
 export function Accounts() {
   const t = useT();
-  const s = useSettings();
   useSyncState(); // re-render when the account or its state changes
   const account = getAccount();
   const [busy, setBusy] = useState(false);
@@ -49,11 +49,21 @@ export function Accounts() {
             <p className="muted small">
               {t("account.help")} <PrivacyLink />
             </p>
-            <GoogleButton />
+            <SignInButtons />
           </div>
         )}
       </section>
 
+      {!inDemo() && <OwnData />}
+    </>
+  );
+}
+
+function OwnData() {
+  const t = useT();
+  const s = useSettings();
+  return (
+    <>
       <section className="stack">
         <h3 className="section-label">{t("accounts.games")}</h3>
         <Field label={t("settings.lichessUser")}>
@@ -107,16 +117,7 @@ export function Accounts() {
         <h3 className="section-label">{t("data.backup")}</h3>
         <p className="muted small">{t("data.backupHelp")}</p>
         <div className="row wrap">
-          <button
-            onClick={async () =>
-              downloadJson(
-                `chessremind-${new Date().toISOString().slice(0, 10)}.json`,
-                await exportAll(),
-              )
-            }
-          >
-            {t("data.export")}
-          </button>
+          <button onClick={() => void downloadBackup()}>{t("data.export")}</button>
           <label className="file-btn">
             {t("data.import")}
             <input
@@ -167,7 +168,7 @@ function SignedIn({ busy, run }: { busy: boolean; run: Run }) {
               }),
             })}`}
         </span>
-        {state.kind === "error" && state.code === "auth" && <GoogleButton />}
+        {state.kind === "error" && state.code === "auth" && <SignInButtons />}
         <div className="row wrap">
           <button disabled={busy} onClick={() => void run(() => pushToCloud(), t("cloud.pushed"))}>
             {t("cloud.push")}
@@ -213,7 +214,7 @@ function SignedIn({ busy, run }: { busy: boolean; run: Run }) {
             disabled={busy}
             onClick={() =>
               confirm(t("account.deleteConfirm")) &&
-              void run(deleteAccount, t("account.deleted"))
+              void run(deleteAccount, t("account.deleted"), true)
             }
           >
             {t("account.delete")}

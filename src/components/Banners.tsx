@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useT, type Key } from "../i18n";
+import { downloadBackup } from "../backup";
 import { dataReplaced } from "../storage";
 import {
   clearDevice,
@@ -12,7 +13,7 @@ import {
   SyncError,
   type SyncErrorCode,
 } from "../sync";
-import { GoogleButton } from "./SignIn";
+import { SignInButtons } from "./SignIn";
 import { toast } from "./ui";
 
 export const useSyncState = () => useSyncExternalStore(subscribeSync, getSyncState);
@@ -46,6 +47,22 @@ export function UpdateBanner() {
         </button>
         <button className="primary small" onClick={() => void updateServiceWorker(true)}>
           {t("update.apply")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// For whoever used the app without an account when that was possible: nothing is lost.
+export function KeptDataBanner() {
+  const t = useT();
+  return (
+    <div className="banner warn" role="status">
+      <span>{t("demo.kept")}</span>
+      <div className="row wrap">
+        <SignInButtons />
+        <button className="link small" onClick={() => void downloadBackup()}>
+          {t("data.export")}
         </button>
       </div>
     </div>
@@ -153,7 +170,7 @@ export function SyncBanner({ onOpenSettings }: { onOpenSettings: () => void }) {
               {t("common.dismiss")}
             </button>
             {s.code === "auth" ? (
-              <GoogleButton />
+              <SignInButtons />
             ) : (
               <button className="small" onClick={onOpenSettings}>
                 {t("nav.settings")}

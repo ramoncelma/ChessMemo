@@ -9,7 +9,7 @@ useStudies   settings   sync        state the screens use
         │        │        │
 srs  weights  engine  games  pgn    logic, without React
         │
-storage  persistentCache  validate  backup  cloud ──> worker/ (Google sign-in, D1)
+storage  persistentCache  validate  backup  cloud ──> worker/ (sign-in, D1)
 ```
 
 ## Modules
@@ -27,7 +27,9 @@ storage  persistentCache  validate  backup  cloud ──> worker/ (Google sign-i
 | Real games | `games.ts` | Fetching and comparing with repertoires. |
 | Data | `storage.ts`, `persistentCache.ts`, `validate.ts`, `backup.ts` | Loading, checking, exporting, merging. |
 | Accounts and sync | `sync.ts`, `syncStats.ts`, `cloud.ts`, `compact.ts`, `merge.ts`, `dirty.ts` | Sign-in state, uploads, conflicts. |
-| Server | `worker/index.ts`, `worker/migrations/` | See "The server". |
+| Without an account | `demo.ts`, `demoStudies.ts`, `components/SignIn.tsx` | Example repertoires in memory. `inDemo()` stops `studyStore`, `storage` and `dirty` from saving. |
+| Guide | `tour.ts`, `components/TourCard.tsx` | One step per screen of the menu; a new screen needs a step. |
+| Server | `worker/index.ts`, `worker/apple.ts`, `worker/migrations/` | See "The server". |
 | Reminders | `reminder.ts`, `public/reminder-sw.js` | The second file is loaded by the service worker. It reads IndexedDB directly, so it depends on the keys and shape of `chessmemo.studies`. |
 | Text | `i18n/` | One file per language; all but English load on demand. |
 
@@ -141,6 +143,11 @@ and rarely change. The user's data holds a signature of what it has, so other de
 download it when that changes. It's uploaded then, at most every 15 minutes unless the user
 presses "Upload now", and read in the background. If it fails, the user's data still syncs.
 
+**Without an account.** `App.tsx` decides once per page load: no account on the device means the
+example. Changes to it are applied in memory only, and settings changed meanwhile aren't marked
+as changes to upload, so that signing in takes the account's. What the device had stored isn't
+read or written, and combines with the account on signing in as always.
+
 **Signing in and out.** A device's data belongs to one account. Signing in on a device that
 has data combines it with the account's copy. Signing out uploads what's pending (and
 refuses if it can't), then removes the data and the Lichess token from the device. If
@@ -157,6 +164,8 @@ running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
 | Request | Does |
 | --- | --- |
 | `GET /auth/google`, `/auth/callback` | Sign-in with Google: authorization code with PKCE and `state` in a 10-minute cookie. Sends the app back to `/?signin=ok` (or `cancelled`, `error`, `unavailable`). |
+| `GET /auth/apple`, `POST /auth/apple/callback` | The same with Apple, which has no PKCE (a `nonce` instead) and answers with a form. |
+| `GET /auth/providers` | Whether Apple is set up; if not, its button isn't shown. |
 | `GET /api/me` | Who is signed in; extends a session past half its 180 days. |
 | `GET /api/sync` | The revision of each document. |
 | `GET`, `PUT /api/data`, `/api/stats` | A document. `PUT` says which revision it replaces in `X-Expected-Revision` (`none`, `any` or the revision) and gets 412 otherwise. It can name the new one in `X-Revision` (a UUID). Up to 10 MB gzipped. |
@@ -167,7 +176,7 @@ running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
 `/api/sync`, the documents, `/api/logout-all` and `/api/account` also need `X-Account`, the id of the account the
 device's data belongs to, and get 409 if the session is someone else's.
 
-D1 tables: `users`, `sessions` (hashes), `documents` (current revision) and `chunks` (the
+D1 tables: `users` (with Google's id of the person, Apple's or both), `sessions` (hashes), `documents` (current revision) and `chunks` (the
 content, in pieces of 1 MB because a row can't exceed 2 MB; a part is there under the kind
 `part`, with its name as the revision, and has no row in `documents`). The content is stored as base64
 text: D1 passes bytes as a list of numbers, which for 140 KB took 9 of the 10 ms of CPU that
@@ -208,6 +217,7 @@ localStorage:
 | `chessmemo.lichessToken` | Lichess token | **no** |
 | `chessmemo.lichessLogin` | sign-in in progress: one use, 30 minutes | **no** |
 | `chessmemo.account` | the signed-in account's id and email, and the revision last seen | **no** |
+| `chessmemo.tourSeen` | the guide has been seen or skipped on this device | no |
 | `chessmemo.localLastChange` | there are changes to upload | no |
 
 To change a format: use a new key version, migrate from the old one, accept the old one in
@@ -237,6 +247,7 @@ It's used when Lichess hasn't analysed a position or can't be reached, unless th
 | `api.chess.com` | game downloads | none |
 | the app's own `/api` and `/auth` | account and sync | session cookie |
 | `accounts.google.com`, `oauth2.googleapis.com` | sign-in (the first is visited, the second only by the server) | Google OAuth client |
+| `appleid.apple.com` | sign-in (visited by the browser, and by the server for the answer) | a token signed with our Apple key |
 | `cdn.jsdelivr.net` | piece images, pinned to one commit | none |
 
 Lichess details that have caused bugs:
@@ -253,7 +264,11 @@ Lichess details that have caused bugs:
 
 Cloudflare's builds run `npm run check` and `npx wrangler deploy` on each push to the branch
 named in `CLAUDE.md`. `wrangler.jsonc` has the domain, the database and the server;
-`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set in Cloudflare's dashboard. Database
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set in Cloudflare's dashboard, and so are
+`APPLE_CLIENT_ID` (the Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID` and the secret
+`APPLE_PRIVATE_KEY` (the contents of the `.p8` file). In Apple's developer account the Services ID
+needs the domain `chessremind.com` and the return URL
+`https://chessremind.com/auth/apple/callback`. Database
 changes are applied first: `npx wrangler d1 migrations apply chessremind --remote`.
 
 Set in Cloudflare's dashboard, not in this repository: preview builds of other branches are

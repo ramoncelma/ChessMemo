@@ -174,6 +174,9 @@ export function hasUserData(b: Backup): boolean {
 export const downloadJson = (filename: string, value: unknown): void =>
   downloadFile(filename, JSON.stringify(value), "application/json");
 
+export const downloadBackup = async (): Promise<void> =>
+  downloadJson(`chessremind-${new Date().toISOString().slice(0, 10)}.json`, await exportAll());
+
 export function downloadFile(filename: string, content: string, type: string): void {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement("a");

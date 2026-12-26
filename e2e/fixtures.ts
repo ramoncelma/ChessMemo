@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
-import { TestServer } from "../test/server";
+import { APPLE, TestServer } from "../test/server";
 
 export { expect };
 
@@ -29,9 +29,11 @@ export async function mockServices(context: BrowserContext, server: TestServer, 
     async (route) => {
       const req = route.request();
       const url = new URL(req.url());
-      if (url.pathname === "/auth/google") {
-        // Google, and back.
-        const to = await server.signIn("tester", {}, cookies);
+      if (url.pathname === "/auth/google" || url.pathname === "/auth/apple") {
+        // Google or Apple, and back.
+        const to = await (url.pathname === "/auth/google"
+          ? server.signIn("tester", {}, cookies)
+          : server.signInWithApple("apple-tester", {}, cookies));
         return route.fulfill({
           contentType: "text/html",
           body: `<link rel="icon" href="data:,"><meta http-equiv="refresh" content="0;url=${to}">`,
@@ -120,20 +122,35 @@ export function watch(page: Page, problems: string[]) {
   });
 }
 
+export const seenTour = () => {
+  if (location.protocol !== "about:") localStorage.setItem("chessmemo.tourSeen", "1");
+};
+
+// Every test starts with an account and past the guide, unless it says `visitor: true`.
 // Every test fails on page errors, blocked resources or unexpected hosts.
-export const test = base.extend<{ problems: string[]; server: TestServer }>({
+export const test = base.extend<{ problems: string[]; server: TestServer; visitor: boolean }>({
+  visitor: [false, { option: true }],
   problems: async ({}, use) => {
     const problems: string[] = [];
     await use(problems);
     expect(problems).toEqual([]);
   },
-  server: async ({ baseURL }, use) => use(new TestServer(new URL(baseURL!).origin)),
+  server: async ({ baseURL }, use) => {
+    const server = new TestServer(new URL(baseURL!).origin);
+    Object.assign(server.env, APPLE);
+    await use(server);
+  },
   context: async ({ context, server, problems }, use) => {
     await mockServices(context, server, problems);
     await use(context);
   },
-  page: async ({ page, problems }, use) => {
+  page: async ({ page, problems, visitor }, use) => {
     watch(page, problems);
+    if (!visitor) {
+      await page.addInitScript(seenTour);
+      await page.goto("./auth/google");
+      await expect(page.getByText("Start in three steps")).toBeVisible();
+    }
     await use(page);
   },
 });

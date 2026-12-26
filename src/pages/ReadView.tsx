@@ -3,6 +3,7 @@ import { removeFrom, removeLine, setNote, type EditError } from "../chapterEdit"
 import { Board } from "../components/Board";
 import { chapterChoice, ChapterLines } from "../components/ChapterLines";
 import { EnginePanel, useEngine } from "../components/EnginePanel";
+import { inDemo } from "../demo";
 import { Icon, type IconName } from "../components/Icon";
 import { MoveTree } from "../components/MoveTree";
 import { PositionInfo } from "../components/PositionInfo";
@@ -222,7 +223,7 @@ function Reader({
             lastMove={last}
           />
           <EnginePanel value={engine.value} analyse={engine.analyse} />
-          {remove && (
+          {remove && !inDemo() && (
             <button className="link danger small" onClick={remove.run}>
               {remove.label}
             </button>
@@ -247,9 +248,11 @@ function Note({ text, onSave }: { text: string; onSave: (note: string) => boolea
     return (
       <div className="note">
         {text && <p className="read-comment">{text}</p>}
-        <button className="link small" onClick={() => setDraft(text)}>
-          {t(text ? "edit.note" : "edit.addNote")}
-        </button>
+        {!inDemo() && (
+          <button className="link small" onClick={() => setDraft(text)}>
+            {t(text ? "edit.note" : "edit.addNote")}
+          </button>
+        )}
       </div>
     );
   return (

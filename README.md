@@ -1,7 +1,7 @@
 # ChessReMind
 
 Memorise your chess openings with spaced repetition. ChessReMind is an installable
-web app that runs in the browser and works offline. An account is optional.
+web app that runs in the browser and works offline. You can try it without an account.
 
 **Use it:** https://chessremind.com/
 
@@ -13,7 +13,7 @@ web app that runs in the browser and works offline. An account is optional.
   Stockfish thinks of it, from Lichess or worked out on your device.
 - Explore positions, find gaps in your repertoire, and check your real Lichess and
   Chess.com games against it.
-- Optionally sign in with Google to keep your data safe and on all your devices.
+- Sign in with Google or Apple to keep your data safe and on all your devices.
 - English, Spanish, Catalan, Portuguese, French and German.
 
 ## Develop

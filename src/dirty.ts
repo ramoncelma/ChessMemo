@@ -2,6 +2,8 @@
 // every write; the sync layer subscribes. It lives in its own module so that
 // storage/settings don't have to import sync (which would be a cycle).
 
+import { inDemo } from "./demo";
+
 const LOCAL_CHANGE_KEY = "chessmemo.localLastChange";
 const listeners = new Set<() => void>();
 
@@ -12,6 +14,8 @@ export function noteLocalChange(): void {
 }
 
 export function markDirty(): void {
+  // Trying the app out isn't a change to bring to an account: its own settings must win.
+  if (inDemo()) return;
   noteLocalChange();
   for (const fn of listeners) fn();
 }

@@ -1,9 +1,13 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon, type IconName } from "./components/Icon";
-import { SyncBanner, UpdateBanner } from "./components/Banners";
+import { KeptDataBanner, SyncBanner, UpdateBanner } from "./components/Banners";
 import { listPath } from "./components/ChapterLines";
+import { SignInWall } from "./components/SignIn";
+import { TourCard } from "./components/TourCard";
 import { Logo, toast, Toasts } from "./components/ui";
+import { inDemo, setDemo } from "./demo";
+import { demoStudies } from "./demoStudies";
 import { I18nContext, loadT, useT, type Key, type TFn } from "./i18n";
 import { finishLichessLogin, type LoginResult } from "./lichessAuth";
 import { Dashboard } from "./pages/Dashboard";
@@ -11,8 +15,10 @@ import { Practice } from "./pages/Practice";
 import { updateReminder } from "./reminder";
 import { go, leave, TABS, useRoute, type Tab } from "./route";
 import { useSettings } from "./settings";
-import { loadReviewLog } from "./storage";
+import { hasStoredStudies, loadReviewLog } from "./storage";
+import { openDemo } from "./studyStore";
 import { getAccount, startAutoSync, syncOnStart, takeSignInResult } from "./sync";
+import { STEPS, useTour } from "./tour";
 import { useStudies, type LineItem, type PositionItem } from "./useStudies";
 
 const ReadList = lazy(() => import("./pages/ReadList"));
@@ -110,11 +116,22 @@ function Shell() {
   const t = useT();
   const route = useRoute();
   const { tab, path } = route;
+  useState(() => setDemo(!getAccount())); // before anything reads the user's data
   const { studies, actions } = useStudies();
   const settings = useSettings();
   const [drill, setDrill] = useState<Drill | null>(null);
   const main = useRef<HTMLElement>(null);
   const scrolls = useRef(new Map<string, number>());
+
+  // Repertoires from when no account was needed; null until known.
+  const [kept, setKept] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (inDemo()) openDemo(demoStudies(t));
+  }, [t]);
+  useEffect(() => {
+    if (inDemo()) void hasStoredStudies().then(setKept);
+  }, []);
+  const tour = useTour(inDemo() ? kept === false : studies?.length === 0);
 
   // Leaving the drill screen by any route (including "back") ends the session.
   useEffect(() => {
@@ -136,7 +153,7 @@ function Shell() {
 
   const vacation = settings.vacationStartedAt !== null;
   useEffect(() => {
-    if (!studies) return;
+    if (!studies || inDemo()) return;
     const run = () => void updateReminder(t, studies, vacation);
     run();
     // More lines may have come due while the app was open.
@@ -227,6 +244,7 @@ function Shell() {
           />
         );
       case "realgames":
+        if (inDemo()) return <SignInWall title="nav.realGames" text="demo.wall.realGames" />;
         return (
           <RealGames
             studies={studies}
@@ -237,6 +255,7 @@ function Shell() {
       case "games":
         return <Games studies={studies} path={path} onImport={toImport} />;
       case "repertoire":
+        if (inDemo()) return <SignInWall title="nav.repertoire" text="demo.wall.repertoire" />;
         return (
           <Repertoire
             studies={studies}
@@ -263,30 +282,50 @@ function Shell() {
     <div className="app">
       <main
         ref={main}
+        inert={tour.step !== null}
         onScroll={(e) =>
           scrolls.current.set(window.location.hash, e.currentTarget.scrollTop)
         }
       >
         <UpdateBanner />
         <SyncBanner onOpenSettings={() => go("settings", "sync")} />
+        {kept && <KeptDataBanner />}
         <ErrorBoundary key={shown + String(inDrill)}>
           <Suspense fallback={<div className="page center muted">…</div>}>
             {screen()}
           </Suspense>
         </ErrorBoundary>
       </main>
-      {!inDrill && <Nav tab={shown} onOpen={go} />}
+      {!inDrill && (
+        <Nav
+          tab={shown}
+          onOpen={go}
+          onHelp={tour.start}
+          toured={tour.step === null ? null : (STEPS[tour.step].points ?? STEPS[tour.step].tab)}
+        />
+      )}
+      {tour.step !== null && <TourCard tour={tour} step={tour.step} />}
     </div>
   );
 }
 
-function Nav({ tab, onOpen }: { tab: Tab; onOpen: (t: Tab) => void }) {
+function Nav({
+  tab,
+  onOpen,
+  onHelp,
+  toured,
+}: {
+  tab: Tab;
+  onOpen: (t: Tab) => void;
+  onHelp: () => void;
+  toured: Tab | "help" | null; // what the guide is explaining
+}) {
   const t = useT();
   const [more, setMore] = useState(false);
   const item = (id: (typeof TABS)[number]) => (
     <button
       key={id}
-      className={`${tab === id ? "active" : ""} ${MAIN.includes(id) ? "" : "secondary"}`}
+      className={`${tab === id ? "active" : ""} ${MAIN.includes(id) ? "" : "secondary"} ${toured === id ? "toured" : ""}`}
       aria-current={tab === id ? "page" : undefined}
       onClick={() => {
         setMore(false);
@@ -304,15 +343,26 @@ function Nav({ tab, onOpen }: { tab: Tab; onOpen: (t: Tab) => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [more]);
 
+  const open = toured ? toured === "help" || !MAIN.includes(toured) : more;
   return (
     <>
       {more && <div className="nav-backdrop" onClick={() => setMore(false)} />}
-      <nav className={`tabbar ${more ? "open" : ""}`} aria-label={t("nav.label")}>
+      <nav className={`tabbar ${open ? "open" : ""}`} aria-label={t("nav.label")} inert={toured !== null}>
         <div className="nav-brand" aria-hidden="true">
           <Logo />
           ChessReMind
         </div>
         {TABS.map(item)}
+        <button
+          className={`secondary ${toured === "help" ? "toured" : ""}`}
+          onClick={() => {
+            setMore(false);
+            onHelp();
+          }}
+        >
+          <Icon name="help" />
+          <span>{t("nav.help")}</span>
+        </button>
         <button
           className={`more-btn ${more || !MAIN.includes(tab) ? "active" : ""}`}
           aria-expanded={more}

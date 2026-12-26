@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { TestServer } from "../test/server";
-import { expect, importPgn, mockServices, play, STUDY_LATER, test, watch } from "./fixtures";
+import { expect, importPgn, mockServices, play, seenTour, STUDY_LATER, test, watch } from "./fixtures";
 
 test("import: names the bad move and saves nothing, then accepts a good PGN", async ({ page }) => {
   await page.goto("./#repertoire");
@@ -72,7 +72,8 @@ test("repertoires that complete each other add up to 100 %", async ({ page }) =>
       body: JSON.stringify({ white: 100, draws: 0, black: 0, moves, topGames: [], recentGames: [] }),
     });
   });
-  await page.addInitScript(() => localStorage.setItem("chessmemo.lichessToken", "lio_test"));
+  await page.evaluate(() => localStorage.setItem("chessmemo.lichessToken", "lio_test"));
+  await page.reload();
   await importPgn(page, "1. d4 Nf6 2. Bg5 e6", "Trompowsky");
   await importPgn(page, "1. d4 d5 2. Nf3", "Colle");
   await page.goto("./#practice");
@@ -133,7 +134,8 @@ test("marks the lines that carry the most weight", async ({ page }) => {
         moves: [move("c5", 60), move("e5", 20), move("e6", 10), move("c6", 5)] }),
     });
   });
-  await page.addInitScript(() => localStorage.setItem("chessmemo.lichessToken", "lio_test"));
+  await page.evaluate(() => localStorage.setItem("chessmemo.lichessToken", "lio_test"));
+  await page.reload();
   await importPgn(page, "1. e4 (1. g3) 1... e5 (1... c5) (1... e6) (1... c6)", "Marks");
   for (const tab of ["practice", "read"]) {
     await page.goto(`./#${tab}`);
@@ -243,7 +245,15 @@ async function copy(server: TestServer, jar: Map<string, string>) {
 async function signIn(p: Page) {
   await p.goto("./#settings/sync");
   await p.getByRole("link", { name: "Sign in with Google" }).click();
+  await expect(p.getByRole("heading", { name: "ChessReMind" })).toBeVisible();
+  await p.goto("./#settings/sync");
   await expect(p.getByText("tester@example.com")).toBeVisible();
+  await expect(p.getByText("Up to date")).toBeVisible();
+}
+
+async function upload(p: Page) {
+  await p.goto("./#settings/sync");
+  await p.getByRole("button", { name: "Upload now" }).click();
   await expect(p.getByText("Up to date")).toBeVisible();
 }
 
@@ -251,7 +261,7 @@ test("sync: changes on two devices are combined, not overwritten", async ({ page
   page.on("dialog", (d) => d.accept());
   await importPgn(page, "1. e4 e5", "From phone");
   await importPgn(page, "1. b3 e5", "Deleted on phone");
-  await signIn(page);
+  await upload(page);
 
   const other = await browser.newContext();
   await mockServices(other, server, problems);
@@ -469,7 +479,7 @@ test("two tabs: neither undoes what the other does", async ({ page, context, pro
 test("two tabs syncing don't take each other for another device", async ({ page, context, server, problems }) => {
   page.on("dialog", (d) => d.accept());
   await importPgn(page, "1. e4 e5", "First");
-  await signIn(page);
+  await upload(page);
   const other = await context.newPage();
   watch(other, problems);
   await importPgn(other, "1. d4 d5", "Second");
@@ -490,14 +500,137 @@ test("two tabs syncing don't take each other for another device", async ({ page,
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(other.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
   await other.goto("./#practice");
-  await expect(other.getByText("Nothing to practice")).toBeVisible();
+  await expect(other.getByRole("heading", { name: "Italian Game" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "First" })).toHaveCount(0);
 });
 
-test("the sign-in button is on the home screen, with the privacy page", async ({ page }) => {
-  await page.goto("./");
-  await expect(page.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
-  await page.goto("./privacy.html");
-  await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
+test.describe("without an account", () => {
+  test.use({ visitor: true });
+
+  test("the guide goes through the menu, and comes back with the question mark", async ({ page }) => {
+    await page.goto("./");
+    const guide = page.getByRole("dialog");
+    await expect(guide.getByRole("heading", { name: "Welcome to ChessReMind" })).toBeVisible();
+    await guide.getByRole("button", { name: "Start" }).click();
+    const next = guide.getByRole("button", { name: "Next" });
+    for (const [title, tab] of [
+      ["Dashboard", "dashboard"], ["Practice", "practice"], ["Read", "read"], ["Explorer", "explorer"],
+      ["Real games", "realgames"], ["Games", "games"], ["Repertoire", "repertoire"], ["Settings", "settings"],
+    ]) {
+      await expect(guide.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`#${tab}$`));
+      await expect(page.locator(".tabbar .toured")).toHaveText(title);
+      const card = (await guide.boundingBox())!;
+      const button = (await page.locator(".tabbar .toured").boundingBox())!;
+      expect(card.y).toBeGreaterThanOrEqual(0);
+      expect(card.y + card.height, `${title} is covered`).toBeLessThanOrEqual(button.y);
+      await next.click();
+    }
+    await expect(guide.getByRole("link", { name: "Sign in with Apple" })).toBeVisible();
+    await guide.getByRole("button", { name: "Finish" }).click();
+    await expect(guide).toHaveCount(0);
+
+    await page.reload(); // not again by itself
+    await expect(page.getByRole("heading", { name: "You're trying out an example" })).toBeVisible();
+    await expect(guide).toHaveCount(0);
+    await page.goto("./#read");
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("button", { name: "Guide" }).click();
+    await expect(guide).toBeVisible();
+    await page.goBack(); // to where it was opened
+    await expect(guide).toHaveCount(0);
+    await expect(page).toHaveURL(/#read$/);
+  });
+
+  test("the guide's last step fits on a computer's screen", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("./");
+    const guide = page.getByRole("dialog");
+    await guide.getByRole("button", { name: "Start" }).click();
+    for (let i = 0; i < 8; i++) await guide.getByRole("button", { name: "Next" }).click();
+    await expect(guide.getByRole("link", { name: "Sign in with Apple" })).toBeVisible();
+    await expect(guide.getByRole("button", { name: "Finish" })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(guide).toHaveCount(0);
+  });
+
+  test("the example can be practised, but nothing can be added or is saved", async ({ page, server }) => {
+    await page.addInitScript(seenTour);
+    await page.goto("./#practice");
+    await expect(page.getByRole("button", { name: "Review all due (9)" })).toBeVisible();
+    await page.getByRole("button", { name: "Practice lines (4)" }).click();
+    await expect(page.locator(".line-context")).toHaveText("e4");
+    await play(page, "c7", "c6");
+    await expect(page.locator(".line-context")).toContainText("c6");
+
+    await page.goto("./#read/demo-italian/0/all");
+    await expect(page.getByRole("button", { name: "Bc4" })).toBeVisible();
+    await page.getByRole("button", { name: "Bc4" }).click();
+    await expect(page.locator(".read-comment")).toContainText("The bishop aims at f7");
+    await expect(page.getByRole("button", { name: "Edit note" })).toHaveCount(0);
+
+    for (const s of ["repertoire", "repertoire/create", "repertoire/manage", "realgames", "realgames/add", "settings/data"]) {
+      await page.goto(`./#${s}`);
+      await expect(page.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
+      await expect(page.locator("main").locator("textarea, input")).toHaveCount(0);
+    }
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((done) => {
+        const open = indexedDB.open("keyval-store");
+        open.onsuccess = () => done(open.result);
+      });
+      const get = db.transaction("keyval").objectStore("keyval").getAllKeys();
+      return new Promise<string[]>((done) => (get.onsuccess = () => done(get.result as string[])));
+    });
+    expect(stored).not.toContain("chessmemo.studies");
+    expect(stored).not.toContain("chessmemo.reviewlog");
+
+    // A new account starts empty, without the example.
+    await page.goto("./#dashboard");
+    await page.getByRole("link", { name: "Sign in with Apple" }).click();
+    await expect(page.getByText("Start in three steps")).toBeVisible();
+    await page.goto("./#settings/sync");
+    await expect(page.getByText("apple-tester@example.com")).toBeVisible();
+    expect(server.rows("SELECT * FROM users")).toHaveLength(1);
+  });
+
+  test("every screen opens, at the narrowest width", async ({ page }) => {
+    await page.addInitScript(seenTour);
+    await page.setViewportSize({ width: 340, height: 640 });
+    for (const s of [
+      "dashboard", "practice", "practice/demo-italian", "read", "read/demo-italian", "read/demo-caro/0", "explorer",
+      "explorer/demo-caro/gaps", "realgames", "games", "games/guess", "repertoire", "settings/appearance", "settings/sync", "settings/about", "drill",
+    ]) {
+      await page.goto("about:blank");
+      await page.goto(`./#${s}`);
+      await expect(page.locator("main .page:not(.muted)")).toBeVisible();
+      await expect(page.getByText("Something went wrong")).toHaveCount(0);
+      const extra = await page.locator("main").evaluate((m) => m.scrollWidth - m.clientWidth);
+      expect(extra, `${s} is too wide`).toBeLessThanOrEqual(1);
+    }
+    await page.goto("./privacy.html");
+    await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
+  });
+});
+
+test("repertoires from before accounts were needed wait for their owner to sign in", async ({ page, server }) => {
+  await importPgn(page, "1. e4 e5", "Mine");
+  // As left by the earlier version: data, and no account.
+  await page.evaluate(() => localStorage.removeItem("chessmemo.account"));
+  server.exec("DELETE FROM sessions; DELETE FROM documents; DELETE FROM chunks; DELETE FROM users");
+  await page.reload();
+  await expect(page.getByText("The repertoires you had on this device are still here")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mine" })).toHaveCount(0);
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download backup" }).click();
+  expect(readFileSync(await (await downloading).path(), "utf8")).toContain("Mine");
+
+  await page.getByRole("link", { name: "Sign in with Google" }).first().click();
+  await page.waitForURL(/#dashboard$/);
+  await expect(page.getByText("to review", { exact: false }).first()).toBeVisible();
+  await page.goto("./#practice");
+  await expect(page.getByRole("heading", { name: "Mine" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Italian Game" })).toHaveCount(0);
 });
 
 test("update a repertoire when its Lichess study changes", async ({ page, context }) => {
@@ -544,7 +677,6 @@ test("update a repertoire when its Lichess study changes", async ({ page, contex
 
 test("sign out on all devices, and see who drew the pieces", async ({ page, server }) => {
   await page.goto("./#settings/sync");
-  await page.getByRole("link", { name: "Sign in with Google" }).click();
   const button = page.getByRole("button", { name: "Sign out on all devices" });
   await expect(button).toBeVisible();
   page.once("dialog", (d) => d.accept());
@@ -578,7 +710,9 @@ test("the old site's notice lets people take their repertoires to the new one", 
   expect(readFileSync(file, "utf8")).not.toContain("SECRET");
 
   await page.evaluate(() => {
+    const account = localStorage.getItem("chessmemo.account")!;
     localStorage.clear();
+    localStorage.setItem("chessmemo.account", account);
     return new Promise((done) => (indexedDB.deleteDatabase("keyval-store").onsuccess = done));
   });
   await page.goto("./#settings/sync");

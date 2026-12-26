@@ -10,8 +10,8 @@ import { loadReviewLog, type ReviewEntry } from "../storage";
 import type { Study } from "../types";
 import { lineItems, type LineItem } from "../useStudies";
 import type { Tab } from "../route";
-import { GoogleButton, PrivacyLink } from "../components/SignIn";
-import { getAccount } from "../sync";
+import { PrivacyLink, SignInButtons } from "../components/SignIn";
+import { inDemo } from "../demo";
 
 interface Props {
   studies: Study[];
@@ -68,12 +68,13 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
     </div>
   );
 
-  const signIn = !getAccount() && (
+  const signIn = inDemo() && (
     <section className="study-card sign-in-card">
-      <p className="muted small">
-        {t("account.help")} <PrivacyLink />
+      <h2>{t("demo.title")}</h2>
+      <p>
+        {t("demo.text")} <PrivacyLink />
       </p>
-      <GoogleButton />
+      <SignInButtons />
     </section>
   );
 
@@ -89,6 +90,8 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
 
       {vacation && <p className="banner info">{t("dash.vacation")}</p>}
 
+      {signIn}
+
       {studies.length === 0 ? (
         <>
           <section className="study-card welcome">
@@ -102,7 +105,6 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
               {t("welcome.action")}
             </button>
           </section>
-          {signIn}
         </>
       ) : (
         <div className="dash-grid">
@@ -209,8 +211,6 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
               ))}
             </div>
           </section>
-
-          {signIn}
         </div>
       )}
 

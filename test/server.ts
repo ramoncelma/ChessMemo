@@ -1,6 +1,7 @@
-// The real server (worker/index.ts) in memory: D1 as SQLite, and Google faked. The app's
+// The real server (worker/index.ts) in memory: D1 as SQLite, and Google and Apple faked. The app's
 // requests are answered by it, with a cookie jar standing in for the browser's.
-import { readFileSync } from "node:fs";
+import { generateKeyPairSync, verify } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import worker, { type Database, type Env, type Statement } from "../worker/index";
 
@@ -14,9 +15,39 @@ bytes.prototype.toBase64 ??= function (this: Uint8Array) {
 
 type Value = null | number | bigint | string | Uint8Array;
 
+export function migrations(): string[] {
+  const folder = new URL("../worker/migrations/", import.meta.url);
+  return readdirSync(folder)
+    .sort()
+    .map((file) => readFileSync(new URL(file, folder), "utf8"));
+}
+
+const apple = generateKeyPairSync("ec", { namedCurve: "P-256" });
+export const APPLE = {
+  APPLE_CLIENT_ID: "com.example.web",
+  APPLE_TEAM_ID: "TEAM",
+  APPLE_KEY_ID: "KEY",
+  APPLE_PRIVATE_KEY: apple.privateKey.export({ type: "pkcs8", format: "pem" }) as string,
+};
+
+// As Apple does before giving anything for a code.
+function checkAppleSecret(secret: string) {
+  const [head, claims, signature] = secret.split(".");
+  const ok = verify(
+    "sha256",
+    Buffer.from(`${head}.${claims}`),
+    { key: apple.publicKey, dsaEncoding: "ieee-p1363" },
+    Buffer.from(signature, "base64url"),
+  );
+  const read = (s: string) => JSON.parse(Buffer.from(s, "base64url").toString()) as Record<string, unknown>;
+  const { iss, sub, aud } = read(claims);
+  const right = { alg: "ES256", kid: "KEY", iss: "TEAM", sub: "com.example.web", aud: "https://appleid.apple.com" };
+  return ok && JSON.stringify({ ...read(head), iss, sub, aud }) === JSON.stringify(right);
+}
+
 function memoryDatabase() {
   const sqlite = new DatabaseSync(":memory:");
-  sqlite.exec(readFileSync(new URL("../worker/migrations/0001_accounts.sql", import.meta.url), "utf8"));
+  for (const sql of migrations()) sqlite.exec(sql);
   const statement = (sql: string, values: Value[] = []) => {
     const exec = () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...values).changes) } });
     return {
@@ -104,6 +135,51 @@ export class TestServer {
     try {
       const state = to.searchParams.get("state");
       const back = await this.handle(`/auth/callback?code=c&state=${state}`, {}, jar);
+      return back.headers.get("Location")!;
+    } finally {
+      globalThis.fetch = app;
+    }
+  }
+
+  // The same through Apple, which answers with a form. `form` is what it sends back.
+  async signInWithApple(
+    sub = "apple-1",
+    claims: object = {},
+    jar = this.cookies,
+    form: Record<string, string> = { code: "c" },
+  ): Promise<string> {
+    const start = await this.handle("/auth/apple", {}, jar);
+    const to = new URL(start.headers.get("Location")!, this.origin);
+    if (to.origin === this.origin) return to.href.slice(this.origin.length);
+    const payload = {
+      iss: "https://appleid.apple.com",
+      aud: "com.example.web",
+      exp: Date.now() / 1000 + 600,
+      nonce: to.searchParams.get("nonce"),
+      sub,
+      email: `${sub}@example.com`,
+      email_verified: "true",
+      ...claims,
+    };
+    const idToken = `x.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.y`;
+    const app = globalThis.fetch;
+    globalThis.fetch = async (_, init) =>
+      checkAppleSecret((init!.body as URLSearchParams).get("client_secret")!)
+        ? Response.json({ id_token: idToken })
+        : Response.json({ error: "invalid_client" }, { status: 400 });
+    try {
+      const back = await this.handle(
+        "/auth/apple/callback",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Origin: "https://appleid.apple.com",
+          },
+          body: new URLSearchParams({ state: to.searchParams.get("state")!, ...form }).toString(),
+        },
+        jar,
+      );
       return back.headers.get("Location")!;
     } finally {
       globalThis.fetch = app;

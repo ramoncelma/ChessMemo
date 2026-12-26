@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Start here
 
 ChessReMind is a React/TypeScript PWA for memorising chess openings. It works in the
-browser; a small Cloudflare Worker (`worker/`) adds Google sign-in and keeps each user's
+browser; a small Cloudflare Worker (`worker/`) adds sign-in with Google or Apple and keeps each user's
 data in D1. The owner uses it daily with real data, on several devices.
 
 1. **A push is a release.** Pushing to `claude/chess-spaced-repetition-app-bH1jZ` (also
@@ -33,11 +33,11 @@ npm run preview                  # serve the production build, with CSP and serv
 ```
 
 `test/` covers the core logic, in Node with fake-indexeddb; `test/server.ts` runs the real
-server over SQLite, with Google faked. Cloudflare's runtime is stricter (the server's entry
+server over SQLite, with Google and Apple faked. Cloudflare's runtime is stricter (the server's entry
 file may only export the handler), so try `npx wrangler dev` after changing `worker/`. `e2e/` covers the main flows
 in a browser, on the production build, because a blocked CSP host or a React error only
 shows up there; run it for any UI change. It never touches the network: `e2e/fixtures.ts`
-stands in for Lichess, Google and jsDelivr, runs the real server in memory, and fails on any
+stands in for Lichess, Google, Apple and jsDelivr, signs in unless a test says `visitor: true`, runs the real server in memory, and fails on any
 other host. Say so when you
 report what you verified. Keep `@playwright/test` at the version whose browser is
 preinstalled in cloud sessions, and don't run `playwright install` there.
@@ -57,6 +57,8 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
   `undefined`, not `0`.
 - **Compare positions with `positionKey(fen)` and moves with `normSan(san)`**, never
   with raw strings.
+- **Without an account, nothing is saved** (`demo.ts`): new code that stores the user's data must
+  check `inDemo()`, and must never touch what the device already had.
 - **Probabilities are all or nothing**: from the user's own Lichess token, or not shown.
   Don't ship precomputed databases (tried and rejected).
 - Use `nowSrs()` rather than `Date.now()` to decide what is due: it honours vacation
@@ -69,7 +71,8 @@ preinstalled in cloud sessions, and don't run `playwright install` there.
 - Lichess token: `localStorage["chessmemo.lichessToken"]`; sign-in in progress:
   `chessmemo.lichessLogin`. It never reaches our server (owner decision).
 - The session is an `HttpOnly` cookie, so the page can't read it; the database keeps only
-  its hash. `GOOGLE_CLIENT_SECRET` is a secret in Cloudflare, never in the repository.
+  its hash. `GOOGLE_CLIENT_SECRET` and `APPLE_PRIVATE_KEY` are secrets in
+  Cloudflare, never in the repository.
 - No credential may appear in `Settings`, backups, the account's copy, logs, URLs or error
   messages. `test/storage.test.ts` and `test/sync.test.ts` guard this.
 - Never ask the owner to paste a token in a chat or commit one.

@@ -22,7 +22,7 @@
       "migrations_dir": "worker/migrations"
     }
   ],
-  // GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set in Cloudflare's dashboard, and a
+  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and Apple's four (docs/ARCHITECTURE.md) are set in Cloudflare's dashboard, and a
   // deploy leaves them there.
   "keep_vars": true,
   // Errors only: the log of every request would keep people's IP addresses.

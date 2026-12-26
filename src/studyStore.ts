@@ -1,3 +1,4 @@
+import { inDemo } from "./demo";
 import { loadStudies, onSavedElsewhere, saveStudies } from "./storage";
 import type { Study } from "./types";
 
@@ -30,8 +31,11 @@ export function subscribeStudies(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
+// Example repertoires: only in memory (see `demo.ts`).
+export const openDemo = (studies: Study[]): void => show(studies);
+
 export function openStudies(): void {
-  if (opened) return;
+  if (opened || inDemo()) return;
   opened = true;
   const refresh = () => {
     stale = true;
@@ -45,6 +49,7 @@ export function updateStudies(change: Change): void {
   if (!current) return;
   const next = change(current);
   if (next === current) return;
+  if (inDemo()) return show(next);
   pending.push(change);
   show(next);
   // Changes made together are saved together.

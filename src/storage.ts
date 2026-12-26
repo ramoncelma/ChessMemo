@@ -1,6 +1,7 @@
 import { createStore, get, getMany, promisifyRequest, update } from "idb-keyval";
 import { learnFrom } from "./adapt";
 import { uuid } from "./chessUtil";
+import { inDemo } from "./demo";
 import { markDirty } from "./dirty";
 import { sanitizeStudies } from "./validate";
 import type { Grade } from "./srs";
@@ -65,6 +66,9 @@ export async function replaceData(
   announce();
 }
 
+export const hasStoredStudies = async (): Promise<boolean> =>
+  sanitizeStudies(await get<unknown>(STUDIES_KEY)).length > 0;
+
 export async function loadStudies(): Promise<Study[]> {
   const [studies, revision] = await getMany<unknown>([STUDIES_KEY, REV_KEY]);
   outdated = false;
@@ -110,7 +114,10 @@ export interface ReviewEntry {
   stability?: number; // days FSRS thought it would last, before this review
 }
 
+const demoLog: ReviewEntry[] = [];
+
 export async function loadReviewLog(): Promise<ReviewEntry[]> {
+  if (inDemo()) return demoLog;
   const log = (await get<ReviewEntry[]>(LOG_KEY)) ?? [];
   learnFrom(log);
   return log;
@@ -120,6 +127,7 @@ export async function appendReview(
   review: Omit<ReviewEntry, "ts" | "correct"> & { grade: Grade },
 ): Promise<void> {
   const entry = { ts: Date.now(), correct: review.grade !== "again", ...review };
+  if (inDemo()) return void demoLog.push(entry);
   await update<ReviewEntry[]>(LOG_KEY, (log) => {
     const next = [...(log ?? []), entry];
     learnFrom(next);

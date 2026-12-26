@@ -86,8 +86,11 @@ function setState(next: SyncState) {
 
 // This device's data belongs to `mine`, and the session is another account's.
 function otherAccount(mine: Account, signedIn: Account) {
-  const recreated = mine.email === signedIn.email;
-  setState({ kind: "error", code: "other-account", detail: mine.email, recreated });
+  const [a, b] = [mine, signedIn].map((x) => x.provider ?? "google");
+  const sameEmail = mine.email === signedIn.email;
+  // One with Google and another with Apple are both alive: say which one is meant.
+  const detail = sameEmail && a !== b ? `${mine.email} (${a === "apple" ? "Apple" : "Google"})` : mine.email;
+  setState({ kind: "error", code: "other-account", detail, recreated: sameEmail && a === b });
 }
 
 function fail(err: unknown): SyncError {

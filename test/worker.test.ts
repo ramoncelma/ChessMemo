@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as entry from "../worker/index";
-import { ORIGIN, TestServer } from "./server";
+import { createRequire } from "node:module";
+import { APPLE, migrations, ORIGIN, TestServer } from "./server";
 
 // As the app does: saying whose data it means, which is the signed-in user's unless told.
 async function call(server: TestServer, path: string, init: RequestInit = {}) {
@@ -21,7 +22,7 @@ it("exports only the handler", () => expect(Object.keys(entry)).toEqual(["defaul
 describe("sign-in", () => {
   it("creates the user once, and keeps only a hash of the session", async () => {
     const server = new TestServer();
-    expect(await server.signIn()).toBe("/?signin=ok#settings/sync");
+    expect(await server.signIn()).toBe("/?signin=ok#dashboard");
     const me = await (await server.handle("/api/me")).json();
     expect(me).toMatchObject({ email: "google-1@example.com" });
     const token = server.cookies.get("__Host-session")!;
@@ -46,7 +47,7 @@ describe("sign-in", () => {
     const fetched = vi.spyOn(globalThis, "fetch");
     await server.handle("/auth/google");
     const res = await server.handle("/auth/callback?code=c&state=forged");
-    expect(res.headers.get("Location")).toBe("/?signin=error#settings/sync");
+    expect(res.headers.get("Location")).toBe("/?signin=error#dashboard");
     expect(fetched).not.toHaveBeenCalled();
     expect(server.cookies.size).toBe(0);
   });
@@ -58,15 +59,140 @@ describe("sign-in", () => {
     ["an unverified address", { email_verified: false }],
   ])("refuses a token for %s", async (_, claims) => {
     const server = new TestServer();
-    expect(await server.signIn("google-1", claims)).toBe("/?signin=error#settings/sync");
+    expect(await server.signIn("google-1", claims)).toBe("/?signin=error#dashboard");
     expect(server.rows("SELECT * FROM users")).toHaveLength(0);
   });
 
   it("says so while Google isn't set up", async () => {
     const server = new TestServer();
     delete server.env.GOOGLE_CLIENT_SECRET;
-    expect(await server.signIn()).toBe("/?signin=unavailable#settings/sync");
+    expect(await server.signIn()).toBe("/?signin=unavailable#dashboard");
   });
+});
+
+describe("sign-in with Apple", () => {
+  const setUp = () => {
+    const server = new TestServer();
+    Object.assign(server.env, APPLE);
+    return server;
+  };
+  const me = async (server: TestServer) => (await server.handle("/api/me")).json();
+
+  it("creates the user once", async () => {
+    const server = setUp();
+    expect(await server.signInWithApple()).toBe("/?signin=ok#dashboard");
+    expect(await me(server)).toMatchObject({ email: "apple-1@example.com", provider: "apple" });
+    await server.signInWithApple();
+    expect(server.rows("SELECT * FROM users")).toHaveLength(1);
+    expect([...server.cookies.keys()]).toEqual(["__Host-session"]);
+  });
+
+  it("asks for the address, with a cookie that comes back with Apple's form", async () => {
+    const res = await setUp().handle("/auth/apple");
+    const to = new URL(res.headers.get("Location")!);
+    expect(to.origin).toBe("https://appleid.apple.com");
+    expect(Object.fromEntries(to.searchParams)).toMatchObject({
+      redirect_uri: `${ORIGIN}/auth/apple/callback`,
+      response_mode: "form_post",
+      scope: "email",
+    });
+    expect(res.headers.get("Set-Cookie")).toMatch(/__Host-oauth=.*HttpOnly; Secure; SameSite=None/);
+  });
+
+  it.each([
+    ["another app", { aud: "other" }],
+    ["another issuer", { iss: "https://accounts.google.com" }],
+    ["expired", { exp: 1 }],
+    ["another request", { nonce: "other" }],
+    ["an unverified address", { email_verified: "false" }],
+  ])("refuses a token for %s", async (_, claims) => {
+    const server = setUp();
+    expect(await server.signInWithApple("apple-1", claims)).toBe("/?signin=error#dashboard");
+    expect(server.rows("SELECT * FROM users")).toHaveLength(0);
+  });
+
+  it("refuses a forged answer, and understands a cancelled one", async () => {
+    const server = setUp();
+    const back = (form: Record<string, string>) =>
+      server.signInWithApple("apple-1", {}, server.cookies, form);
+    expect(await back({ code: "c", state: "forged" })).toBe("/?signin=error#dashboard");
+    expect(await back({ error: "user_cancelled_authorize" })).toBe("/?signin=cancelled#dashboard");
+    expect(server.cookies.size).toBe(0);
+  });
+
+  it("goes back to the app if the key is wrong", async () => {
+    const server = setUp();
+    server.env.APPLE_PRIVATE_KEY = "nonsense";
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await server.signInWithApple()).toBe("/?signin=error#dashboard");
+  });
+
+  it("takes a key whose line breaks were lost when it was pasted", async () => {
+    const server = setUp();
+    server.env.APPLE_PRIVATE_KEY = APPLE.APPLE_PRIVATE_KEY.replace(/\n/g, "\\n");
+    expect(await server.signInWithApple()).toBe("/?signin=ok#dashboard");
+  });
+
+  it("works without an address, and keeps the one it had", async () => {
+    const server = setUp();
+    await server.signInWithApple("school", { email: undefined });
+    expect(await me(server)).toMatchObject({ email: "Apple" });
+    await server.signInWithApple("apple-1");
+    await server.signInWithApple("apple-1", { email: undefined });
+    expect(await me(server)).toMatchObject({ email: "apple-1@example.com" });
+  });
+
+  it("is only offered once it's set up", async () => {
+    const providers = async (s: TestServer) => (await s.handle("/auth/providers")).json();
+    expect(await providers(setUp())).toEqual({ apple: true });
+    const without = new TestServer();
+    expect(await providers(without)).toEqual({ apple: false });
+    expect(await without.signInWithApple()).toBe("/?signin=unavailable#dashboard");
+  });
+
+  it("is the same account as Google's with the same Gmail address, whichever came first", async () => {
+    const email = "someone@gmail.com";
+    for (const first of ["google", "apple"]) {
+      const server = setUp();
+      const google = () => server.signIn("g", { email });
+      const apple = () => server.signInWithApple("a", { email: "Someone@Gmail.com" });
+      await (first === "google" ? google : apple)();
+      const { id } = (await me(server)) as { id: string };
+      await (first === "google" ? apple : google)();
+      await apple();
+      await google();
+      expect(await me(server)).toMatchObject({ id, provider: "google" });
+      expect(server.rows("SELECT * FROM users")).toHaveLength(1);
+    }
+  });
+
+  it("is another account with any other address, which may have changed hands", async () => {
+    const server = setUp();
+    await server.signIn("g", { email: "someone@example.com" });
+    await server.signInWithApple("a", { email: "someone@example.com" });
+    expect(server.rows("SELECT * FROM users")).toHaveLength(2);
+  });
+});
+
+it("the change for Apple keeps the accounts there were", () => {
+  const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  const [accounts, apple] = migrations();
+  db.exec(accounts);
+  db.exec("INSERT INTO users VALUES ('u1', 'g1', 'a@b.c', 5), ('u2', 'g2', 'd@e.f', 6)");
+  db.exec("INSERT INTO sessions VALUES ('hash', 'u1', 9)");
+  db.exec(apple);
+  expect(db.prepare("SELECT * FROM users ORDER BY id").all().map((r) => ({ ...r }))).toEqual([
+    { id: "u1", google_sub: "g1", apple_sub: null, email: "a@b.c", created_at: 5 },
+    { id: "u2", google_sub: "g2", apple_sub: null, email: "d@e.f", created_at: 6 },
+  ]);
+  expect(db.prepare("SELECT * FROM sessions").all()).toHaveLength(1);
+  // What the server running until then does when someone signs in.
+  db.exec(
+    "INSERT INTO users (id, google_sub, email, created_at) VALUES ('x', 'g1', 'new@b.c', 7) " +
+      "ON CONFLICT (google_sub) DO UPDATE SET email = excluded.email",
+  );
+  expect(db.prepare("SELECT email FROM users WHERE id = 'u1'").get()).toMatchObject({ email: "new@b.c" });
 });
 
 describe("data", () => {

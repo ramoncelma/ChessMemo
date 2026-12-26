@@ -5,6 +5,7 @@ import { retention } from "../stats";
 import { explorerAuthFailed, getJobStatus } from "../studyJobs";
 import type { Line, Orientation, Study } from "../types";
 import { useJobs } from "../useStudies";
+import { inDemo } from "../demo";
 import { connectLichess } from "../lichessAuth";
 import { go } from "../route";
 import { chapterKey, endShare, hasProbabilities, useShares, type BySource, type Share } from "../reach";
@@ -299,6 +300,7 @@ function Total({ side }: { side: Orientation }) {
 
 export function ConnectLichess({ className }: { className: string }) {
   const t = useT();
+  if (inDemo()) return null; // the connection is kept with the user's data
   return (
     <button
       className={className}
@@ -331,7 +333,7 @@ export function JobsLine({ study }: { study: Study }) {
         {t("jobs.tokenRejected")} <ConnectLichess className="link small inline" />
       </p>
     );
-  if (!getLichessToken() && study.lines.every((l) => l.weight === undefined))
+  if (!inDemo() && !getLichessToken() && study.lines.every((l) => l.weight === undefined))
     return (
       <p className="muted small">
         {t("jobs.noToken")} <ConnectLichess className="link small inline" />

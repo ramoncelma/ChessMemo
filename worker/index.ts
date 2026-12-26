@@ -1,7 +1,9 @@
-// The server of chessremind.com: Google sign-in and each user's data. Everything else is
+// The server of chessremind.com: sign-in with Google or Apple, and each user's data. Everything else is
 // the app's files, served without running this (see wrangler.jsonc).
 //
 // The Lichess token never comes here: it stays on each device (owner decision).
+
+import { appleSecret, base64url, hasApple, type AppleEnv } from "./apple";
 
 // The parts of Cloudflare's D1 this uses.
 export interface Statement {
@@ -16,7 +18,7 @@ export interface Database {
   batch(statements: Statement[]): Promise<{ meta: { changes: number } }[]>;
 }
 
-export interface Env {
+export interface Env extends AppleEnv {
   DB: Database;
   ASSETS: { fetch(request: Request): Promise<Response> };
   GOOGLE_CLIENT_ID?: string;
@@ -46,13 +48,11 @@ const fromBase64 = (s: string) =>
 
 const hex = (b: ArrayBuffer) =>
   Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
-const base64url = (b: Uint8Array) =>
-  btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 const sha256 = (s: string) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
 
-const cookie = (name: string, value: string, maxAge: number) =>
-  `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+const cookie = (name: string, value: string, maxAge: number, sameSite = "Lax") =>
+  `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=${sameSite}`;
 
 function readCookie(request: Request, name: string): string {
   for (const part of (request.headers.get("Cookie") ?? "").split(";")) {
@@ -76,11 +76,18 @@ function redirect(location: string, cookies: string[] = []): Response {
 
 // Where the app is told how a sign-in went.
 const backToApp = (result: string, cookies: string[] = []) =>
-  redirect(`/?signin=${result}#settings/sync`, [cookie(OAUTH, "", 0), ...cookies]);
+  redirect(`/?signin=${result}#dashboard`, [cookie(OAUTH, "", 0), ...cookies]);
 
-// --- Sign-in with Google (authorization code with PKCE) ------------------------------
+// --- Sign-in (OpenID Connect, authorization code) --------------------------------------
 
-async function startSignIn(env: Env, origin: string): Promise<Response> {
+type Provider = "google" | "apple";
+interface Identity {
+  sub: string; // the provider's permanent id of the person
+  email: string; // may be empty: Apple's school accounts don't have to have one
+}
+
+// With PKCE: `verifier` proves that whoever finishes is whoever started.
+async function startGoogle(env: Env, origin: string): Promise<Response> {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return backToApp("unavailable");
   const state = random();
   const verifier = random();
@@ -99,72 +106,140 @@ async function startSignIn(env: Env, origin: string): Promise<Response> {
   ]);
 }
 
-interface Identity {
-  sub: string;
-  email: string;
+// Apple has no PKCE. A `nonce`, which comes back inside its signed answer, does the same job.
+function startApple(env: Env, origin: string): Response {
+  if (!hasApple(env)) return backToApp("unavailable");
+  const state = random();
+  const nonce = random();
+  const query = new URLSearchParams({
+    client_id: env.APPLE_CLIENT_ID ?? "",
+    redirect_uri: `${origin}/auth/apple/callback`,
+    response_type: "code",
+    response_mode: "form_post", // Apple's condition for giving the address
+    scope: "email",
+    state,
+    nonce,
+  });
+  // Its answer is a form sent from Apple's site, and only "None" lets a cookie go with that.
+  return redirect(`https://appleid.apple.com/auth/authorize?${query}`, [
+    cookie(OAUTH, `${state}.${nonce}`, 600, "None"),
+  ]);
 }
 
-// The token comes straight from Google over TLS, so its claims are checked but not its
+// The token comes straight from the provider over TLS, so its claims are checked but not its
 // signature (OpenID Connect Core 3.1.3.7).
-function readIdToken(idToken: unknown, clientId: string): Identity | null {
+function readIdToken(
+  idToken: unknown,
+  { aud, iss, nonce }: { aud: string; iss: string[]; nonce?: string },
+): Identity | null {
   try {
     const part = String(idToken).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
     const bytes = Uint8Array.from(atob(part), (c) => c.charCodeAt(0));
     const c = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
     const ok =
-      c.aud === clientId &&
-      (c.iss === "https://accounts.google.com" || c.iss === "accounts.google.com") &&
+      c.aud === aud &&
+      iss.includes(c.iss as string) &&
       typeof c.exp === "number" &&
       c.exp * 1000 > Date.now() &&
-      c.email_verified === true &&
+      (nonce === undefined || c.nonce === nonce) &&
       typeof c.sub === "string" &&
-      typeof c.email === "string";
-    return ok ? { sub: c.sub as string, email: c.email as string } : null;
+      c.sub !== "";
+    if (!ok) return null;
+    const email = typeof c.email === "string" ? c.email : "";
+    // Apple may send it as text.
+    if (email && c.email_verified !== true && c.email_verified !== "true") return null;
+    return { sub: c.sub as string, email };
   } catch {
     return null;
   }
 }
 
-async function finishSignIn(env: Env, request: Request, url: URL): Promise<Response> {
+async function exchange(url: string, body: Record<string, string>): Promise<unknown> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "authorization_code", ...body }),
+  });
+  return res.ok ? ((await res.json()) as { id_token?: unknown }).id_token : undefined;
+}
+
+async function finishGoogle(env: Env, request: Request, url: URL): Promise<Response> {
   const [state, verifier] = readCookie(request, OAUTH).split(".");
   const code = url.searchParams.get("code");
   // Only an answer to a request made from this browser.
   if (!state || url.searchParams.get("state") !== state) return backToApp("error");
   if (!code) return backToApp("cancelled");
-
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
-      code,
-      client_id: env.GOOGLE_CLIENT_ID ?? "",
-      client_secret: env.GOOGLE_CLIENT_SECRET ?? "",
-      redirect_uri: `${url.origin}/auth/callback`,
-      code_verifier: verifier ?? "",
-    }),
+  const aud = env.GOOGLE_CLIENT_ID ?? "";
+  const idToken = await exchange("https://oauth2.googleapis.com/token", {
+    code,
+    client_id: aud,
+    client_secret: env.GOOGLE_CLIENT_SECRET ?? "",
+    redirect_uri: `${url.origin}/auth/callback`,
+    code_verifier: verifier ?? "",
   });
-  if (!res.ok) return backToApp("error");
-  const who = readIdToken(
-    ((await res.json()) as { id_token?: string }).id_token,
-    env.GOOGLE_CLIENT_ID ?? "",
-  );
-  if (!who) return backToApp("error");
+  const who = readIdToken(idToken, {
+    aud,
+    iss: ["https://accounts.google.com", "accounts.google.com"],
+  });
+  return who?.email ? openSession(env, "google", who) : backToApp("error");
+}
 
+async function finishApple(env: Env, request: Request, url: URL): Promise<Response> {
+  const [state, nonce] = readCookie(request, OAUTH).split(".");
+  const form = new URLSearchParams(await request.text());
+  const code = form.get("code");
+  if (!state || !nonce || form.get("state") !== state) return backToApp("error");
+  if (!code) return backToApp("cancelled");
+  const aud = env.APPLE_CLIENT_ID ?? "";
+  const idToken = await exchange("https://appleid.apple.com/auth/token", {
+    code,
+    client_id: aud,
+    client_secret: await appleSecret(env),
+    redirect_uri: `${url.origin}/auth/apple/callback`,
+  });
+  const who = readIdToken(idToken, { aud, iss: ["https://appleid.apple.com"], nonce });
+  return who ? openSession(env, "apple", who) : backToApp("error");
+}
+
+async function openSession(env: Env, provider: Provider, who: Identity): Promise<Response> {
+  const { DB } = env;
+  const column = provider === "google" ? "google_sub" : "apple_sub";
   const token = random();
   const now = Date.now();
-  await env.DB.batch([
-    env.DB.prepare(
-      "INSERT INTO users (id, google_sub, email, created_at) VALUES (?, ?, ?, ?) " +
-        "ON CONFLICT (google_sub) DO UPDATE SET email = excluded.email",
-    ).bind(crypto.randomUUID(), who.sub, who.email, now),
-    env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now),
-    env.DB.prepare(
+  const statements: Statement[] = [];
+  // Someone who uses Google on one device and Apple on another expects one account. Only for
+  // Gmail addresses, which never pass from one person to another; others may.
+  if (/@gmail\.com$/i.test(who.email))
+    statements.push(
+      DB.prepare(
+        `UPDATE users SET ${column} = ? WHERE id = (SELECT id FROM users WHERE LOWER(email) = ? ` +
+          `AND ${column} IS NULL ORDER BY created_at LIMIT 1) ` +
+          `AND NOT EXISTS (SELECT 1 FROM users WHERE ${column} = ?)`,
+      ).bind(who.sub, who.email.toLowerCase(), who.sub),
+    );
+  statements.push(
+    DB.prepare(
+      `INSERT INTO users (id, ${column}, email, created_at) VALUES (?, ?, ?, ?) ` +
+        `ON CONFLICT (${column}) DO UPDATE SET email = ${who.email ? "excluded.email" : "email"}`,
+    ).bind(crypto.randomUUID(), who.sub, who.email || "Apple", now),
+    DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now),
+    DB.prepare(
       "INSERT INTO sessions (token_hash, user_id, expires_at) " +
-        "SELECT ?, id, ? FROM users WHERE google_sub = ?",
+        `SELECT ?, id, ? FROM users WHERE ${column} = ?`,
     ).bind(hex(await sha256(token)), now + SESSION_S * 1000, who.sub),
-  ]);
+  );
+  await DB.batch(statements);
   return backToApp("ok", [cookie(SESSION, token, SESSION_S)]);
+}
+
+// The person sees the app and a message, never a bare error of the server's.
+async function orBack(finish: Promise<Response>): Promise<Response> {
+  try {
+    return await finish;
+  } catch (err) {
+    console.error("sign-in:", err instanceof Error ? err.message : "error");
+    return backToApp("error");
+  }
 }
 
 // --- Sessions --------------------------------------------------------------------------
@@ -172,6 +247,7 @@ async function finishSignIn(env: Env, request: Request, url: URL): Promise<Respo
 interface User {
   id: string;
   email: string;
+  provider: Provider; // Google, if it has both
   token: string;
   tokenHash: string;
   expiresAt: number;
@@ -182,12 +258,13 @@ async function currentUser(env: Env, request: Request): Promise<User | null> {
   if (!token) return null;
   const tokenHash = hex(await sha256(token));
   const row = await env.DB.prepare(
-    "SELECT users.id AS id, users.email AS email, sessions.expires_at AS expiresAt " +
+    "SELECT users.id AS id, users.email AS email, sessions.expires_at AS expiresAt, " +
+      "CASE WHEN users.google_sub IS NULL THEN 'apple' ELSE 'google' END AS provider " +
       "FROM sessions JOIN users ON users.id = sessions.user_id " +
       "WHERE sessions.token_hash = ? AND sessions.expires_at > ?",
   )
     .bind(tokenHash, Date.now())
-    .first<{ id: string; email: string; expiresAt: number }>();
+    .first<Omit<User, "token" | "tokenHash">>();
   return row && { ...row, token, tokenHash };
 }
 
@@ -200,7 +277,7 @@ async function me(env: Env, user: User): Promise<Response> {
       .run();
     headers["Set-Cookie"] = cookie(SESSION, user.token, SESSION_S);
   }
-  return json({ id: user.id, email: user.email }, 200, headers);
+  return json({ id: user.id, email: user.email, provider: user.provider }, 200, headers);
 }
 
 // --- Documents -------------------------------------------------------------------------
@@ -407,8 +484,14 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const { pathname } = url;
   const method = request.method;
 
-  if (method === "GET" && pathname === "/auth/google") return startSignIn(env, url.origin);
-  if (method === "GET" && pathname === "/auth/callback") return finishSignIn(env, request, url);
+  if (method === "GET" && pathname === "/auth/google") return startGoogle(env, url.origin);
+  if (method === "GET" && pathname === "/auth/callback")
+    return orBack(finishGoogle(env, request, url));
+  if (method === "GET" && pathname === "/auth/apple") return startApple(env, url.origin);
+  if (method === "POST" && pathname === "/auth/apple/callback")
+    return orBack(finishApple(env, request, url));
+  // Which buttons to show.
+  if (method === "GET" && pathname === "/auth/providers") return json({ apple: hasApple(env) });
   if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
 
   // Another site must not be able to change anything with the user's cookie.

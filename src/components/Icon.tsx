@@ -59,6 +59,13 @@ const PATHS = {
   more: (
     <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />
   ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.4 9.300a2.700 2.700 0 1 1 3.900 2.500c-.9.45-1.300 1-1.300 1.900" />
+      <path d="M12 16.800h.01" strokeWidth="2.6" />
+    </>
+  ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
   back: <path d="M15 5l-7 7 7 7" />,
   next: <path d="M9 5l7 7-7 7" />,

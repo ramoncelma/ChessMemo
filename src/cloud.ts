@@ -24,6 +24,7 @@ export type DocumentKind = "data" | "stats";
 export interface Account {
   id: string;
   email: string;
+  provider?: "google" | "apple"; // missing in what was stored before Apple was added
 }
 export type Revisions = Record<DocumentKind, string | null>;
 
