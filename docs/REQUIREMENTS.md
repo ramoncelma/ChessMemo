@@ -152,8 +152,10 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 
 - Six languages, complete: English, Spanish, Catalan, Portuguese (Portugal), French,
   German.
-- Backgrounds are greys, white or black; blue is kept for buttons and what can be pressed. No
-  flame for the streak (owner decisions).
+- A polished, modern look, not plain white or black (owner decision): in the light theme a soft
+  background of blue and pink, pastel tiles and panels with some depth; the dark one is
+  charcoal with touches of the same colours. Strong blue is kept for what can be pressed.
+  No flame for the streak.
 - Usable from 340 px wide, with touch, mouse and keyboard; zoom allowed; light and dark.
 - Contact only the hosts listed in `docs/ARCHITECTURE.md`. No analytics.
 - Respect Lichess's limits: one request at a time, wait a minute after a 429, and then ask

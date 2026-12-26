@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { HeroArt } from "../components/HeroArt";
 import { Icon, type IconName } from "../components/Icon";
-import { LevelBadge, LevelDot, LineText, Logo } from "../components/ui";
+import { LevelBadge, LevelDot, LevelStrip, LineText, Logo } from "../components/ui";
 import { levelInterval, levelName, useT, type Key } from "../i18n";
 import { accuracy, currentStreak, dueCount, forecast, linesDueOnDay, retention } from "../stats";
 import { loadReviewLog, type ReviewEntry } from "../storage";
@@ -36,8 +37,8 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
   const picked = selDay === null ? [] : linesDueOnDay(inScope, selDay);
 
   const card = (tab: Tab, icon: IconName, title: Key, sub: Key) => (
-    <button className="box-card" onClick={() => onOpen(tab)}>
-      <span className="box-icon">
+    <button className={`box-card tint-${tab}`} onClick={() => onOpen(tab)}>
+      <span className="chip">
         <Icon name={icon} size={24} />
       </span>
       <span className="box-title">{t(title)}</span>
@@ -45,11 +46,13 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
     </button>
   );
 
-  const stat = (value: string, label: Key, icon?: ReactNode) => (
-    <div>
+  const stat = (value: string, label: Key, icon: IconName) => (
+    <div className={`tint-${icon}`}>
       <dt>{t(label)}</dt>
       <dd>
-        {icon}
+        <span className="chip">
+          <Icon name={icon} size={20} />
+        </span>
         {value}
       </dd>
     </div>
@@ -94,6 +97,7 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
       ) : (
         <div className="dash-grid">
           <section className="hero">
+            <HeroArt />
             <p className="hero-count">
               <strong>{due}</strong> <span>{t("dash.linesToReview", { n: due })}</span>
             </p>
@@ -122,9 +126,9 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
           </section>
 
           <dl className="stats">
-            {stat(`${currentStreak(log)}`, "dash.dayStreak", <Icon name="streak" size={20} />)}
-            {stat(acc === null ? "—" : `${acc}%`, "dash.accuracy")}
-            {stat(`${r.retainedPct}%`, "dash.retained")}
+            {stat(`${currentStreak(log)}`, "dash.dayStreak", "streak")}
+            {stat(acc === null ? "—" : `${acc}%`, "dash.accuracy", "target")}
+            {stat(`${r.retainedPct}%`, "dash.retained", "bookmark")}
           </dl>
 
           <section className="dash-calendar">
@@ -177,6 +181,7 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
           <section className="dash-levels">
             <h3 className="section-label">{t("dash.levels")}</h3>
             <div className="level-list">
+              <LevelStrip lines={lines} />
               {r.levels.map((n, i) => (
                 <div key={i} className="level-item">
                   <LevelDot level={i} />

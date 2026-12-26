@@ -326,13 +326,20 @@ export function StudyCard({ study, children }: { study: Study; children: ReactNo
   const t = useT();
   return (
     <section className="study-card">
-      <h3 className="list-title">{study.name}</h3>
-      <p className="muted small">
-        {t("practice.linesCount", {
-          n: study.lines.length,
-          side: t(`side.${study.orientation}`),
-        })}
-      </p>
+      <div className="study-head">
+        <span className={`side-chip ${study.orientation}`}>
+          <Icon name="pawn" size={30} />
+        </span>
+        <div className="grow">
+          <h3 className="list-title">{study.name}</h3>
+          <p className="muted small">
+            {t("practice.linesCount", {
+              n: study.lines.length,
+              side: t(`side.${study.orientation}`),
+            })}
+          </p>
+        </div>
+      </div>
       <LevelBar lines={study.lines} />
       <CoverageLine study={study} />
       <JobsLine study={study} />

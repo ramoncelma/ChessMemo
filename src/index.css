@@ -1,55 +1,94 @@
 @font-face {
-  font-family: Geist;
-  src: url("./fonts/geist-latin.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Plus Jakarta Sans";
+  src: url("./fonts/jakarta-latin.woff2") format("woff2");
+  font-weight: 200 800;
   font-display: swap;
 }
 
 :root {
-  --bg: #f5f5f3;
+  --bg: #eff1fd;
+  /* Blue at the top, pink at one side, over the pale base. */
+  --backdrop:
+    radial-gradient(70% 55% at 0% 0%, #d3e3ff, transparent),
+    radial-gradient(65% 50% at 100% 22%, #ffdff0, transparent),
+    radial-gradient(80% 50% at 10% 78%, #e6dcff, transparent),
+    radial-gradient(70% 45% at 100% 100%, #d5ecff, transparent),
+    #f3f3fe;
   --surface: #ffffff;
-  --surface-2: #eaeae6;
-  --border: #dededa;
-  --control: #c9c9c4; /* edge of what can be pressed or typed in */
-  --text: #17181b;
-  --muted: #5d5f66;
-  --accent: #2b4fd8;
+  --panel: rgb(255 255 255 / 0.8);
+  --panel-edge: rgb(255 255 255 / 0.9);
+  --surface-2: rgb(80 88 170 / 0.13);
+  --border: #dfe2f1;
+  --control: #cdd1e6; /* edge of what can be pressed or typed in */
+  --text: #191b2e;
+  --muted: #565c76;
+  --accent: #3454e0;
   --on-accent: #ffffff;
-  --hero: #dfdfdb;
-  --hero-square: rgb(0 0 0 / 0.07);
-  --good: #17793b;
+  --fill: linear-gradient(100deg, #3458ea, #6b56ee); /* main buttons */
+  --fill-shadow: 0 8px 20px rgb(74 84 230 / 0.3);
+  --hero: linear-gradient(115deg, #cfe0ff, #e0d6ff 50%, #ffd6ea);
+  --good: #14743a;
   --bad: #c62641;
-  --warn: #8a5300;
+  --warn: #855000;
   --warn-bg: #fff1cc;
-  --bad-bg: #ffe6e8;
-  --info-bg: #e4e9fc;
-  --shadow: 0 1px 2px rgb(20 20 24 / 0.1);
-  --radius: 18px; /* panels */
-  --radius-s: 12px; /* controls */
-  --font: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bad-bg: #ffe3e8;
+  --info-bg: #e2e7ff;
+  --shadow: 0 1px 3px rgb(40 44 90 / 0.12);
+  --lift: 0 10px 30px rgb(70 74 140 / 0.1);
+  --blue: #dcebff;
+  --blue-ink: #1f5fc4;
+  --violet: #eae2ff;
+  --violet-ink: #6a41d0;
+  --green: #d8f5e4;
+  --green-ink: #14743a;
+  --pink: #ffe0ee;
+  --pink-ink: #b8306f;
+  --amber: #fff0cd;
+  --amber-ink: #935800;
+  --radius: 22px; /* panels */
+  --radius-s: 14px; /* controls */
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg: #121316;
-  --surface: #1d1e23;
-  --surface-2: #2b2d34;
-  --border: #2f3138;
-  --control: #454852;
-  --text: #f1f1ef;
-  --muted: #a5a8b1;
-  --accent: #94abff;
+  --bg: #14151b;
+  --backdrop:
+    radial-gradient(70% 40% at 0% 0%, #242844, transparent),
+    radial-gradient(60% 40% at 100% 10%, #30213a, transparent),
+    #14151b;
+  --surface: #20222b;
+  --panel: rgb(36 38 48 / 0.86);
+  --panel-edge: rgb(255 255 255 / 0.06);
+  --surface-2: #2e313d;
+  --border: #343746;
+  --control: #474b5e;
+  --text: #f2f2f7;
+  --muted: #a9adbf;
+  --accent: #9db0ff;
   --on-accent: #10132a;
-  --hero: #2c2e34;
-  --hero-square: rgb(255 255 255 / 0.07);
-  --good: #58cf7d;
-  --bad: #ff7d92;
+  --fill: linear-gradient(100deg, #8fa8ff, #b39cff);
+  --fill-shadow: none;
+  --hero: linear-gradient(115deg, #30323d, #373543 55%, #43374a);
+  --good: #5fd486;
+  --bad: #ff8296;
   --warn: #f3c35f;
-  --warn-bg: #33290f;
-  --bad-bg: #3a1a20;
-  --info-bg: #252c49;
+  --warn-bg: #3a2f14;
+  --bad-bg: #421e27;
+  --info-bg: #2b3252;
   --shadow: none;
+  --lift: none;
+  --blue: #22324d;
+  --blue-ink: #8fc0ff;
+  --violet: #322a50;
+  --violet-ink: #c0a6ff;
+  --green: #1d3a2c;
+  --green-ink: #6fdc97;
+  --pink: #44263a;
+  --pink-ink: #ff9cc8;
+  --amber: #40331a;
+  --amber-ink: #f5c667;
   color-scheme: dark;
 }
 
@@ -67,7 +106,7 @@ body,
 }
 
 body {
-  background: var(--bg);
+  background: var(--backdrop);
   color: var(--text);
   font-family: var(--font);
   line-height: 1.45;
@@ -87,7 +126,8 @@ h3 {
   letter-spacing: -0.02em;
 }
 h2 {
-  font-size: 1.75rem;
+  font-size: 1.8rem;
+  font-weight: 800;
 }
 
 a {
@@ -188,8 +228,9 @@ main {
   z-index: 20;
   display: grid;
   grid-template-columns: repeat(20, 1fr);
+  border-radius: 22px 22px 0 0;
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 24px rgb(50 54 110 / 0.1);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabbar button {
@@ -246,7 +287,7 @@ main {
     border-bottom: 1px solid var(--border);
   }
   .tabbar.open {
-    border-radius: 16px 16px 0 0;
+    padding-top: 4px;
   }
 }
 
@@ -265,7 +306,8 @@ main {
     gap: 4px;
     width: 224px;
     padding: 28px 12px;
-    border-top: 0;
+    border-radius: 0;
+    box-shadow: none;
     background: none;
   }
   .nav-brand {
@@ -293,7 +335,8 @@ main {
     background: var(--surface-2);
   }
   .tabbar button.active {
-    background: var(--info-bg);
+    background: var(--panel);
+    box-shadow: var(--lift);
   }
   .tabbar .more-btn,
   .nav-backdrop {
@@ -343,7 +386,8 @@ button:disabled {
 }
 button.primary {
   border-color: transparent;
-  background: var(--accent);
+  background: var(--fill) border-box;
+  box-shadow: var(--fill-shadow);
   color: var(--on-accent);
   font-weight: 650;
 }
@@ -353,6 +397,9 @@ button.primary:hover:not(:disabled) {
 button.danger {
   color: var(--bad);
   border-color: var(--bad);
+}
+button.primary:disabled {
+  box-shadow: none;
 }
 button.big {
   width: 100%;
@@ -457,7 +504,7 @@ button.again {
   display: flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--surface-2);
 }
 .seg button {
@@ -465,7 +512,7 @@ button.again {
   min-height: 40px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   background: none;
   color: var(--muted);
   white-space: nowrap;
@@ -512,7 +559,9 @@ button.again {
 .delay-row {
   padding: 14px 16px;
   border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  box-shadow: var(--lift);
 }
 .toggle-row {
   display: flex;
@@ -582,11 +631,12 @@ progress::-webkit-progress-bar {
   background: var(--surface-2);
 }
 progress::-webkit-progress-value {
-  background: var(--accent);
+  border-radius: 99px;
+  background: var(--fill);
   transition: width 0.3s;
 }
 progress::-moz-progress-bar {
-  background: var(--accent);
+  background: var(--fill);
 }
 
 details summary {
@@ -691,64 +741,97 @@ details summary {
   gap: 10px;
   min-width: 0;
 }
-/* What to do today. The squares are a corner of a board. In greys: blue is for buttons. */
+/* What to do today, with two pieces on a corner of a board. */
 .dash-grid > .hero {
-  gap: 14px;
+  position: relative;
+  gap: 12px;
   padding: 22px 20px 20px;
-  border-radius: var(--radius);
-  background:
-    linear-gradient(to right, var(--hero) 40%, transparent 130%),
-    repeating-conic-gradient(var(--hero-square) 0 25%, transparent 0 50%) right top / 88px 88px,
-    var(--hero);
+  border: 1px solid var(--panel-edge);
+  border-radius: 26px;
+  background: var(--hero) border-box;
+  box-shadow: var(--lift);
+}
+.hero-art {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 168px;
+}
+.hero > :not(.hero-art) {
+  position: relative;
 }
 .hero-count {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 10px;
-  font-size: 1.1rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 116px;
+  padding-right: 158px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 .hero-count strong {
-  font-size: 4rem;
-  font-weight: 700;
+  font-size: 4.2rem;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
+/* A colour for each thing, on its icon and, for figures, on the whole tile. */
+.tint-streak,
+.tint-repertoire { --tint: var(--amber); --ink: var(--amber-ink); }
+.tint-target,
+.tint-read { --tint: var(--blue); --ink: var(--blue-ink); }
+.tint-bookmark,
+.tint-explorer { --tint: var(--green); --ink: var(--green-ink); }
+.tint-games { --tint: var(--pink); --ink: var(--pink-ink); }
+.chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--ink);
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
-  padding: 16px 0;
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 .stats > div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
   gap: 2px;
-  padding: 0 16px;
+  padding: 14px 11px;
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius);
+  background: var(--tint);
+  box-shadow: var(--lift);
 }
-.stats > div + div {
-  border-left: 1px solid var(--border);
+.stats .chip {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--panel);
 }
 .stats dt {
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.25;
 }
 .stats dd {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   margin: 0;
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-}
-.stats .icon {
-  color: var(--muted);
 }
 
 .forecast {
@@ -758,18 +841,29 @@ details summary {
   overflow-x: auto;
 }
 .fc-cell {
-  border-color: transparent;
+  border-color: var(--panel-edge);
+  border-radius: 18px;
+  background: var(--panel);
   flex: 1 0 54px;
   flex-direction: column;
   gap: 2px;
   padding: 8px 4px;
 }
 .fc-cell.today {
-  border-color: var(--accent);
+  border-color: transparent;
+  background: var(--fill) border-box;
+  color: var(--on-accent);
+}
+.fc-cell.today .fc-day {
+  color: inherit;
+}
+.fc-cell.today .fc-count {
+  background: var(--surface);
+  color: var(--text);
 }
 .fc-cell.selected {
-  background: var(--info-bg);
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .fc-day {
   color: var(--muted);
@@ -782,8 +876,8 @@ details summary {
   min-width: 24px;
   padding: 0 7px;
   border-radius: 99px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--info-bg);
+  color: var(--accent);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -803,7 +897,13 @@ details summary {
 
 .level-list {
   border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  box-shadow: var(--lift);
+}
+.level-list > .level-bar {
+  height: 14px;
+  margin: 16px 16px 8px;
 }
 .level-item {
   display: flex;
@@ -828,7 +928,9 @@ details summary {
   gap: 10px;
 }
 .box-card {
-  border-color: transparent;
+  border-color: var(--panel-edge);
+  background: var(--panel);
+  box-shadow: var(--lift);
   border-radius: var(--radius);
   flex-direction: column;
   align-items: flex-start;
@@ -837,8 +939,8 @@ details summary {
   padding: 16px;
   text-align: left;
 }
-.box-icon {
-  color: var(--accent);
+.box-card .chip {
+  margin-bottom: 8px;
 }
 .box-title {
   font-weight: 650;
@@ -862,6 +964,7 @@ details summary {
     grid-template: "hero stats" "hero levels" "calendar levels" "sign levels" 1fr / minmax(0, 1.5fr) minmax(0, 1fr);
   }
   .hero { grid-area: hero; }
+  .hero-art { right: 28px; }
   .stats { grid-area: stats; }
   .dash-calendar { grid-area: calendar; }
   .dash-levels { grid-area: levels; }
@@ -877,7 +980,9 @@ details summary {
   gap: 10px;
   padding: 16px;
   border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  box-shadow: var(--lift);
 }
 .study-grid {
   display: grid;
@@ -888,12 +993,36 @@ details summary {
 .study-grid button.primary {
   background: var(--info-bg);
   color: var(--accent);
+  box-shadow: none;
 }
 .study-card > button.link {
   align-self: flex-start;
   margin: -4px 0 -6px -8px;
 }
+.study-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* the side played, by the colour of the pawn */
+.side-chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #bcd3ff, #d9c4ff);
+  color: #2b2d42;
+}
+.side-chip path {
+  fill: #fff;
+}
+.side-chip.black path {
+  fill: #2b2d42;
+}
 .list-title {
+  overflow-wrap: anywhere;
   font-size: 1.25rem;
 }
 .list,
@@ -972,7 +1101,9 @@ details summary {
   gap: 8px 12px;
   padding: 10px 14px;
   border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  box-shadow: var(--lift);
 }
 .line-row.paused .line-open,
 .line-row.paused .tags {
@@ -1139,10 +1270,11 @@ button.line-open:hover .line-unique {
   gap: 4px;
 }
 .mini-board {
+  box-shadow: var(--lift);
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: 14px;
   overflow: hidden;
 }
 .mini-board > span {
@@ -1418,7 +1550,9 @@ button.no { color: var(--bad); border-color: var(--bad); }
 .read-panel {
   padding: 14px 16px;
   border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  box-shadow: var(--lift);
 }
 .read-controls {
   display: flex;
@@ -1527,7 +1661,9 @@ button.no { color: var(--bad); border-color: var(--bad); }
   gap: 8px;
   padding: 12px 14px;
   border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  box-shadow: var(--lift);
 }
 .position-row {
   display: flex;

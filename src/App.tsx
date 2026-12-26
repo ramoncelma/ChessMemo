@@ -67,7 +67,7 @@ export default function App() {
       document.documentElement.dataset.theme = mode;
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", mode === "dark" ? "#121316" : "#f5f5f3");
+        ?.setAttribute("content", mode === "dark" ? "#15161d" : "#e6edff");
     };
     apply();
     dark.addEventListener("change", apply);

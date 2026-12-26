@@ -67,6 +67,17 @@ const PATHS = {
   play: <path d="M8 5.5v13l10-6.5z" />,
   external: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
   check: <path d="M5 12.5 10 17.5 19.5 7" />,
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4.6" />
+      <path d="M12 12h.01" strokeWidth="2.8" />
+    </>
+  ),
+  bookmark: <path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5L12 16l-6.5 4.5V5A1.5 1.5 0 0 1 7 3.5z" />,
+  pawn: (
+    <path d="M12 3.5a3.6 3.6 0 0 0-2 6.6H8.5v2h1.7c0 3-1 4.7-3.200 6.4v2h10v-2c-2.200-1.7-3.200-3.4-3.200-6.4h1.7v-2H14a3.6 3.6 0 0 0-2-6.6z" />
+  ),
   streak: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
