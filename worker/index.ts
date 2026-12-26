@@ -75,8 +75,8 @@ function redirect(location: string, cookies: string[] = []): Response {
 }
 
 // Where the app is told how a sign-in went.
-const backToApp = (result: string, cookies: string[] = []) =>
-  redirect(`/?signin=${result}#dashboard`, [cookie(OAUTH, "", 0), ...cookies]);
+const backToApp = (result: string, cookies: string[] = [], screen = "dashboard") =>
+  redirect(`/?signin=${result}#${screen}`, [cookie(OAUTH, "", 0), ...cookies]);
 
 // --- Sign-in (OpenID Connect, authorization code) --------------------------------------
 
@@ -86,8 +86,14 @@ interface Identity {
   email: string; // may be empty: Apple's school accounts don't have to have one
 }
 
+// To connect a second way of signing in to an account, the sign-in in progress also carries
+// the session, because the session's own cookie doesn't come with Apple's form. It's the token
+// itself: with only the user's id, anyone could write another person's.
+const linking = (request: Request, url: URL): string =>
+  url.searchParams.has("link") ? `.${readCookie(request, SESSION)}` : "";
+
 // With PKCE: `verifier` proves that whoever finishes is whoever started.
-async function startGoogle(env: Env, origin: string): Promise<Response> {
+async function startGoogle(env: Env, origin: string, link: string): Promise<Response> {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return backToApp("unavailable");
   const state = random();
   const verifier = random();
@@ -102,12 +108,12 @@ async function startGoogle(env: Env, origin: string): Promise<Response> {
     prompt: "select_account",
   });
   return redirect(`https://accounts.google.com/o/oauth2/v2/auth?${query}`, [
-    cookie(OAUTH, `${state}.${verifier}`, 600),
+    cookie(OAUTH, `${state}.${verifier}${link}`, 600),
   ]);
 }
 
 // Apple has no PKCE. A `nonce`, which comes back inside its signed answer, does the same job.
-function startApple(env: Env, origin: string): Response {
+function startApple(env: Env, origin: string, link: string): Response {
   if (!hasApple(env)) return backToApp("unavailable");
   const state = random();
   const nonce = random();
@@ -122,7 +128,7 @@ function startApple(env: Env, origin: string): Response {
   });
   // Its answer is a form sent from Apple's site, and only "None" lets a cookie go with that.
   return redirect(`https://appleid.apple.com/auth/authorize?${query}`, [
-    cookie(OAUTH, `${state}.${nonce}`, 600, "None"),
+    cookie(OAUTH, `${state}.${nonce}${link}`, 600, "None"),
   ]);
 }
 
@@ -164,7 +170,7 @@ async function exchange(url: string, body: Record<string, string>): Promise<unkn
 }
 
 async function finishGoogle(env: Env, request: Request, url: URL): Promise<Response> {
-  const [state, verifier] = readCookie(request, OAUTH).split(".");
+  const [state, verifier, link] = readCookie(request, OAUTH).split(".");
   const code = url.searchParams.get("code");
   // Only an answer to a request made from this browser.
   if (!state || url.searchParams.get("state") !== state) return backToApp("error");
@@ -181,11 +187,12 @@ async function finishGoogle(env: Env, request: Request, url: URL): Promise<Respo
     aud,
     iss: ["https://accounts.google.com", "accounts.google.com"],
   });
-  return who?.email ? openSession(env, "google", who) : backToApp("error");
+  if (!who?.email) return backToApp("error");
+  return link === undefined ? openSession(env, "google", who) : connect(env, "google", who, link);
 }
 
 async function finishApple(env: Env, request: Request, url: URL): Promise<Response> {
-  const [state, nonce] = readCookie(request, OAUTH).split(".");
+  const [state, nonce, link] = readCookie(request, OAUTH).split(".");
   const form = new URLSearchParams(await request.text());
   const code = form.get("code");
   if (!state || !nonce || form.get("state") !== state) return backToApp("error");
@@ -198,12 +205,44 @@ async function finishApple(env: Env, request: Request, url: URL): Promise<Respon
     redirect_uri: `${url.origin}/auth/apple/callback`,
   });
   const who = readIdToken(idToken, { aud, iss: ["https://appleid.apple.com"], nonce });
-  return who ? openSession(env, "apple", who) : backToApp("error");
+  if (!who) return backToApp("error");
+  return link === undefined ? openSession(env, "apple", who) : connect(env, "apple", who, link);
+}
+
+const columnOf = (provider: Provider) => (provider === "google" ? "google_sub" : "apple_sub");
+
+// Add a second way of signing in to the account of an open session.
+async function connect(
+  { DB }: Env,
+  provider: Provider,
+  who: Identity,
+  session: string,
+): Promise<Response> {
+  const column = columnOf(provider);
+  const owner = await DB.prepare(
+    "SELECT user_id AS id FROM sessions WHERE token_hash = ? AND expires_at > ?",
+  )
+    .bind(hex(await sha256(session)), Date.now())
+    .first<{ id: string }>();
+  if (!owner) return backToApp("error", [], "settings/sync");
+  await DB.prepare(
+    `UPDATE users SET ${column} = ?1${provider === "google" ? ", email = ?3" : ""} ` +
+      `WHERE id = ?2 AND ${column} IS NULL AND ?3 IS NOT NULL ` +
+      `AND NOT EXISTS (SELECT 1 FROM users WHERE ${column} = ?1)`,
+  )
+    .bind(who.sub, owner.id, who.email)
+    .run();
+  const holder = await DB.prepare(`SELECT id FROM users WHERE ${column} = ?`)
+    .bind(who.sub)
+    .first<{ id: string }>();
+  // Never taken from another account: its data would be left with no way in.
+  const result = !holder ? "error" : holder.id === owner.id ? "linked" : "taken";
+  return backToApp(result, [], "settings/sync");
 }
 
 async function openSession(env: Env, provider: Provider, who: Identity): Promise<Response> {
   const { DB } = env;
-  const column = provider === "google" ? "google_sub" : "apple_sub";
+  const column = columnOf(provider);
   const token = random();
   const now = Date.now();
   const statements: Statement[] = [];
@@ -217,10 +256,16 @@ async function openSession(env: Env, provider: Provider, who: Identity): Promise
           `AND NOT EXISTS (SELECT 1 FROM users WHERE ${column} = ?)`,
       ).bind(who.sub, who.email.toLowerCase(), who.sub),
     );
+  // With both connected, the address shown is always Google's.
+  const email = !who.email
+    ? "email"
+    : provider === "google"
+      ? "excluded.email"
+      : "CASE WHEN google_sub IS NULL THEN excluded.email ELSE email END";
   statements.push(
     DB.prepare(
       `INSERT INTO users (id, ${column}, email, created_at) VALUES (?, ?, ?, ?) ` +
-        `ON CONFLICT (${column}) DO UPDATE SET email = ${who.email ? "excluded.email" : "email"}`,
+        `ON CONFLICT (${column}) DO UPDATE SET email = ${email}`,
     ).bind(crypto.randomUUID(), who.sub, who.email || "Apple", now),
     DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now),
     DB.prepare(
@@ -230,6 +275,22 @@ async function openSession(env: Env, provider: Provider, who: Identity): Promise
   );
   await DB.batch(statements);
   return backToApp("ok", [cookie(SESSION, token, SESSION_S)]);
+}
+
+// Remove one of the two. Whoever came in with it must not stay in: other sessions end.
+async function disconnect(env: Env, user: User, provider: Provider): Promise<Response> {
+  const [column, other] =
+    provider === "google" ? ["google_sub", "apple_sub"] : ["apple_sub", "google_sub"];
+  const [done] = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE users SET ${column} = NULL WHERE id = ? AND ${other} IS NOT NULL`,
+    ).bind(user.id),
+    env.DB.prepare(
+      "DELETE FROM sessions WHERE user_id = ? AND token_hash <> ? " +
+        `AND EXISTS (SELECT 1 FROM users WHERE id = ? AND ${column} IS NULL)`,
+    ).bind(user.id, user.tokenHash, user.id),
+  ]);
+  return done.meta.changes === 1 ? json({}) : json({ error: "only-one" }, 400);
 }
 
 // The person sees the app and a message, never a bare error of the server's.
@@ -248,6 +309,7 @@ interface User {
   id: string;
   email: string;
   provider: Provider; // Google, if it has both
+  both: number; // 1 if it can be opened with either
   token: string;
   tokenHash: string;
   expiresAt: number;
@@ -259,7 +321,8 @@ async function currentUser(env: Env, request: Request): Promise<User | null> {
   const tokenHash = hex(await sha256(token));
   const row = await env.DB.prepare(
     "SELECT users.id AS id, users.email AS email, sessions.expires_at AS expiresAt, " +
-      "CASE WHEN users.google_sub IS NULL THEN 'apple' ELSE 'google' END AS provider " +
+      "CASE WHEN users.google_sub IS NULL THEN 'apple' ELSE 'google' END AS provider, " +
+      "users.google_sub IS NOT NULL AND users.apple_sub IS NOT NULL AS both " +
       "FROM sessions JOIN users ON users.id = sessions.user_id " +
       "WHERE sessions.token_hash = ? AND sessions.expires_at > ?",
   )
@@ -277,7 +340,8 @@ async function me(env: Env, user: User): Promise<Response> {
       .run();
     headers["Set-Cookie"] = cookie(SESSION, user.token, SESSION_S);
   }
-  return json({ id: user.id, email: user.email, provider: user.provider }, 200, headers);
+  const { id, email, provider, both } = user;
+  return json({ id, email, provider, both: !!both }, 200, headers);
 }
 
 // --- Documents -------------------------------------------------------------------------
@@ -484,10 +548,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const { pathname } = url;
   const method = request.method;
 
-  if (method === "GET" && pathname === "/auth/google") return startGoogle(env, url.origin);
+  if (method === "GET" && pathname === "/auth/google")
+    return startGoogle(env, url.origin, linking(request, url));
   if (method === "GET" && pathname === "/auth/callback")
     return orBack(finishGoogle(env, request, url));
-  if (method === "GET" && pathname === "/auth/apple") return startApple(env, url.origin);
+  if (method === "GET" && pathname === "/auth/apple")
+    return startApple(env, url.origin, linking(request, url));
   if (method === "POST" && pathname === "/auth/apple/callback")
     return orBack(finishApple(env, request, url));
   // Which buttons to show.
@@ -521,6 +587,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (method === "GET") return readPart(env, user, part);
     if (method === "PUT") return writePart(env, user, part, request);
   }
+  const provider = (["google", "apple"] as const).find((p) => pathname === `/api/connected/${p}`);
+  if (provider && method === "DELETE") return disconnect(env, user, provider);
   if (method === "DELETE" && pathname === "/api/account") return deleteAccount(env, user);
   return json({ error: "not-found" }, 404);
 }

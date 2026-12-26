@@ -158,7 +158,8 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 - D2. Signing in with Google or Apple (owner decision: these two and no others) keeps the user's data on the
   app's server, like any website with accounts, including stored probabilities and scores so
   other devices don't look them up again (owner decision; it replaces sync through gists).
-  Both lead to the same account if they give the same Gmail address.
+  Someone signed in with one can connect the other in Settings → Accounts, whatever its
+  address, and then either opens the same account (owner decision). They can disconnect one.
 - D3. Sync must never overwrite another device's changes silently.
 - D4. The Lichess token stays on each device and is never synced (owner decision). The user
   gets it by approving ChessReMind on Lichess, without any permissions, or pastes one.

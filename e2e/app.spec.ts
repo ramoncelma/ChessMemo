@@ -675,6 +675,24 @@ test("update a repertoire when its Lichess study changes", async ({ page, contex
   await expect(page.getByText("My own note")).toBeVisible();
 });
 
+test("connect Apple to the account, come in with it, and disconnect it", async ({ page }) => {
+  page.on("dialog", (d) => d.accept());
+  await importPgn(page, "1. e4 e5", "Mine");
+  await upload(page);
+  await page.getByRole("link", { name: "Connect Apple" }).click();
+  await expect(page.getByText("You can now sign in with either")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("link", { name: "Sign in with Apple" }).click();
+  await page.waitForURL(/#dashboard$/);
+  await expect(page.getByRole("button", { name: "Review all due (1)" })).toBeVisible();
+  await page.goto("./#settings/sync");
+  await expect(page.getByText("tester@example.com")).toBeVisible();
+  await page.getByRole("button", { name: "Disconnect" }).last().click();
+  await expect(page.getByRole("link", { name: "Connect Apple" })).toBeVisible();
+});
+
 test("sign out on all devices, and see who drew the pieces", async ({ page, server }) => {
   await page.goto("./#settings/sync");
   const button = page.getByRole("button", { name: "Sign out on all devices" });

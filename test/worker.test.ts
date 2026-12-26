@@ -174,6 +174,72 @@ describe("sign-in with Apple", () => {
   });
 });
 
+describe("Google and Apple on one account", () => {
+  const LINKED = "/?signin=linked#settings/sync";
+  const setUp = () => {
+    const server = new TestServer();
+    Object.assign(server.env, APPLE);
+    return server;
+  };
+  const me = async (server: TestServer, jar = server.cookies) =>
+    (await server.handle("/api/me", {}, jar)).json() as Promise<Record<string, unknown>>;
+  const linkApple = (s: TestServer, sub = "a", jar = s.cookies) =>
+    s.signInWithApple(sub, { email: "me@icloud.com" }, jar, { code: "c" }, "?link");
+  const linkGoogle = (s: TestServer) => s.signIn("g", { email: "me@gmail.com" }, s.cookies, "?link");
+
+  it("connects either to the other, with different addresses", async () => {
+    for (const first of ["google", "apple"]) {
+      const server = setUp();
+      if (first === "google") await server.signIn("g", { email: "me@gmail.com" });
+      else await server.signInWithApple("a", { email: "me@icloud.com" });
+      const { id, both } = await me(server);
+      expect(both).toBe(false);
+      expect(await (first === "google" ? linkApple(server) : linkGoogle(server))).toBe(LINKED);
+      const phone = new Map<string, string>();
+      await server.signInWithApple("a", { email: "me@icloud.com" }, phone);
+      expect(await me(server, phone)).toEqual({ id, email: "me@gmail.com", provider: "google", both: true });
+      expect(server.rows("SELECT * FROM users")).toHaveLength(1);
+    }
+  });
+
+  it("needs an open session", async () => {
+    const server = setUp();
+    expect(await linkApple(server)).toBe("/?signin=error#settings/sync");
+    await server.signIn("g");
+    server.exec("DELETE FROM sessions");
+    expect(await linkApple(server)).toBe("/?signin=error#settings/sync");
+    expect(server.rows("SELECT * FROM users WHERE apple_sub IS NOT NULL")).toHaveLength(0);
+  });
+
+  it("doesn't take one that has an account, nor replace the one connected", async () => {
+    const server = setUp();
+    await server.signInWithApple("a", {}, new Map());
+    await server.signIn("g");
+    expect(await linkApple(server)).toBe("/?signin=taken#settings/sync");
+    expect(await linkApple(server, "b")).toBe(LINKED);
+    expect(await linkApple(server, "c")).toBe("/?signin=error#settings/sync");
+    expect(server.rows("SELECT google_sub, apple_sub FROM users ORDER BY apple_sub").map((r) => ({ ...r }))).toEqual([
+      { google_sub: null, apple_sub: "a" },
+      { google_sub: "g", apple_sub: "b" },
+    ]);
+  });
+
+  it("disconnects one and closes the other sessions, but never the last", async () => {
+    const server = setUp();
+    await server.signIn("g");
+    const remove = (p: string) => call(server, `/api/connected/${p}`, { method: "DELETE" });
+    const phone = new Map<string, string>();
+    await server.signIn("g", {}, phone);
+    expect((await remove("google")).status).toBe(400);
+    expect(await me(server, phone)).toHaveProperty("id"); // refused: nobody is signed out
+    await linkApple(server);
+    expect((await remove("apple")).status).toBe(200);
+    expect(await me(server)).toMatchObject({ provider: "google", both: false });
+    expect(await me(server, phone)).toEqual({ error: "auth" });
+    expect((await remove("google")).status).toBe(400);
+  });
+});
+
 it("the change for Apple keeps the accounts there were", () => {
   const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
   const db = new DatabaseSync(":memory:");

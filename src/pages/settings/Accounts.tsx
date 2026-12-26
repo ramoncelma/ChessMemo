@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { downloadBackup, importAll } from "../../backup";
+import { disconnect, fetchAccount, type Account } from "../../cloud";
 import { inDemo } from "../../demo";
 import { noteLocalChange } from "../../dirty";
 import { syncErrorText, useSyncState } from "../../components/Banners";
-import { PrivacyLink, SignInButtons } from "../../components/SignIn";
+import { PrivacyLink, SignInButtons, useApple } from "../../components/SignIn";
 import { SpeedChips } from "../../components/TargetPicker";
 import { Field, toast } from "../../components/ui";
 import { useT } from "../../i18n";
@@ -203,6 +204,8 @@ function SignedIn({ busy, run }: { busy: boolean; run: Run }) {
         </div>
       </div>
 
+      <Connected busy={busy} run={run} />
+
       <details>
         <summary>{t("account.delete")}</summary>
         <div className="stack">
@@ -221,6 +224,56 @@ function SignedIn({ busy, run }: { busy: boolean; run: Run }) {
           </button>
         </div>
       </details>
+    </div>
+  );
+}
+
+// Google and Apple as two ways into the same account, whatever the address of each.
+function Connected({ busy, run }: { busy: boolean; run: Run }) {
+  const t = useT();
+  const apple = useApple();
+  const [account, setAccount] = useState<Account | null>(null); // null: couldn't ask
+  const load = () => fetchAccount().then(setAccount, () => setAccount(null));
+  useEffect(() => void load(), []);
+  if (!account || (!apple && !account.both)) return null;
+  return (
+    <div className="stack">
+      <h4>{t("connected.title")}</h4>
+      <p className="muted small">{t("connected.help")}</p>
+      <ul className="list">
+        {(["google", "apple"] as const).map((p) => {
+          const name = p === "google" ? "Google" : "Apple";
+          const on = account.both || account.provider === p;
+          return (
+            <li key={p} className="chapter-row">
+              <span>
+                {name} {on && <span className="muted small">· {t("connected.on")}</span>}
+              </span>
+              {!on ? (
+                <a className="btn" href={`/auth/${p}?link`}>
+                  {t("connected.add", { name })}
+                </a>
+              ) : (
+                account.both && (
+                  <button
+                    className="link small"
+                    disabled={busy}
+                    onClick={() =>
+                      confirm(t("connected.removeConfirm", { name })) &&
+                      void run(async () => {
+                        await disconnect(p);
+                        await load();
+                      })
+                    }
+                  >
+                    {t("connected.remove")}
+                  </button>
+                )
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

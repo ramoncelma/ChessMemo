@@ -25,6 +25,7 @@ export interface Account {
   id: string;
   email: string;
   provider?: "google" | "apple"; // missing in what was stored before Apple was added
+  both?: boolean; // Google and Apple are both connected
 }
 export type Revisions = Record<DocumentKind, string | null>;
 
@@ -156,6 +157,10 @@ export const endSession = async (): Promise<void> => {
 
 export const endAllSessions = async (): Promise<void> => {
   ok(await request("/api/logout-all", { method: "POST" }));
+};
+
+export const disconnect = async (provider: "google" | "apple"): Promise<void> => {
+  ok(await request(`/api/connected/${provider}`, { method: "DELETE" }));
 };
 
 export const removeAccount = async (): Promise<void> => {

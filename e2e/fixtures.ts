@@ -32,8 +32,8 @@ export async function mockServices(context: BrowserContext, server: TestServer, 
       if (url.pathname === "/auth/google" || url.pathname === "/auth/apple") {
         // Google or Apple, and back.
         const to = await (url.pathname === "/auth/google"
-          ? server.signIn("tester", {}, cookies)
-          : server.signInWithApple("apple-tester", {}, cookies));
+          ? server.signIn("tester", {}, cookies, url.search)
+          : server.signInWithApple("apple-tester", {}, cookies, { code: "c" }, url.search));
         return route.fulfill({
           contentType: "text/html",
           body: `<link rel="icon" href="data:,"><meta http-equiv="refresh" content="0;url=${to}">`,

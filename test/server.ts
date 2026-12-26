@@ -116,8 +116,13 @@ export class TestServer {
   };
 
   // The whole round trip through Google. Returns where the app is sent back to.
-  async signIn(sub = "google-1", claims: object = {}, jar = this.cookies): Promise<string> {
-    const start = await this.handle("/auth/google", {}, jar);
+  async signIn(
+    sub = "google-1",
+    claims: object = {},
+    jar = this.cookies,
+    query = "",
+  ): Promise<string> {
+    const start = await this.handle(`/auth/google${query}`, {}, jar);
     const to = new URL(start.headers.get("Location")!, this.origin);
     if (to.origin === this.origin) return to.href.slice(this.origin.length);
     const payload = {
@@ -147,10 +152,12 @@ export class TestServer {
     claims: object = {},
     jar = this.cookies,
     form: Record<string, string> = { code: "c" },
+    query = "",
   ): Promise<string> {
-    const start = await this.handle("/auth/apple", {}, jar);
+    const start = await this.handle(`/auth/apple${query}`, {}, jar);
     const to = new URL(start.headers.get("Location")!, this.origin);
     if (to.origin === this.origin) return to.href.slice(this.origin.length);
+    const crossSite = new Map([...jar].filter(([name]) => name === "__Host-oauth"));
     const payload = {
       iss: "https://appleid.apple.com",
       aud: "com.example.web",
@@ -178,8 +185,12 @@ export class TestServer {
           },
           body: new URLSearchParams({ state: to.searchParams.get("state")!, ...form }).toString(),
         },
-        jar,
+        // A form from another site only brings the cookies that allow it.
+        crossSite,
       );
+      for (const name of ["__Host-session", "__Host-oauth"])
+        if (crossSite.has(name)) jar.set(name, crossSite.get(name)!);
+        else if (name === "__Host-oauth") jar.delete(name);
       return back.headers.get("Location")!;
     } finally {
       globalThis.fetch = app;

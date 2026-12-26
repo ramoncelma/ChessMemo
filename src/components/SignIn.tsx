@@ -13,17 +13,22 @@ const askApple = () =>
       return false;
     }));
 
-// Signing in leaves the app for Google or Apple and comes back: see worker/index.ts.
-export function SignInButtons() {
-  const t = useT();
-  const [withApple, setWithApple] = useState(apple);
+export function useApple(): boolean {
+  const [on, setOn] = useState(apple);
   useEffect(() => {
     let alive = true;
-    void askApple().then((yes) => alive && setWithApple(yes));
+    void askApple().then((yes) => alive && setOn(yes));
     return () => {
       alive = false;
     };
   }, []);
+  return on;
+}
+
+// Signing in leaves the app for Google or Apple and comes back: see worker/index.ts.
+export function SignInButtons() {
+  const t = useT();
+  const withApple = useApple();
   return (
     <div className="sign-in-buttons">
       <a className="google-btn" href="/auth/google">

@@ -34,7 +34,10 @@ Reviewed in December 2026, before accounts were added; updated when they were.
   `SameSite=None` there. It only holds `state` and a `nonce` that must come back inside
   Apple's answer, for 10 minutes. The secret sent to Apple is signed for each sign-in.
 - A Google and an Apple sign-in only share an account if both give the same verified
-  `@gmail.com` address. Other addresses can pass to another person, who would get the account.
+  `@gmail.com` address, or if the user connected them. Other addresses can pass to another
+  person, who would get the account.
+- Connecting takes an open session, whose token travels in the cookie of the sign-in in
+  progress. An identity is never taken from another account. Disconnecting ends the other sessions.
 - The session cookie is `__Host-`, `HttpOnly`, `Secure` and `SameSite=Lax`; the database
   keeps only its SHA-256. Changes are refused from any other `Origin`.
 - Every query for data is filtered by the session's user. Answers are `no-store`.

@@ -422,7 +422,8 @@ async function ensureBase(version: string): Promise<void> {
   }
 }
 
-export type SignInResult = "ok" | "cancelled" | "error" | "unavailable";
+const RESULTS = ["ok", "cancelled", "error", "unavailable", "linked", "taken"] as const;
+export type SignInResult = (typeof RESULTS)[number];
 
 // What the server says on coming back from a sign-in. It's removed from the address.
 export function takeSignInResult(): SignInResult | null {
@@ -431,8 +432,7 @@ export function takeSignInResult(): SignInResult | null {
   if (value === null) return null;
   url.searchParams.delete("signin");
   window.history.replaceState(window.history.state, "", url);
-  const known: readonly SignInResult[] = ["ok", "cancelled", "error", "unavailable"];
-  return known.find((r) => r === value) ?? null;
+  return RESULTS.find((r) => r === value) ?? null;
 }
 
 // Once at start-up, before the app reads its data. `signedIn` when the user has just

@@ -7,7 +7,7 @@ Known problems, ideas, and lessons from past mistakes. Remove an entry once it's
 | Problem | Effect | Notes |
 | --- | --- | --- |
 | Combining for the first time | Something deleted on one device can come back when a device is linked, or after restoring a backup | There's no common copy to compare with, so everything is kept on purpose. |
-| Google and Apple with different addresses | Someone who uses both and hides their address from Apple, or doesn't use Gmail, gets two accounts | Matching other addresses is unsafe: they can pass to someone else. Joining accounts by hand, from Settings, would solve it. |
+| Google and Apple used before connecting them | Someone gets two accounts, and has to delete one to connect them | Joining two accounts would have to combine their data. |
 | Reminder notifications | Only in installed Chrome or Edge apps, at a time the browser picks | Better ones would need the server to send push messages. The calendar event covers the rest. |
 | Rewriting a PGN | Adding to or editing a chapter drops `!`, `?` and drawn arrows from its PGN | The app doesn't show them. `treeToPgn` would have to keep them. |
 | PGNs that don't start from the initial position | Rejected with a message | |
@@ -27,6 +27,7 @@ on every device and close old tabs.
 | --- | --- | --- |
 | Signing in with Google | Press the button on chessremind.com, also from the installed app on iPhone | Back in the app, with your address in Settings → Accounts |
 | Signing in with Apple | Once its keys are in Cloudflare (`ARCHITECTURE.md`): press the button on an iPhone, in Safari and from the installed app, and on a computer | Back in the app, with your address in Settings → Accounts |
+| Connecting Apple to a Google account | Settings → Accounts → Connect Apple; then sign out and in with Apple | The same repertoires |
 | Sync between devices | Change something on one device and delete a line on another | Both end up the same |
 | Connecting to Lichess | Press the button and accept on Lichess's page | Probabilities appear |
 | Updating from a Lichess study | Import one of your own, change it on Lichess, then Repertoire → Manage → Update from Lichess | It shows the changes, and progress is kept |

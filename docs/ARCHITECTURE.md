@@ -165,6 +165,8 @@ running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
 | --- | --- |
 | `GET /auth/google`, `/auth/callback` | Sign-in with Google: authorization code with PKCE and `state` in a 10-minute cookie. Sends the app back to `/?signin=ok` (or `cancelled`, `error`, `unavailable`). |
 | `GET /auth/apple`, `POST /auth/apple/callback` | The same with Apple, which has no PKCE (a `nonce` instead) and answers with a form. |
+| `/auth/google?link`, `/auth/apple?link` | Connect a second way in to the account of the open session. Back with `linked`, or `taken` if it has an account of its own. |
+| `DELETE /api/connected/<google or apple>` | Disconnect one, if the other remains. |
 | `GET /auth/providers` | Whether Apple is set up; if not, its button isn't shown. |
 | `GET /api/me` | Who is signed in; extends a session past half its 180 days. |
 | `GET /api/sync` | The revision of each document. |
@@ -173,7 +175,7 @@ running it; only `/api/*` and `/auth/*` reach it (`wrangler.jsonc`).
 | `POST /api/logout`, `/api/logout-all` | End this session; end all the user's sessions. |
 | `DELETE /api/account` | Delete the account and all its data. |
 
-`/api/sync`, the documents, `/api/logout-all` and `/api/account` also need `X-Account`, the id of the account the
+`/api/sync`, the documents, `/api/logout-all`, `/api/connected` and `/api/account` also need `X-Account`, the id of the account the
 device's data belongs to, and get 409 if the session is someone else's.
 
 D1 tables: `users` (with Google's id of the person, Apple's or both), `sessions` (hashes), `documents` (current revision) and `chunks` (the
