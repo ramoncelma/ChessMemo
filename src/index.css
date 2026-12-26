@@ -1918,8 +1918,8 @@ button.no { color: var(--bad); border-color: var(--bad); }
   height: 1.25em;
   margin-right: 6px;
   border-radius: 50%;
-  background: var(--amber);
-  color: var(--amber-ink);
+  background: var(--blue);
+  color: var(--blue-ink);
   font-size: 0.8em;
   font-weight: 800;
   line-height: 1;
