@@ -111,7 +111,7 @@ export default {
     "Percorre um capítulo em árvore ou linha a linha, com os botões ou com as setas do teclado. Em cada posição vês com que frequência se joga o último lance, os resultados a partir daí e a avaliação do Stockfish. «Melhores lances» pede as variantes do motor.\nPodes adicionar ou alterar a nota de qualquer lance, eliminar uma linha, ou eliminar um lance com tudo o que se segue. As outras linhas mantêm o seu progresso.",
   "about.explorer.h": "Explorador",
   "about.explorer.body":
-    "Um tabuleiro livre. Para cada lance vês se está no teu repertório, quantas das tuas linhas o usam, quanto se joga e como pontua. As posições são reconhecidas mesmo que lá chegues por outra ordem de lances.\n«Melhorar repertório» procura respostas habituais para as quais não tens réplica. São ordenadas pelo que realmente as encontrarias: a probabilidade de chegar à posição vezes a da resposta.",
+    "Um tabuleiro livre. Para cada lance vês se está no teu repertório, quantas das tuas linhas o usam, quanto se joga e como pontua. As posições são reconhecidas mesmo que lá chegues por outra ordem de lances.\nEm cada repertório, «Ver que respostas te faltam» mostra os lances do adversário a que nenhum dos teus repertórios dessa cor responde, a começar pelos que mais encontrarás. Avisa se é um erro claro ou se podes voltar com um lance a uma posição que já tens.",
   "about.games.h": "Jogos",
   "about.games.body":
     "Adivinha o lance: encontra o lance do teu repertório numa posição de uma linha ao acaso.\nEstá certo?: decide se um lance está no teu repertório. Os falsos são piores do que o teu em pelo menos três vezes a tolerância do motor.\nCaça-erros: castiga lances que custaram aos teus adversários reais um peão ou mais. Vê os primeiros 20 lances de cada partida.\nNenhum altera o teu calendário.",
@@ -352,13 +352,20 @@ export default {
   "explorer.continuations": "As tuas linhas a partir daqui",
   "explorer.outOfBook":
     "Nenhuma linha do repertório continua a partir desta posição.",
-  "improve.title": "Melhorar repertório",
+  "improve.title":
+    "Respostas que te faltam",
+  "improve.link":
+    "Ver que respostas te faltam",
   "improve.help":
-    "Procura respostas jogadas em pelo menos {pct}% das partidas para as quais não tens réplica, a começar pelas que mais encontrarás.",
+    "Lances do adversário a que não respondes, a começar pelos que mais encontrarás. O que outro repertório da mesma cor já cobre não aparece. Muitos faltam de propósito: os autores não costumam cobrir os erros claros.",
   "improve.source": "Base de dados",
-  "improve.action": "Procurar lacunas",
   "improve.none": "Sem lacunas nas posições consultadas até agora.",
-  "improve.row": "{share} das partidas aqui · encontras em {reach}",
+  "improve.row":
+    "Encontras em {reach} · {share} das partidas aqui",
+  "improve.back":
+    "Com {move} chegas a uma posição que já tens.",
+  "improve.mistake":
+    "Erro claro do adversário: talvez por isso não esteja.",
   "games.title": "Jogos",
   "games.subtitle":
     "Pratica à vontade: nada aqui altera o teu calendário de revisões.",

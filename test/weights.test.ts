@@ -138,6 +138,19 @@ describe("whose games they are", () => {
       .toEqual([[60, 60], [24, 24], [16, 16]]);
   });
 
+  it("finds the replies without an answer in any of them, and not those that only change the order", () => {
+    const { lines } = makeStudy(["1. d4 Nf6 2. Bg5 e6", "1. d4 e6 2. Bg5 Nf6 3. e4"]);
+    const e6 = lines[1].moves;
+    const known = new Map(db).set(e6[1].fenBefore, data(100, { Nf6: 60, e6: 30, c5: 10 }))
+      .set(e6[3].fenBefore, data(100, { Nf6: 90, d5: 10 }));
+    const gaps: string[] = [];
+    shareOut(lines, (l) => l.chapterIdx, { orientation: "white", source: "gm", always: true,
+      look: (f) => known.get(f),
+      onGap: (g, to) => gaps.push(`${to}: ${[...g.path, g.san].join(" ")} ${Math.round(g.games)}`) });
+    expect(gaps.filter((g) => !g.includes("e6 Bg5 Nf6 e4") && !g.includes("Nf6 Bg5 e6 e4")).sort()).toEqual([
+      "0: d4 Nf6 Bg5 b6 3", "0: d4 Nf6 Bg5 c5 18", "0: d4 Nf6 Bg5 g6 9", "1: d4 e6 Bg5 d5 3", "undefined: d4 c5 10"]);
+  });
+
   it("tells unknown, never and not up to the opponent apart", () => {
     expect(of(["1. d4 Nf6", "1. d4 d5"], true, new Map())).toBe("missing");
     expect(of(["1. d4 a5", "1. g3"])).toEqual([[0, 0], null]);

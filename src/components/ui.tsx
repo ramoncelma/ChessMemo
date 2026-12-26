@@ -6,7 +6,8 @@ import { explorerAuthFailed, getJobStatus } from "../studyJobs";
 import type { Line, Orientation, Study } from "../types";
 import { useJobs } from "../useStudies";
 import { connectLichess } from "../lichessAuth";
-import { chapterKey, endShare, useShares, type BySource, type Share } from "../reach";
+import { go } from "../route";
+import { chapterKey, endShare, hasProbabilities, useShares, type BySource, type Share } from "../reach";
 import { getLichessToken } from "../settings";
 import { Icon } from "./Icon";
 
@@ -373,6 +374,11 @@ export function StudyCard({ study, children }: { study: Study; children: ReactNo
       <LevelBar lines={study.lines} />
       <ShareLines study={study} />
       <JobsLine study={study} />
+      {hasProbabilities(study) && (
+        <button className="link small" onClick={() => go("explorer", study.id, "gaps")}>
+          {t("improve.link")} →
+        </button>
+      )}
       {children}
     </section>
   );

@@ -112,7 +112,7 @@ export default {
     "Recorre un capítol com a arbre o línia a línia, amb els botons o amb les fletxes del teclat. A cada posició veus amb quina freqüència es juga l'última jugada, els resultats a partir d'allà i l'avaluació de Stockfish. «Millors jugades» demana les variants del motor.\nPots afegir o canviar la nota de qualsevol jugada, eliminar una línia, o eliminar una jugada amb tot el que segueix. Les altres línies conserven el seu progrés.",
   "about.explorer.h": "Explorador",
   "about.explorer.body":
-    "Un tauler lliure. Per a cada jugada veus si és al teu repertori, quantes de les teves línies la fan servir, com es juga i com puntua. Les posicions es reconeixen encara que hi arribis per un altre ordre de jugades.\n«Millora el repertori» busca respostes habituals per a les quals no tens contestació. S'ordenen pel que de debò te les trobaries: la probabilitat d'arribar a la posició per la de la resposta.",
+    "Un tauler lliure. Per a cada jugada veus si és al teu repertori, quantes de les teves línies la fan servir, com es juga i com puntua. Les posicions es reconeixen encara que hi arribis per un altre ordre de jugades.\nA cada repertori, «Mira quines respostes et falten» mostra les jugades del rival per a les quals no tens contestació en cap repertori d'aquell color, començant per les que més trobaràs. Avisa si és un error clar del rival o si pots tornar amb una jugada a una posició que ja tens.",
   "about.games.h": "Jocs",
   "about.games.body":
     "Endevina la jugada: troba la jugada del teu repertori en una posició d'una línia a l'atzar.\nÉs correcta?: decideix si una jugada és al teu repertori. Les falses són pitjors que la teva en almenys tres vegades la tolerància del motor.\nCaçaerrors: castiga jugades que van costar als teus rivals reals un peó o més. Mira les primeres 20 jugades de cada partida.\nCap no canvia el teu calendari.",
@@ -351,13 +351,20 @@ export default {
     "Avaluació de Stockfish després de la jugada. + és millor per a les blanques.",
   "explorer.continuations": "Les teves línies des d'aquí",
   "explorer.outOfBook": "Cap línia del repertori segueix des d'aquesta posició.",
-  "improve.title": "Millora el repertori",
+  "improve.title":
+    "Respostes que et falten",
+  "improve.link":
+    "Mira quines respostes et falten",
   "improve.help":
-    "Cerca respostes que es juguen en almenys el {pct}% de les partides i per a les quals no tens contestació, començant per les que més trobaràs.",
+    "Jugades del rival a les quals no respons, començant per les que més trobaràs. El que ja cobreix un altre repertori del mateix color no hi surt. Moltes falten expressament: l'autor no sol cobrir els errors clars.",
   "improve.source": "Base de dades",
-  "improve.action": "Cerca buits",
   "improve.none": "No hi ha buits en les posicions consultades fins ara.",
-  "improve.row": "{share} de les partides aquí · et tocarà en un {reach}",
+  "improve.row":
+    "Et tocarà en un {reach} · {share} de les partides aquí",
+  "improve.back":
+    "Amb {move} arribes a una posició que ja tens.",
+  "improve.mistake":
+    "Error clar del rival: potser per això no hi és.",
   "games.title": "Jocs",
   "games.subtitle":
     "Practica amb llibertat: res d'això canvia el teu calendari de repassos.",

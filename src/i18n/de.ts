@@ -113,7 +113,7 @@ export default {
     "Geh ein Kapitel als Baum oder Linie für Linie durch, mit den Schaltflächen oder den Pfeiltasten. Zu jeder Stellung siehst du, wie oft der letzte Zug gespielt wird, die Ergebnisse danach und die Bewertung von Stockfish. „Beste Züge“ fragt die Varianten der Engine ab.\nDu kannst zu jedem Zug eine Notiz hinzufügen oder ändern, eine Linie löschen oder einen Zug mit allem danach löschen. Die übrigen Linien behalten ihren Fortschritt.",
   "about.explorer.h": "Explorer",
   "about.explorer.body":
-    "Ein freies Brett. Zu jedem Zug siehst du, ob er in deinem Repertoire ist, wie viele deiner Linien ihn nutzen, wie oft er gespielt wird und wie er bewertet ist. Stellungen werden auch bei anderer Zugfolge erkannt.\n„Repertoire verbessern“ findet häufige Antworten, auf die du nichts vorbereitet hast. Sortiert wird danach, wie oft du ihnen wirklich begegnest: Wahrscheinlichkeit der Stellung mal Wahrscheinlichkeit der Antwort.",
+    "Ein freies Brett. Zu jedem Zug siehst du, ob er in deinem Repertoire ist, wie viele deiner Linien ihn nutzen, wie oft er gespielt wird und wie er bewertet ist. Stellungen werden auch bei anderer Zugfolge erkannt.\nIn jedem Repertoire zeigt „Fehlende Antworten ansehen“ die Züge des Gegners, auf die keines deiner Repertoires dieser Farbe eine Antwort hat, die häufigsten zuerst. Du siehst auch, ob es ein klarer Fehler ist oder ob dich ein Zug in eine Stellung zurückbringt, die du schon hast.",
   "about.games.h": "Spiele",
   "about.games.body":
     "Errate den Zug: Finde den Zug deines Repertoires in einer Stellung aus einer zufälligen Linie.\nIst das richtig?: Entscheide, ob ein Zug zu deinem Repertoire gehört. Die falschen sind um mindestens das Dreifache der Engine-Toleranz schlechter als deiner.\nPatzerjäger: Bestrafe Züge, die deine echten Gegner einen Bauern oder mehr gekostet haben. Betrachtet werden die ersten 20 Züge jeder Partie.\nKeines davon ändert deinen Plan.",
@@ -353,13 +353,20 @@ export default {
   "explorer.continuations": "Deine Linien ab hier",
   "explorer.outOfBook":
     "Keine Linie des Repertoires geht von dieser Stellung weiter.",
-  "improve.title": "Repertoire verbessern",
+  "improve.title":
+    "Fehlende Antworten",
+  "improve.link":
+    "Fehlende Antworten ansehen",
   "improve.help":
-    "Findet Antworten aus mindestens {pct} % der Partien, auf die du nichts vorbereitet hast, die häufigsten zuerst.",
+    "Züge des Gegners, auf die du keine Antwort hast, die häufigsten zuerst. Was ein anderes Repertoire derselben Farbe abdeckt, steht nicht dabei. Viele fehlen absichtlich: Klare Fehler behandeln Autoren meist nicht.",
   "improve.source": "Datenbank",
-  "improve.action": "Lücken suchen",
   "improve.none": "In den bisher abgefragten Stellungen gibt es keine Lücken.",
-  "improve.row": "{share} der Partien hier · begegnet dir in {reach}",
+  "improve.row":
+    "Begegnet dir in {reach} · {share} der Partien hier",
+  "improve.back":
+    "Mit {move} kommst du in eine Stellung, die du schon hast.",
+  "improve.mistake":
+    "Klarer Fehler des Gegners: Vielleicht fehlt er deshalb.",
   "games.title": "Spiele",
   "games.subtitle": "Übe frei: Nichts hiervon ändert deinen Wiederholungsplan.",
   "games.allChapters": "Alle Kapitel",

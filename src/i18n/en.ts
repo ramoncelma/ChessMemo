@@ -110,7 +110,7 @@ export default {
     "Go through a chapter as a tree or line by line, using the buttons or the arrow keys. For each position you see how often the last move is played, the results from there and Stockfish's score. “Best moves” asks for the engine's variations.\nYou can add or change the note on any move, delete a line, or delete a move with everything after it. The other lines keep their progress.",
   "about.explorer.h": "Explorer",
   "about.explorer.body":
-    "A free board. For each move you see whether it's in your repertoire, how many of your lines use it, how often it's played and how it scores. Positions are recognised even if you reach them in a different order.\n“Improve repertoire” finds common replies you have no answer to. They're sorted by how often you'd really meet them: the chance of reaching the position times the chance of the reply.",
+    "A free board. For each move you see whether it's in your repertoire, how many of your lines use it, how often it's played and how it scores. Positions are recognised even if you reach them in a different order.\nIn each repertoire, “See which replies you're missing” shows the opponent's moves that none of your repertoires of that colour answers, starting with the ones you'd meet most often. It says if one is a clear mistake, or if a single move takes you back to a position you already have.",
   "about.games.h": "Games",
   "about.games.body":
     "Guess the move: find your repertoire's move in a position from a random line.\nIs this correct?: decide whether a move is in your repertoire. The false ones are at least three times the engine tolerance worse than yours.\nBlunder killer: punish moves that cost your real opponents a pawn or more. It looks at the first 20 moves of each game.\nNone of them changes your schedule.",
@@ -347,13 +347,20 @@ export default {
   "explorer.scoreHelp": "Stockfish score after the move. + is better for White.",
   "explorer.continuations": "Your lines from here",
   "explorer.outOfBook": "No line of the repertoire continues from this position.",
-  "improve.title": "Improve repertoire",
+  "improve.title":
+    "Replies you're missing",
+  "improve.link":
+    "See which replies you're missing",
   "improve.help":
-    "Finds replies played in at least {pct}% of games that you have no answer to, starting with the ones you'd meet most often.",
+    "Moves by the opponent that you don't answer, starting with the ones you'd meet most often. What another repertoire of the same colour covers isn't listed. Many are missing on purpose: authors don't usually cover clear mistakes.",
   "improve.source": "Database",
-  "improve.action": "Find gaps",
   "improve.none": "No gaps found in the positions looked up so far.",
-  "improve.row": "{share} of games here · you'd meet it in {reach}",
+  "improve.row":
+    "You'd meet it in {reach} · {share} of games here",
+  "improve.back":
+    "{move} takes you to a position you already have.",
+  "improve.mistake":
+    "A clear mistake by the opponent: that may be why it's not covered.",
   "games.title": "Games",
   "games.subtitle": "Practise freely: nothing here changes your review schedule.",
   "games.allChapters": "All chapters",

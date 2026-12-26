@@ -1,26 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
-import { normSan, numberedMoves, positionKey, formatScore, type Side } from "../chessUtil";
+import { normSan, numberedMoves, positionKey, formatScore } from "../chessUtil";
 import { Board } from "../components/Board";
 import { Icon } from "../components/Icon";
 import { ExplorerRow } from "../components/PositionInfo";
-import { Segmented } from "../components/ui";
 import { EvalTag, WdbBar } from "../components/WeightTags";
 import { formatPct } from "../coverage";
 import { lookupEval, type CachedEval } from "../engineCache";
 import { useT } from "../i18n";
 import { lichessAnalysisUrl } from "../lichess";
-import { useSettings } from "../settings";
+import { go } from "../route";
 import type { Orientation, Study } from "../types";
 import { usePosition } from "../usePosition";
-import {
-  ensureCacheLoaded,
-  opponentOf,
-  peekExplorer,
-  type ExplorerData,
-  type MoveWdb,
-  type Source,
-} from "../weights";
+import Gaps from "./Gaps";
+import type { ExplorerData, MoveWdb } from "../weights";
 
 const START_FEN = new Chess().fen();
 const MAX_ROWS = 10;
@@ -43,13 +36,19 @@ function replay(sans: string[]): Step[] {
   return out;
 }
 
-export default function Explorer({
-  studies,
-  start,
-}: {
+interface Props {
   studies: Study[];
   start: { studyId: string; sans: string[] } | null;
-}) {
+}
+
+// The board, or what a repertoire doesn't answer ("#explorer/<study>/gaps").
+export default function Explorer(props: Props) {
+  const { studies, start } = props;
+  const study = start?.sans[0] === "gaps" && studies.find((s) => s.id === start.studyId);
+  return study ? <Gaps study={study} /> : <FreeBoard {...props} />;
+}
+
+function FreeBoard({ studies, start }: Props) {
   const t = useT();
   const [studyId, setStudyId] = useState(start?.studyId ?? studies[0]?.id ?? "");
   const [path, setPath] = useState(() => replay(start?.sans ?? []));
@@ -180,7 +179,9 @@ export default function Explorer({
             />
           )}
           {study && (
-            <Improve key={study.id} study={study} onJump={(to) => setPath(replay(to))} />
+            <button className="link" onClick={() => go("explorer", study.id, "gaps")}>
+              {t("improve.link")} →
+            </button>
           )}
         </div>
       </div>
@@ -374,96 +375,6 @@ function Continuations({
         <button className="link small" onClick={() => setAll(true)}>
           {t("common.showAll", { n: through.length })}
         </button>
-      )}
-    </section>
-  );
-}
-
-interface Gap {
-  path: string[];
-  san: string;
-  share: number; // of the games in that position
-  reach: number; // of all games: how often you'd actually meet it
-}
-
-const MIN_SHARE = 5; // %
-
-// Popular opponent moves the repertoire has no answer to, most likely first.
-function findGaps(study: Study, source: Source): Gap[] {
-  const opponent: Side = opponentOf(study);
-  const seen = new Map<string, { path: string[]; reach: number; data: ExplorerData }>();
-  const answered = new Map<string, Set<string>>();
-  for (const line of study.lines) {
-    let reach = 1;
-    for (const [i, m] of line.moves.entries()) {
-      if (m.color !== opponent) continue;
-      const key = positionKey(m.fenBefore);
-      answered.set(key, (answered.get(key) ?? new Set()).add(normSan(m.san)));
-      const data = peekExplorer(source, m.fenBefore);
-      if (!data?.total) break;
-      if (reach > (seen.get(key)?.reach ?? 0))
-        seen.set(key, { path: line.moves.slice(0, i).map((x) => x.san), reach, data });
-      reach *= (data.counts[normSan(m.san)] ?? 0) / data.total;
-    }
-  }
-  const gaps: Gap[] = [];
-  for (const [key, { path, reach, data }] of seen)
-    for (const [san, n] of Object.entries(data.counts)) {
-      const share = (100 * n) / data.total;
-      if (share >= MIN_SHARE && !answered.get(key)!.has(san))
-        gaps.push({ path, san, share, reach: reach * share });
-    }
-  return gaps.sort((a, b) => b.reach - a.reach).slice(0, 25);
-}
-
-function Improve({ study, onJump }: { study: Study; onJump: (sans: string[]) => void }) {
-  const t = useT();
-  const { weightRankingSource } = useSettings();
-  const [source, setSource] = useState<Source>(weightRankingSource);
-  const [gaps, setGaps] = useState<Gap[] | null>(null);
-
-  return (
-    <section>
-      <h3 className="section-label">{t("improve.title")}</h3>
-      <p className="muted small">{t("improve.help", { pct: MIN_SHARE })}</p>
-      <div className="row wrap">
-        <Segmented
-          compact
-          label={t("improve.source")}
-          value={source}
-          options={[
-            { value: "gm", label: t("source.gm.short") },
-            { value: "lichess", label: t("source.lichess.short") },
-          ]}
-          onChange={(s) => {
-            setSource(s);
-            setGaps(null);
-          }}
-        />
-        <button
-          className="primary"
-          onClick={() => void ensureCacheLoaded(source).then(() => setGaps(findGaps(study, source)))}
-        >
-          {t("improve.action")}
-        </button>
-      </div>
-      {gaps?.length === 0 && <p className="muted small">{t("improve.none")}</p>}
-      {gaps && gaps.length > 0 && (
-        <ul className="pick-list">
-          {gaps.map((g, i) => (
-            <li key={i}>
-              <button onClick={() => onJump([...g.path, g.san])}>
-                <span>
-                  <span className="mono">{numberedMoves(g.path)} </span>
-                  <strong className="mono">{g.san}</strong>
-                </span>
-                <span className="muted small">
-                  {t("improve.row", { share: formatPct(g.share), reach: formatPct(g.reach) })}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
       )}
     </section>
   );

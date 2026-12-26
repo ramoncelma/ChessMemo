@@ -112,7 +112,7 @@ export default {
     "Parcourez un chapitre en arbre ou ligne par ligne, avec les boutons ou les flèches du clavier. Pour chaque position, vous voyez la fréquence du dernier coup, les résultats qui suivent et l'évaluation de Stockfish. « Meilleurs coups » demande les variantes du moteur.\nVous pouvez ajouter ou modifier la note de n'importe quel coup, supprimer une ligne, ou supprimer un coup et tout ce qui suit. Les autres lignes gardent leur progression.",
   "about.explorer.h": "Explorateur",
   "about.explorer.body":
-    "Un échiquier libre. Pour chaque coup, vous voyez s'il est dans votre répertoire, combien de vos lignes l'utilisent, sa fréquence et son évaluation. Les positions sont reconnues même si vous y arrivez dans un autre ordre.\n« Améliorer le répertoire » cherche les réponses courantes auxquelles vous n'avez pas de réplique, classées selon la fréquence à laquelle vous les rencontreriez vraiment : la probabilité d'atteindre la position multipliée par celle de la réponse.",
+    "Un échiquier libre. Pour chaque coup, vous voyez s'il est dans votre répertoire, combien de vos lignes l'utilisent, sa fréquence et son évaluation. Les positions sont reconnues même si vous y arrivez dans un autre ordre.\nDans chaque répertoire, « Voir les réponses qui vous manquent » montre les coups de l'adversaire auxquels aucun de vos répertoires de cette couleur ne répond, les plus fréquents d'abord. Il signale une erreur évidente de l'adversaire, ou un coup qui vous ramène à une position que vous avez déjà.",
   "about.games.h": "Jeux",
   "about.games.body":
     "Devinez le coup : trouvez le coup de votre répertoire dans une position d'une ligne au hasard.\nEst-ce correct ? : dites si un coup est dans votre répertoire. Les faux sont moins bons que le vôtre d'au moins trois fois la tolérance du moteur.\nChasse aux gaffes : punissez les coups qui ont coûté un pion ou plus à vos vrais adversaires. Le jeu examine les 20 premiers coups de chaque partie.\nAucun ne modifie votre calendrier.",
@@ -352,13 +352,20 @@ export default {
   "explorer.continuations": "Vos lignes à partir d'ici",
   "explorer.outOfBook":
     "Aucune ligne du répertoire ne continue depuis cette position.",
-  "improve.title": "Améliorer le répertoire",
+  "improve.title":
+    "Réponses manquantes",
+  "improve.link":
+    "Voir les réponses qui vous manquent",
   "improve.help":
-    "Cherche les réponses jouées dans au moins {pct} % des parties auxquelles vous n'avez pas de réplique, les plus fréquentes d'abord.",
+    "Coups de l'adversaire auxquels vous ne répondez pas, les plus fréquents d'abord. Ce que couvre un autre répertoire de la même couleur n'apparaît pas. Beaucoup manquent exprès : les auteurs ne couvrent pas les erreurs évidentes.",
   "improve.source": "Base de données",
-  "improve.action": "Chercher les lacunes",
   "improve.none": "Aucune lacune dans les positions recherchées jusqu'ici.",
-  "improve.row": "{share} des parties ici · vous la verrez dans {reach}",
+  "improve.row":
+    "Vous la verrez dans {reach} · {share} des parties ici",
+  "improve.back":
+    "Avec {move}, vous arrivez à une position que vous avez déjà.",
+  "improve.mistake":
+    "Erreur évidente de l'adversaire : c'est peut-être pour cela qu'elle manque.",
   "games.title": "Jeux",
   "games.subtitle":
     "Entraînez-vous librement : rien ici ne modifie votre calendrier de révision.",

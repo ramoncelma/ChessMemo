@@ -112,8 +112,10 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
   of lines through it, Stockfish, GM, Lichess. Repertoire moves come first
   (owner decision).
 - X3. Open the Explorer from a repertoire, a chapter or a position while reading.
-- X4. "Improve repertoire": common replies without an answer, by GM or Lichess, ordered by
-  how often the user would really meet them.
+- X4. "Replies you're missing", linked from each repertoire and the Explorer: replies without
+  an answer in any repertoire of that colour, by GM or Lichess, ordered by how often the user
+  would really meet them. It says when one is a clear mistake (authors leave those out) or
+  when a move of ours goes back to a known position.
 
 ### Games (never affect progress; owner decision)
 

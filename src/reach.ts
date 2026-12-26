@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Chess } from "chess.js";
 import { normSan, positionKey } from "./chessUtil";
 import { hasReply, isRare, weightOf } from "./coverage";
 import { getLichessToken } from "./settings";
@@ -39,6 +40,34 @@ const ASIDE = 1 / 4;
 // Games (in %) that aren't worth another request to share out more finely: they go whole.
 const TOO_FEW = 0.1;
 
+// A reply by the opponent that no line answers.
+export interface Gap {
+  path: string[]; // the moves before it
+  san: string;
+  before: string; // the position it's played in
+  fen: string; // after it
+  share: number; // % of the games in that position
+  games: number; // % of all the games: how often the user would meet it
+}
+
+// The position after a move, or null if it can't be played there.
+const played = new Map<string, string | null>();
+function after(fen: string, san: string): string | null {
+  const key = `${fen} ${san}`;
+  let to = played.get(key);
+  if (to === undefined) {
+    try {
+      const chess = new Chess(fen);
+      chess.move(san);
+      to = chess.fen();
+    } catch {
+      to = null;
+    }
+    played.set(key, to);
+  }
+  return to;
+}
+
 // A line at one of its positions: `ply` moves have been played.
 interface At {
   line: Line;
@@ -63,9 +92,12 @@ export function shareOut<T>(
     // What to do with games where nobody has over half of the lines: give them to whoever has
     // most, or leave them out.
     always: boolean;
+    // Called for each reply without an answer. Then the walk goes through every line, as far
+    // as what's known allows, and nothing is worked out about how far they're followed.
+    onGap?: (gap: Gap, to: T | undefined) => void;
   },
 ): Shares<T> {
-  const { source, look, always } = opts;
+  const { source, look, always, onGap } = opts;
   const own = opts.orientation === "white" ? "w" : "b";
   const out: Shares<T> = { of: new Map() };
   const add = (to: T | undefined, games: number, toEnd: number) => {
@@ -159,13 +191,13 @@ export function shareOut<T>(
     asked: boolean,
     done: T[],
     to: T | undefined,
-    depth: number,
+    path: string[],
   ): void => {
     if (out.missing) return;
     const games = p * part;
     // Of `share`, what `who` follows to the end with their lines of the group.
     const toEnd = (who: T | undefined, some: At[], share: number) => {
-      if (who === undefined || share === 0) return 0;
+      if (who === undefined || share === 0 || onGap) return 0;
       if (done.includes(who)) return share;
       return share * followed(some.filter((at) => ownerOf(at.line) === who));
     };
@@ -177,13 +209,13 @@ export function shareOut<T>(
     const first = ownerOf(group[0].line);
     const alone = (at: At) =>
       ownerOf(at.line) === first && at.ply >= (shared.get(at.line) ?? 0);
-    if (asked && group.every(alone))
+    if (asked && !onGap && group.every(alone))
       return add(first, games, toEnd(first, group, games));
     if (asked)
       done = [...done, ...group.filter((at) => at.line.moves.length <= at.ply).map((at) => ownerOf(at.line))];
     const next = byMove(group);
     // The limit is for lines that repeat positions.
-    if (next.size === 0 || depth > 80)
+    if (next.size === 0 || path.length > 80)
       return asked ? add(to, games, toEnd(to, group, games)) : undefined;
     if (asked && games * 100 < TOO_FEW) return few(owner(group, to), group, games);
     const going = group.find((at) => at.line.moves.length > at.ply)!;
@@ -194,8 +226,9 @@ export function shareOut<T>(
       const real = [...next.values()].filter((g) => g.length >= most * ASIDE);
       const asides = [...next.values()].filter((g) => g.length < most * ASIDE);
       const before = new Map(out.of);
-      for (const g of real)
-        walk(g, p, part / real.length, asked, done, asked ? owner(g, to) : to, depth + 1);
+      for (const [san, g] of next)
+        if (real.includes(g))
+          walk(g, p, part / real.length, asked, done, asked ? owner(g, to) : to, [...path, san]);
       // An aside gets no games, but the user may well follow it to the end: of our own
       // options, the best covered counts.
       for (const g of asked ? asides : [])
@@ -211,8 +244,19 @@ export function shareOut<T>(
 
     const data = look(fenBefore);
     if (!data) {
-      out.missing = fenBefore;
+      if (!onGap) out.missing = fenBefore;
       return;
+    }
+    const answered = new Set([...next.keys()].map(normSan));
+    for (const san of Object.keys(data.counts)) {
+      const share = playedShare(data, san);
+      if (answered.has(san) || share * games * 100 < TOO_FEW) continue;
+      const fen = after(fenBefore, san);
+      if (!fen) continue;
+      // Not in the lines from here, but perhaps in others that get there in another order.
+      const known = through.get(positionKey(fen));
+      if (known) next.set(san, known);
+      else onGap?.({ path, san, before: fenBefore, fen, share: share * 100, games: share * games * 100 }, to);
     }
     let left = p;
     for (const [san, g] of next) {
@@ -220,7 +264,7 @@ export function shareOut<T>(
       left -= q;
       const theirs = owner(g, to);
       if (q * part * 100 < TOO_FEW) few(theirs, g, q * part);
-      else walk(g, q, part, true, done, theirs, depth + 1);
+      else walk(g, q, part, true, done, theirs, [...path, san]);
     }
     left = Math.max(0, left) * part; // replies without an answer
     add(to, left, to !== undefined && done.includes(to) ? left : 0);
@@ -232,7 +276,7 @@ export function shareOut<T>(
     starts.set(key, [...(starts.get(key) ?? []), { line, ply: 0 }]);
   }
   const main = [...starts.values()].sort((a, b) => b.length - a.length)[0];
-  if (main) walk(main, 1, 1, false, [], undefined, 0);
+  if (main) walk(main, 1, 1, false, [], undefined, []);
   return out;
 }
 
@@ -319,10 +363,46 @@ export function useShares(
   return { gm: known("gm"), lichess: known("lichess") };
 }
 
+export const hasProbabilities = (study: Study, source?: Source) =>
+  study.lines.some(
+    (l) =>
+      hasReply(l) &&
+      (source ? weightOf(l, source) : (l.weight ?? l.weightLichess)) !== undefined,
+  );
+
 // How much of its games a repertoire or chapter follows to the end, in %. Not until its lines
 // have their probabilities: it would be too low.
 export function endShare(study: Study, source: Source, share: Share | undefined): number | null {
   if (!share || share.games === 0 || !coverageReady(study)) return null;
-  const known = study.lines.some((l) => hasReply(l) && weightOf(l, source) !== undefined);
-  return known ? (100 * share.toEnd) / share.games : null;
+  return hasProbabilities(study, source) ? (100 * share.toEnd) / share.games : null;
+}
+
+// Replies that a repertoire has no answer to, the ones the user would meet most often first.
+// What another repertoire of the same colour answers isn't missing.
+export function gapsOf(study: Study, source: Source): Gap[] {
+  const owners = ownersOf(getStudies(), study.orientation, "study");
+  const found = new Map<string, Gap>();
+  shareOut([...owners.keys()], (l) => owners.get(l)!, {
+    orientation: study.orientation,
+    source,
+    look: (fen) => peekExplorer(source, fen),
+    always: true,
+    onGap: (gap, to) => {
+      if (to !== undefined && to !== study.id) return;
+      const key = positionKey(gap.fen);
+      const same = found.get(key);
+      const main = same && same.games > gap.games ? same : gap;
+      found.set(key, { ...main, games: gap.games + (same?.games ?? 0) });
+    },
+  });
+  return [...found.values()].sort((a, b) => b.games - a.games);
+}
+
+// Our move, if there's one, that goes from a gap to a position that's already in the lines.
+export function wayBack(study: Study, gap: Gap): string | null {
+  const known = new Set(
+    [...ownersOf(getStudies(), study.orientation, "study").keys()].flatMap(keysOf),
+  );
+  const chess = new Chess(gap.fen);
+  return chess.moves({ verbose: true }).find((m) => known.has(positionKey(m.after)))?.san ?? null;
 }

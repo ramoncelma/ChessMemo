@@ -81,6 +81,19 @@ test("repertoires that complete each other add up to 100 %", async ({ page }) =>
   await expect(card).toContainText("You'll get here in: GM 60.0% · Lichess 60.0%");
   await expect(card).toContainText("Of those, followed to the end: GM 50.0% · Lichess 50.0%");
   await expect(page.locator(".study-card", { hasText: "Colle" })).toContainText("GM 40.0% · Lichess 40.0%");
+
+  // 1... d5 isn't missing in the first one: the other answers it.
+  await card.getByRole("button", { name: "See which replies you're missing" }).click();
+  const gaps = page.locator(".gap-list button");
+  await expect(gaps).toHaveCount(1);
+  await expect(gaps).toContainText("1. d4 Nf6 2. Bg5 c5");
+  await expect(gaps).toContainText("You'd meet it in 30.0%");
+  await gaps.click();
+  await expect(page.locator(".line-context")).toHaveText("1. d4 Nf6 2. Bg5 c5");
+  await page.goBack();
+  await expect(gaps).toHaveCount(1);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(card).toBeVisible();
 });
 
 test("back goes up one level at a time", async ({ page }) => {

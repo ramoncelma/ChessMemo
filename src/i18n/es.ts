@@ -112,7 +112,7 @@ export default {
     "Recorre un capítulo como árbol o línea a línea, con los botones o con las flechas del teclado. En cada posición ves con qué frecuencia se juega la última jugada, los resultados a partir de ahí y la evaluación de Stockfish. «Mejores jugadas» pide las variantes del motor.\nPuedes añadir o cambiar la nota de cualquier jugada, eliminar una línea, o eliminar una jugada con todo lo que sigue. Las demás líneas conservan su progreso.",
   "about.explorer.h": "Explorador",
   "about.explorer.body":
-    "Un tablero libre. Para cada jugada ves si está en tu repertorio, cuántas de tus líneas la usan, cuánto se juega y cómo puntúa. Las posiciones se reconocen aunque llegues por otro orden de jugadas.\n«Mejorar repertorio» busca respuestas habituales para las que no tienes contestación. Se ordenan por lo que de verdad te las encontrarías: la probabilidad de llegar a la posición por la de la respuesta.",
+    "Un tablero libre. Para cada jugada ves si está en tu repertorio, cuántas de tus líneas la usan, cuánto se juega y cómo puntúa. Las posiciones se reconocen aunque llegues por otro orden de jugadas.\nEn cada repertorio, «Ver qué respuestas te faltan» enseña las jugadas del rival para las que no tienes contestación en ningún repertorio de ese color, empezando por las que más te encontrarás. Avisa si es un error claro del rival o si puedes volver con una jugada a una posición que ya tienes.",
   "about.games.h": "Juegos",
   "about.games.body":
     "Adivina la jugada: encuentra la jugada de tu repertorio en una posición de una línea al azar.\n¿Es correcta?: decide si una jugada está en tu repertorio. Las falsas son peores que la tuya en al menos tres veces la tolerancia del motor.\nCazaerrores: castiga jugadas que costaron a tus rivales reales un peón o más. Mira las primeras 20 jugadas de cada partida.\nNinguno cambia tu calendario.",
@@ -351,13 +351,20 @@ export default {
     "Evaluación de Stockfish tras la jugada. + es mejor para las blancas.",
   "explorer.continuations": "Tus líneas desde aquí",
   "explorer.outOfBook": "Ninguna línea del repertorio sigue desde esta posición.",
-  "improve.title": "Mejorar repertorio",
+  "improve.title":
+    "Respuestas que te faltan",
+  "improve.link":
+    "Ver qué respuestas te faltan",
   "improve.help":
-    "Busca respuestas que se juegan en al menos el {pct}% de las partidas y para las que no tienes contestación, empezando por las que más te encontrarás.",
+    "Jugadas del rival a las que no respondes, empezando por las que más te encontrarás. Lo que ya cubre otro repertorio del mismo color no sale. Muchas faltan a propósito: el autor no suele cubrir los errores claros.",
   "improve.source": "Base de datos",
-  "improve.action": "Buscar huecos",
   "improve.none": "No hay huecos en las posiciones consultadas hasta ahora.",
-  "improve.row": "{share} de las partidas aquí · te tocará en un {reach}",
+  "improve.row":
+    "Te tocará en un {reach} · {share} de las partidas aquí",
+  "improve.back":
+    "Con {move} llegas a una posición que ya tienes.",
+  "improve.mistake":
+    "Error claro del rival: por eso puede que no esté.",
   "games.title": "Juegos",
   "games.subtitle":
     "Practica con libertad: nada de esto cambia tu calendario de repasos.",

@@ -70,6 +70,7 @@ games. Alternatives of our own share them equally, unless one has far fewer line
 Between chapters, games that leave where no chapter has over half of the lines belong to
 none, and the overview says how many. It's worked out from the explorer data on the device,
 not stored. Branches with under 0.1 % of the games aren't looked up any further.
+The same walk finds the replies without an answer (`gapsOf`), so they agree with the figures.
 
 A line with a single move has no reply, so it has no probability (`hasReply`) and adds nothing.
 
