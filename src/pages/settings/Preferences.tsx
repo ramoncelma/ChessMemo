@@ -24,7 +24,7 @@ const SIZES = [0, 5, 10, 20, 30, 50, 100];
 // How many lines a day, and how long the first round takes at that pace.
 function Packet() {
   const t = useT();
-  const { dailyLines, weightRankingSource } = useSettings();
+  const { dailyLines, dailyOrder, weightRankingSource } = useSettings();
   const studies = getStudies();
   const [days, setDays] = useState<number | null>(null);
   useEffect(() => {
@@ -54,6 +54,21 @@ function Packet() {
           </option>
         ))}
       </select>
+      {dailyLines > 0 && (
+        <>
+          <Segmented
+            compact
+            label={t("plan.order")}
+            value={dailyOrder}
+            options={(["likely", "chapter"] as const).map((v) => ({
+              value: v,
+              label: t(`plan.order.${v}`),
+            }))}
+            onChange={(v) => updateSettings({ dailyOrder: v })}
+          />
+          <p className="muted small">{t(`plan.order.${dailyOrder}Help`)}</p>
+        </>
+      )}
       {time && days! > 0 && (
         <p className="muted small" role="status">
           {t("plan.estimate", { time })}

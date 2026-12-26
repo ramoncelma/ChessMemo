@@ -63,7 +63,8 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
   session goes in the order of P12, from one chapter to another. Closing a session goes back to where it was started
   (owner decision).
 - P14. Optional daily packet (owner decision; off by default): so many lines a day, first the
-  reviews and then new ones, the most likely first. Each line once a day. The dashboard, the
+  reviews and then new ones: the most likely of all, or packets by chapter (its most likely
+  lines, those alike one after another, starting with the chapter of the most likely line). Each line once a day. The dashboard, the
   calendar, the reminder and each repertoire count only the packet. "Another packet" goes on.
   Dates don't change.
 - P15. A chapter shows how many lines are up to date (reviewed and not due), not how many are

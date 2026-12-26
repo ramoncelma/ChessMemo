@@ -37,13 +37,20 @@ export default {
   "plan.title":
     "Pacote diário",
   "plan.help":
-    "Reparte as linhas em pacotes, um por dia: primeiro as revisões pendentes e depois linhas novas, a começar pelas mais prováveis. As outras esperam a sua vez e não contam como pendentes.",
+    "Reparte as linhas em pacotes, um por dia: primeiro as revisões pendentes e depois linhas novas. As outras esperam a sua vez e não contam como pendentes.",
+  "plan.order": "Ordem das linhas novas",
+  "plan.order.likely": "Mais prováveis",
+  "plan.order.chapter": "Por capítulos",
+  "plan.order.likelyHelp":
+    "As mais prováveis de todos os teus repertórios, mesmo que sejam de capítulos diferentes.",
+  "plan.order.chapterHelp":
+    "Cada pacote centra-se num capítulo, a começar pelo da linha mais provável. Usa as suas linhas mais prováveis e põe seguidas as que partilham lances.",
   "plan.off":
     "Sem pacotes: tudo de uma vez",
   "plan.perDay":
     "{n} linhas por dia",
   "plan.estimate":
-    "A este ritmo, terás visto todas as linhas uma vez em cerca de {time}. As mais prováveis, muito antes.",
+    "A este ritmo, terás visto todas as linhas uma vez em cerca de {time}.",
   "plan.days":
     "{n} dia|{n} dias",
   "plan.months":
@@ -131,7 +138,7 @@ export default {
     "Com níveis fixos, cada revisão sem erros sobe a linha um nível e um erro devolve-a ao primeiro. Podes mudar quantos níveis há, os nomes e as esperas.\nCom Anki (FSRS), o algoritmo calcula a data a partir das tuas respostas e do teu histórico com essa linha. Ao mudar de método, parte do intervalo que cada linha já tinha. O objetivo é recordares 90 % das linhas na sua data; a partir de 100 revisões, adapta também as esperas à tua própria memória.\nUma linha considera-se retida quando a próxima revisão é daqui a um mês ou mais. Estes são os teus níveis:",
   "about.practice.h": "Prática",
   "about.practice.body":
-    "Jogas os lances do teu lado e o ChessReMind responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.\nPara te lembrares de praticar, ativa os avisos ou adiciona um evento diário ao calendário em Ajustes → Prática.\nAo terminares uma linha, segue-se a seguinte. Se começaste por uma linha de um capítulo, continua por esse capítulo, na ordem da lista.\nSe ordenares as linhas de um capítulo por «Mais prováveis primeiro», as outras sessões de prática seguem também essa ordem. Caso contrário, aparecem antes as que estão pendentes há mais tempo.\nSe tens muitas linhas pendentes, escolhe um «Pacote diário» em Ajustes → Prática. Em cada dia terás esse número de linhas: primeiro as revisões e, se houver espaço, linhas novas, da mais à menos provável. Nos dias com muitas revisões não há linhas novas, para não se acumularem. Cada linha sai uma vez por dia, e o calendário mostra os próximos pacotes. Podes pedir outro pacote ou desligá-lo quando quiseres: nenhuma data muda.",
+    "Jogas os lances do teu lado e o ChessReMind responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.\nPara te lembrares de praticar, ativa os avisos ou adiciona um evento diário ao calendário em Ajustes → Prática.\nAo terminares uma linha, segue-se a seguinte. Se começaste por uma linha de um capítulo, continua por esse capítulo, na ordem da lista.\nSe ordenares as linhas de um capítulo por «Mais prováveis primeiro», as outras sessões de prática seguem também essa ordem. Caso contrário, aparecem antes as que estão pendentes há mais tempo.\nSe tens muitas linhas pendentes, escolhe um «Pacote diário» em Ajustes → Prática. Em cada dia terás esse número de linhas: primeiro as revisões e, se houver espaço, linhas novas. Estas saem da mais à menos provável ou por capítulos: assim aprendes seguidas as que partilham os primeiros lances, a começar pelo capítulo da linha mais provável. Nos dias com muitas revisões não há linhas novas, para não se acumularem. Cada linha sai uma vez por dia, e o calendário mostra os próximos pacotes. Podes pedir outro pacote ou desligá-lo quando quiseres: nenhuma data muda.",
   "about.read.h": "Ler",
   "about.read.body":
     "Percorre um capítulo em árvore ou linha a linha, com os botões ou com as setas do teclado. Em cada posição vês com que frequência se joga o último lance, os resultados a partir daí e a avaliação do Stockfish. «Melhores lances» pede as variantes do motor.\nPodes adicionar ou alterar a nota de qualquer lance, eliminar uma linha, ou eliminar um lance com tudo o que se segue. As outras linhas mantêm o seu progresso.",

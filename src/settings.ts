@@ -80,6 +80,9 @@ export type ChapterView = "boards" | "likely"; // a board each, or ranked by pro
 // according to `weightRankingSource`.
 export type LineOrder = "moves" | "likely";
 
+// New lines of the daily packet: the most likely of all, or a chapter at a time.
+export type DailyOrder = "likely" | "chapter";
+
 // Which scheduler runs grading. "sr" is the custom fixed-interval system
 // (with user-editable level intervals below). "fsrs" delegates to the
 // standard ts-fsrs algorithm — same Again/Hard/Good/Easy interface but
@@ -132,6 +135,7 @@ export interface Settings {
   replayFromStartOnMiss: boolean;
   vacationStartedAt: number | null;
   dailyLines: number; // size of the daily packet, 0 = none; see `plan.ts`
+  dailyOrder: DailyOrder;
   chapterView: ChapterView;
   lineOrder: LineOrder;
   forgiveIfEngineEquivalent: boolean;
@@ -178,6 +182,7 @@ const DEFAULTS: Settings = {
   replayFromStartOnMiss: false,
   vacationStartedAt: null,
   dailyLines: 0,
+  dailyOrder: "likely",
   chapterView: "boards",
   lineOrder: "moves",
   forgiveIfEngineEquivalent: false,
@@ -297,6 +302,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     vacationStartedAt:
       typeof r.vacationStartedAt === "number" ? r.vacationStartedAt : null,
     dailyLines: Math.round(num(r.dailyLines, d.dailyLines, 0, 500)),
+    dailyOrder: oneOf<DailyOrder>(r.dailyOrder, ["likely", "chapter"], d.dailyOrder),
     // Earlier versions stored "list" (a dropdown) or "grid"; both now get the boards.
     chapterView: oneOf<ChapterView>(r.chapterView, ["boards", "likely"], d.chapterView),
     lineOrder: oneOf<LineOrder>(r.lineOrder, ["moves", "likely"], d.lineOrder),

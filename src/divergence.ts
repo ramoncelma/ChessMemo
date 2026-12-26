@@ -23,6 +23,22 @@ export function byLikelihood(source: Source): (a: Line, b: Line) => number {
   return (a, b) => of(b, source) - of(a, source) || of(b, other) - of(a, other);
 }
 
+// Put lines that share their first moves one after another, the longer the shared part the
+// closer. Otherwise they keep their order: each branch comes where its first line was.
+export function alikeTogether(lines: Line[], ply = 0): Line[] {
+  if (lines.length < 3) return lines;
+  const next = new Map<string | undefined, Line[]>();
+  for (const l of lines) {
+    const san = l.moves[ply]?.san;
+    const group = next.get(san);
+    if (group) group.push(l);
+    else next.set(san, [l]);
+  }
+  return [...next].flatMap(([san, group]) =>
+    san === undefined ? group : alikeTogether(group, ply + 1),
+  );
+}
+
 // The move that best tells what a chapter is about: follow its lines while most of them agree.
 const TYPICAL_PLIES = 12;
 export function typicalMove(lines: Line[]): LineMove | undefined {

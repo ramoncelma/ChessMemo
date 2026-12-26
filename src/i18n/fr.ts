@@ -37,13 +37,20 @@ export default {
   "plan.title":
     "Paquet quotidien",
   "plan.help":
-    "Répartit vos lignes en paquets, un par jour : d'abord les révisions prévues, puis de nouvelles lignes, les plus probables d'abord. Les autres attendent leur tour et ne comptent pas comme à réviser.",
+    "Répartit vos lignes en paquets, un par jour : d'abord les révisions prévues, puis de nouvelles lignes. Les autres attendent leur tour et ne comptent pas comme à réviser.",
+  "plan.order": "Ordre des nouvelles lignes",
+  "plan.order.likely": "Plus probables",
+  "plan.order.chapter": "Par chapitre",
+  "plan.order.likelyHelp":
+    "Les plus probables de tous vos répertoires, même si elles viennent de chapitres différents.",
+  "plan.order.chapterHelp":
+    "Chaque paquet porte sur un chapitre, en commençant par celui de la ligne la plus probable. Il prend ses lignes les plus probables et met à la suite celles qui partagent des coups.",
   "plan.off":
     "Sans paquets : tout à la fois",
   "plan.perDay":
     "{n} lignes par jour",
   "plan.estimate":
-    "À ce rythme, vous aurez vu toutes les lignes une fois dans environ {time}. Les plus probables, bien avant.",
+    "À ce rythme, vous aurez vu toutes les lignes une fois dans environ {time}.",
   "plan.days":
     "{n} jour|{n} jours",
   "plan.months":
@@ -132,7 +139,7 @@ export default {
     "Avec les niveaux fixes, chaque révision sans faute fait monter la ligne d'un niveau et une faute la ramène au premier. Vous pouvez changer le nombre de niveaux, leurs noms et leurs délais.\nAvec Anki (FSRS), l'algorithme calcule la date d'après vos réponses et votre historique avec la ligne. Lors du changement, il part de l'intervalle que chaque ligne avait déjà. Le but est que vous reteniez 90 % des lignes à leur date ; à partir de 100 révisions, les délais s'adaptent aussi à votre propre mémoire.\nUne ligne est considérée comme retenue quand sa prochaine révision est dans un mois ou plus. Voici vos niveaux :",
   "about.practice.h": "Pratique",
   "about.practice.body":
-    "Vous jouez les coups de votre camp et ChessReMind répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.\nQuand vous terminez une ligne, la suivante arrive. Si vous avez commencé par une ligne d'un chapitre, la séance continue dans ce chapitre, dans l'ordre de la liste.\nSi vous classez les lignes d'un chapitre par « Les plus probables d'abord », les autres séances de pratique suivent aussi cet ordre. Sinon, celles qui attendent depuis le plus longtemps passent en premier.\nSi vous avez beaucoup de lignes à réviser, choisissez un « Paquet quotidien » dans Réglages → Pratique. Chaque jour, vous aurez ce nombre de lignes : d'abord les révisions puis, s'il reste de la place, de nouvelles lignes, de la plus à la moins probable. Les jours chargés n'apportent pas de nouvelles lignes, pour éviter qu'elles s'accumulent. Chaque ligne sort une fois par jour, et le calendrier montre les prochains paquets. Vous pouvez demander un autre paquet ou le désactiver à tout moment : aucune date ne change.",
+    "Vous jouez les coups de votre camp et ChessReMind répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.\nQuand vous terminez une ligne, la suivante arrive. Si vous avez commencé par une ligne d'un chapitre, la séance continue dans ce chapitre, dans l'ordre de la liste.\nSi vous classez les lignes d'un chapitre par « Les plus probables d'abord », les autres séances de pratique suivent aussi cet ordre. Sinon, celles qui attendent depuis le plus longtemps passent en premier.\nSi vous avez beaucoup de lignes à réviser, choisissez un « Paquet quotidien » dans Réglages → Pratique. Chaque jour, vous aurez ce nombre de lignes : d'abord les révisions puis, s'il reste de la place, de nouvelles lignes. Celles-ci viennent de la plus à la moins probable, ou par chapitre : vous apprenez alors à la suite celles qui partagent leurs premiers coups, en commençant par le chapitre de la ligne la plus probable. Les jours chargés n'apportent pas de nouvelles lignes, pour éviter qu'elles s'accumulent. Chaque ligne sort une fois par jour, et le calendrier montre les prochains paquets. Vous pouvez demander un autre paquet ou le désactiver à tout moment : aucune date ne change.",
   "about.read.h": "Lire",
   "about.read.body":
     "Parcourez un chapitre en arbre ou ligne par ligne, avec les boutons ou les flèches du clavier. Pour chaque position, vous voyez la fréquence du dernier coup, les résultats qui suivent et l'évaluation de Stockfish. « Meilleurs coups » demande les variantes du moteur.\nVous pouvez ajouter ou modifier la note de n'importe quel coup, supprimer une ligne, ou supprimer un coup et tout ce qui suit. Les autres lignes gardent leur progression.",

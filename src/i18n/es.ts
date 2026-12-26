@@ -37,13 +37,20 @@ export default {
   "plan.title":
     "Paquete diario",
   "plan.help":
-    "Reparte las líneas en paquetes, uno por día: primero los repasos que tocan y después líneas nuevas, empezando por las más probables. Las demás esperan su turno y no cuentan como pendientes.",
+    "Reparte las líneas en paquetes, uno por día: primero los repasos que tocan y después líneas nuevas. Las demás esperan su turno y no cuentan como pendientes.",
+  "plan.order": "Orden de las líneas nuevas",
+  "plan.order.likely": "Más probables",
+  "plan.order.chapter": "Por capítulos",
+  "plan.order.likelyHelp":
+    "Las más probables de todos tus repertorios, aunque sean de capítulos distintos.",
+  "plan.order.chapterHelp":
+    "Cada paquete se centra en un capítulo, empezando por el de la línea más probable. Toma sus líneas más probables y pone seguidas las que comparten jugadas.",
   "plan.off":
     "Sin paquetes: todo a la vez",
   "plan.perDay":
     "{n} líneas al día",
   "plan.estimate":
-    "A este ritmo, habrás visto todas las líneas una vez en unos {time}. Las más probables, mucho antes.",
+    "A este ritmo, habrás visto todas las líneas una vez en unos {time}.",
   "plan.days":
     "{n} día|{n} días",
   "plan.months":
@@ -132,7 +139,7 @@ export default {
     "Con niveles fijos, cada repaso sin fallos sube la línea un nivel y un fallo la devuelve al primero. Puedes cambiar cuántos niveles hay, sus nombres y sus esperas.\nCon Anki (FSRS), el algoritmo calcula la fecha a partir de tus respuestas y de tu historial con esa línea. Al cambiar de método, parte del intervalo que cada línea ya tenía. Busca que recuerdes el 90 % de las líneas en su fecha; a partir de 100 repasos, adapta además las esperas a tu propia memoria.\nUna línea se considera retenida cuando su próximo repaso es dentro de un mes o más. Estos son tus niveles:",
   "about.practice.h": "Práctica",
   "about.practice.body":
-    "Tú juegas las jugadas de tu bando y ChessReMind responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.\nAl terminar una línea sigue la siguiente. Si has empezado por una línea de un capítulo, continúa por ese capítulo, en el orden de la lista.\nSi ordenas las líneas de un capítulo por «Más probables primero», las demás sesiones de práctica siguen también ese orden. Si no, salen antes las que llevan más tiempo pendientes.\nSi tienes muchas líneas pendientes, elige un «Paquete diario» en Ajustes → Práctica. Cada día tendrás ese número de líneas: primero los repasos y, si queda sitio, líneas nuevas, de la más a la menos probable. Los días con muchos repasos no hay líneas nuevas, así no se acumulan. Cada línea sale una vez al día, y el calendario muestra los próximos paquetes. Puedes pedir otro paquete o quitarlo cuando quieras: no cambia ninguna fecha.",
+    "Tú juegas las jugadas de tu bando y ChessReMind responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.\nAl terminar una línea sigue la siguiente. Si has empezado por una línea de un capítulo, continúa por ese capítulo, en el orden de la lista.\nSi ordenas las líneas de un capítulo por «Más probables primero», las demás sesiones de práctica siguen también ese orden. Si no, salen antes las que llevan más tiempo pendientes.\nSi tienes muchas líneas pendientes, elige un «Paquete diario» en Ajustes → Práctica. Cada día tendrás ese número de líneas: primero los repasos y, si queda sitio, líneas nuevas. Estas salen de la más a la menos probable o por capítulos: así aprendes seguidas las que comparten las primeras jugadas, empezando por el capítulo de la línea más probable. Los días con muchos repasos no hay líneas nuevas, así no se acumulan. Cada línea sale una vez al día, y el calendario muestra los próximos paquetes. Puedes pedir otro paquete o quitarlo cuando quieras: no cambia ninguna fecha.",
   "about.read.h": "Leer",
   "about.read.body":
     "Recorre un capítulo como árbol o línea a línea, con los botones o con las flechas del teclado. En cada posición ves con qué frecuencia se juega la última jugada, los resultados a partir de ahí y la evaluación de Stockfish. «Mejores jugadas» pide las variantes del motor.\nPuedes añadir o cambiar la nota de cualquier jugada, eliminar una línea, o eliminar una jugada con todo lo que sigue. Las demás líneas conservan su progreso.",

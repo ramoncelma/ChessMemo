@@ -101,6 +101,8 @@ test("daily packet: so many lines a day, and another one on request", async ({ p
   await page.goto("./#settings/practice");
   await page.getByLabel("Daily packet").selectOption("5");
   await expect(page.getByText(/At this pace you'll have seen every line once in about \d+ days/)).toBeVisible();
+  await page.getByRole("button", { name: "By chapter" }).click();
+  await expect(page.getByText(/^Each packet is about one chapter/)).toBeVisible();
   await page.goto("./#practice");
   await expect(page.getByRole("button", { name: "Practice lines (5)" })).toBeVisible();
   await page.getByRole("button", { name: "Practise today's packet (5)" }).click();

@@ -37,13 +37,20 @@ export default {
   "plan.title":
     "Daily packet",
   "plan.help":
-    "Splits your lines into packets, one a day: first the reviews that are due, then new lines, the most likely first. The rest wait their turn and don't count as due.",
+    "Splits your lines into packets, one a day: first the reviews that are due, then new lines. The rest wait their turn and don't count as due.",
+  "plan.order": "Order of the new lines",
+  "plan.order.likely": "Most likely",
+  "plan.order.chapter": "By chapter",
+  "plan.order.likelyHelp":
+    "The most likely of all your repertoires, even if they're from different chapters.",
+  "plan.order.chapterHelp":
+    "Each packet is about one chapter, starting with that of the most likely line. It takes the chapter's most likely lines and puts together those that share moves.",
   "plan.off":
     "No packets: everything at once",
   "plan.perDay":
     "{n} lines a day",
   "plan.estimate":
-    "At this pace you'll have seen every line once in about {time}. The most likely ones, much sooner.",
+    "At this pace you'll have seen every line once in about {time}.",
   "plan.days":
     "{n} day|{n} days",
   "plan.months":
@@ -130,7 +137,7 @@ export default {
     "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had. It aims for you to remember 90% of lines on their date; after 100 reviews it also adapts the waits to your own memory.\nA line counts as retained when its next review is a month or more away. These are your levels:",
   "about.practice.h": "Practice",
   "about.practice.body":
-    "You play your side's moves and ChessReMind answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.\nWhen you finish a line, the next one follows. If you started with a line of a chapter, it goes on through that chapter, in the order of the list.\nIf you order a chapter's lines by “Most likely first”, every other practice session follows that order too. Otherwise the lines due longest go first.\nIf you have a lot of lines due, choose a “Daily packet” in Settings → Practice. Each day you'll get that many lines: first the reviews and, if there's room, new lines, from the most to the least likely. Days full of reviews bring no new lines, so they don't pile up. Each line comes up once a day, and the calendar shows the next packets. You can ask for another packet or turn it off at any time: no date changes.",
+    "You play your side's moves and ChessReMind answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.\nWhen you finish a line, the next one follows. If you started with a line of a chapter, it goes on through that chapter, in the order of the list.\nIf you order a chapter's lines by “Most likely first”, every other practice session follows that order too. Otherwise the lines due longest go first.\nIf you have a lot of lines due, choose a “Daily packet” in Settings → Practice. Each day you'll get that many lines: first the reviews and, if there's room, new lines. These come from the most to the least likely, or by chapter: then you learn together those that share their first moves, starting with the chapter of the most likely line. Days full of reviews bring no new lines, so they don't pile up. Each line comes up once a day, and the calendar shows the next packets. You can ask for another packet or turn it off at any time: no date changes.",
   "about.read.h": "Read",
   "about.read.body":
     "Go through a chapter as a tree or line by line, using the buttons or the arrow keys. For each position you see how often the last move is played, the results from there and Stockfish's score. “Best moves” asks for the engine's variations.\nYou can add or change the note on any move, delete a line, or delete a move with everything after it. The other lines keep their progress.",

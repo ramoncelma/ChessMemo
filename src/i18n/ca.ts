@@ -37,13 +37,20 @@ export default {
   "plan.title":
     "Paquet diari",
   "plan.help":
-    "Reparteix les línies en paquets, un per dia: primer els repassos que toquen i després línies noves, començant per les més probables. Les altres esperen el seu torn i no compten com a pendents.",
+    "Reparteix les línies en paquets, un per dia: primer els repassos que toquen i després línies noves. Les altres esperen el seu torn i no compten com a pendents.",
+  "plan.order": "Ordre de les línies noves",
+  "plan.order.likely": "Més probables",
+  "plan.order.chapter": "Per capítols",
+  "plan.order.likelyHelp":
+    "Les més probables de tots els teus repertoris, encara que siguin de capítols diferents.",
+  "plan.order.chapterHelp":
+    "Cada paquet se centra en un capítol, començant pel de la línia més probable. Agafa les seves línies més probables i posa seguides les que comparteixen jugades.",
   "plan.off":
     "Sense paquets: tot alhora",
   "plan.perDay":
     "{n} línies al dia",
   "plan.estimate":
-    "A aquest ritme, hauràs vist totes les línies una vegada en uns {time}. Les més probables, molt abans.",
+    "A aquest ritme, hauràs vist totes les línies una vegada en uns {time}.",
   "plan.days":
     "{n} dia|{n} dies",
   "plan.months":
@@ -132,7 +139,7 @@ export default {
     "Amb nivells fixos, cada repàs sense errors puja la línia un nivell i un error la torna al primer. Pots canviar quants nivells hi ha, els noms i les esperes.\nAmb Anki (FSRS), l'algorisme calcula la data a partir de les teves respostes i del teu historial amb aquella línia. En canviar de mètode, parteix de l'interval que cada línia ja tenia. Busca que recordis el 90 % de les línies en la seva data; a partir de 100 repassos, també adapta les esperes a la teva memòria.\nUna línia es considera retinguda quan el pròxim repàs és d'aquí a un mes o més. Aquests són els teus nivells:",
   "about.practice.h": "Pràctica",
   "about.practice.body":
-    "Tu jugues les jugades del teu bàndol i ChessReMind respon pel rival. En acabar la línia dius com ha anat: Un altre cop, Difícil, Bé o Fàcil.\nUna jugada equivocada, una pista o trigar més de 30 segons compta com a error. Si jugues una altra jugada del teu repertori, la sessió segueix per aquella línia. Les línies fallades tornen al final de la sessió fins que et surten bé; aquestes voltes extra no canvien cap data.\nPots practicar una línia abans que toqui: si surt bé, la data no canvia.\nPer recordar-te de practicar, activa els avisos o afegeix un esdeveniment diari al calendari a Ajustos → Pràctica.\nEn acabar una línia segueix la següent. Si has començat per una línia d'un capítol, continua per aquell capítol, en l'ordre de la llista.\nSi ordenes les línies d'un capítol per «Més probables primer», les altres sessions de pràctica segueixen també aquest ordre. Si no, surten abans les que fa més temps que estan pendents.\nSi tens moltes línies pendents, tria un «Paquet diari» a Ajustos → Pràctica. Cada dia tindràs aquest nombre de línies: primer els repassos i, si queda lloc, línies noves, de la més a la menys probable. Els dies amb molts repassos no hi ha línies noves, així no s'acumulen. Cada línia surt una vegada al dia, i el calendari mostra els propers paquets. Pots demanar un altre paquet o treure'l quan vulguis: no canvia cap data.",
+    "Tu jugues les jugades del teu bàndol i ChessReMind respon pel rival. En acabar la línia dius com ha anat: Un altre cop, Difícil, Bé o Fàcil.\nUna jugada equivocada, una pista o trigar més de 30 segons compta com a error. Si jugues una altra jugada del teu repertori, la sessió segueix per aquella línia. Les línies fallades tornen al final de la sessió fins que et surten bé; aquestes voltes extra no canvien cap data.\nPots practicar una línia abans que toqui: si surt bé, la data no canvia.\nPer recordar-te de practicar, activa els avisos o afegeix un esdeveniment diari al calendari a Ajustos → Pràctica.\nEn acabar una línia segueix la següent. Si has començat per una línia d'un capítol, continua per aquell capítol, en l'ordre de la llista.\nSi ordenes les línies d'un capítol per «Més probables primer», les altres sessions de pràctica segueixen també aquest ordre. Si no, surten abans les que fa més temps que estan pendents.\nSi tens moltes línies pendents, tria un «Paquet diari» a Ajustos → Pràctica. Cada dia tindràs aquest nombre de línies: primer els repassos i, si queda lloc, línies noves. Aquestes surten de la més a la menys probable o per capítols: així aprens seguides les que comparteixen les primeres jugades, començant pel capítol de la línia més probable. Els dies amb molts repassos no hi ha línies noves, així no s'acumulen. Cada línia surt una vegada al dia, i el calendari mostra els propers paquets. Pots demanar un altre paquet o treure'l quan vulguis: no canvia cap data.",
   "about.read.h": "Llegir",
   "about.read.body":
     "Recorre un capítol com a arbre o línia a línia, amb els botons o amb les fletxes del teclat. A cada posició veus amb quina freqüència es juga l'última jugada, els resultats a partir d'allà i l'avaluació de Stockfish. «Millors jugades» demana les variants del motor.\nPots afegir o canviar la nota de qualsevol jugada, eliminar una línia, o eliminar una jugada amb tot el que segueix. Les altres línies conserven el seu progrés.",
