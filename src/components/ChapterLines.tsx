@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { byLikelihood, sharedPrefixes, sortBySan } from "../divergence";
+import { sharedPrefixes, sortBySan } from "../divergence";
 import { useT } from "../i18n";
 import { go, swap, up } from "../route";
 import { updateSettings, useSettings } from "../settings";
 import type { Line, Study } from "../types";
-import type { StudyActions } from "../useStudies";
+import { orderedLines, type StudyActions } from "../useStudies";
 import { ChapterOverview } from "./ChapterOverview";
 import { BackButton, CoverageLine, JobsLine, LineText, ReachLine, Segmented, toast } from "./ui";
 
@@ -38,7 +38,7 @@ export function ChapterLines({
   choice: ReturnType<typeof chapterChoice>;
   actions: StudyActions;
   toolbar: (chapterIdx: number) => ReactNode;
-  renderLine: (line: Line, text: ReactNode) => ReactNode;
+  renderLine: (line: Line, text: ReactNode, shown: Line[]) => ReactNode; // `shown`: the list
 }) {
   const t = useT();
   const { coverageThreshold, weightRankingSource: source, chapterView, lineOrder } = useSettings();
@@ -66,9 +66,8 @@ export function ChapterLines({
       </div>
     );
 
-  const lines = sortBySan(study.lines.filter((l) => l.chapterIdx === chapter));
-  const shared = sharedPrefixes(lines);
-  if (lineOrder === "likely") lines.sort(byLikelihood(source));
+  const lines = orderedLines(study, chapter);
+  const shared = sharedPrefixes(sortBySan(lines));
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const visible = words.length
     ? lines.filter((l) => {
@@ -165,7 +164,9 @@ export function ChapterLines({
 
       {visible.length === 0 && <p className="muted">{t("lines.none")}</p>}
       <ul className="list">
-        {visible.map((l) => renderLine(l, <LineText line={l} shared={shared.get(l.id) ?? 0} />))}
+        {visible.map((l) =>
+          renderLine(l, <LineText line={l} shared={shared.get(l.id) ?? 0} />, visible),
+        )}
       </ul>
     </div>
   );

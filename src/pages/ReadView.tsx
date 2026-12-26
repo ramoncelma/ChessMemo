@@ -15,7 +15,7 @@ import { go, up } from "../route";
 import { isDue } from "../srs";
 import { summarizeTimes, type TimeSummary } from "../stats";
 import type { Line, LineMove, Study } from "../types";
-import { lineItems, type LineItem, type StudyActions } from "../useStudies";
+import { itemsFrom, lineItems, orderedLines, type LineItem, type StudyActions } from "../useStudies";
 
 interface Props {
   study: Study;
@@ -67,7 +67,7 @@ export default function ReadView(props: Props) {
           <button onClick={() => onExplore(study.id, [])}>{t("nav.explorer")}</button>
         </div>
       )}
-      renderLine={(l, text) => {
+      renderLine={(l, text, shown) => {
         const due = isDue(l.sched);
         return (
           <li key={l.id} className={`line-row ${l.paused ? "paused" : ""}`}>
@@ -101,7 +101,7 @@ export default function ReadView(props: Props) {
               {!l.paused && (
                 <button
                   className={due ? "primary small" : "again small"}
-                  onClick={() => onPractice([{ studyId: study.id, line: l }])}
+                  onClick={() => onPractice(itemsFrom(study, l, shown))}
                 >
                   {due ? t("read.practice") : t("read.practiceAgain")}
                 </button>
@@ -416,7 +416,7 @@ function LineReader({
       onPractice={
         <button
           className={due ? "primary small" : "again small"}
-          onClick={() => onPractice([{ studyId: study.id, line }])}
+          onClick={() => onPractice(itemsFrom(study, line, orderedLines(study, line.chapterIdx)))}
         >
           {due ? t("read.practice") : t("read.practiceAgain")}
         </button>

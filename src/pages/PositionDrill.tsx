@@ -43,7 +43,7 @@ export default function PositionDrill({
           <h2>{t("drill.sessionComplete")}</h2>
           <p className="muted">{t("drill.posSummary", { n: queue.length, pct })}</p>
           <button className="primary big" autoFocus onClick={onDone}>
-            {t("common.backHome")}
+            {t("common.back")}
           </button>
         </div>
       </div>

@@ -15,7 +15,8 @@ import {
   type ExplorerData,
 } from "../src/weights";
 import { reach } from "../src/reach";
-import { lineItems, onlyDue } from "../src/useStudies";
+import { itemsFrom, lineItems, onlyDue, orderedLines } from "../src/useStudies";
+import type { Line } from "../src/types";
 import { json, makeStudy, sans } from "./helpers";
 
 const data = (total: number, counts: Record<string, number>): ExplorerData => ({
@@ -126,6 +127,32 @@ describe("most likely first", () => {
 
   it("asks the other database when one can't tell, and leaves the unknown for last", () => {
     expect(replies(study.lines.slice().sort(byLikelihood("gm")))).toBe("e5 c5 d5 a5 b5");
+  });
+
+  it("goes on from a line through the list, and only through the due ones if it was due", () => {
+    const from = (reply: string, s = study) => {
+      const list = orderedLines(s, 0);
+      const line = list.find((l) => l.moves[1].san === reply)!;
+      return replies(itemsFrom(s, line, list).map((it) => it.line));
+    };
+    expect(from("c5")).toBe("c5 d5 e5 a5 b5");
+    updateSettings({ lineOrder: "likely" });
+    expect(from("c5")).toBe("c5 d5 a5 b5 e5");
+    const later = (l: Line) => ({ ...l, sched: { ...l.sched, due: Date.now() + 1e9 } });
+    const some = { ...study, lines: study.lines.map((l) =>
+      l.moves[1].san === "d5" ? later(l) : l.moves[1].san === "b5" ? { ...l, paused: true } : l) };
+    expect(from("c5", some)).toBe("c5 a5 e5");
+    expect(from("d5", some)).toBe("d5 a5 e5 c5");
+  });
+
+  it("goes chapter by chapter, unless the most likely go first", () => {
+    const two = makeStudy(["1. e4 e5 (1... c5)", "1. d4 d5 (1... b5)"]);
+    two.lines = two.lines.map((l) => ({ ...l, weight: { e5: 10, c5: 40, d5: 30, b5: 20 }[l.moves[1].san] }));
+    two.lines.reverse();
+    const all = () => replies(onlyDue(lineItems(two)).map((it) => it.line));
+    expect(all()).toBe("c5 e5 b5 d5");
+    updateSettings({ lineOrder: "likely" });
+    expect(all()).toBe("c5 d5 b5 e5");
   });
 
   it("orders practice only if the user chose so", () => {

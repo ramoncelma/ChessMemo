@@ -6,7 +6,6 @@ export default {
   "nav.read": "Ler",
   "nav.settings": "Ajustes",
   "common.back": "Voltar",
-  "common.backHome": "Voltar ao início",
   "common.rename": "Renomear",
   "common.delete": "Eliminar",
   "common.white": "Brancas",
@@ -106,7 +105,7 @@ export default {
     "Com níveis fixos, cada revisão sem erros sobe a linha um nível e um erro devolve-a ao primeiro. Podes mudar quantos níveis há, os nomes e as esperas.\nCom Anki (FSRS), o algoritmo calcula a data a partir das tuas respostas e do teu histórico com essa linha. Ao mudar de método, parte do intervalo que cada linha já tinha. O objetivo é recordares 90 % das linhas na sua data; a partir de 100 revisões, adapta também as esperas à tua própria memória.\nUma linha considera-se retida quando a próxima revisão é daqui a um mês ou mais. Estes são os teus níveis:",
   "about.practice.h": "Prática",
   "about.practice.body":
-    "Jogas os lances do teu lado e o ChessReMind responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.\nPara te lembrares de praticar, ativa os avisos ou adiciona um evento diário ao calendário em Ajustes → Prática.\nSe ordenares as linhas de um capítulo por «Mais prováveis primeiro», todas as sessões de prática seguem também essa ordem. Caso contrário, aparecem antes as que estão pendentes há mais tempo.",
+    "Jogas os lances do teu lado e o ChessReMind responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.\nPara te lembrares de praticar, ativa os avisos ou adiciona um evento diário ao calendário em Ajustes → Prática.\nAo terminares uma linha, segue-se a seguinte. Se começaste por uma linha de um capítulo, continua por esse capítulo, na ordem da lista. Se começaste a praticar tudo, passa de um capítulo para outro.\nEssa ordem é a que escolheres na lista de linhas: por lances, ou as mais prováveis primeiro.",
   "about.read.h": "Ler",
   "about.read.body":
     "Percorre um capítulo em árvore ou linha a linha, com os botões ou com as setas do teclado. Em cada posição vês com que frequência se joga o último lance, os resultados a partir daí e a avaliação do Stockfish. «Melhores lances» pede as variantes do motor.\nPodes adicionar ou alterar a nota de qualquer lance, eliminar uma linha, ou eliminar um lance com tudo o que se segue. As outras linhas mantêm o seu progresso.",

@@ -8,6 +8,7 @@ import { isDue } from "../srs";
 import type { Study } from "../types";
 import {
   buildPositions,
+  itemsFrom,
   lineItems,
   onlyDue,
   useJobs,
@@ -118,7 +119,7 @@ function ChapterPractice(props: Props & { study: Study }) {
       choice={choice}
       actions={actions}
       toolbar={(idx) => <Modes {...props} items={lineItems(study, idx)} />}
-      renderLine={(l, text) => {
+      renderLine={(l, text, shown) => {
         const due = isDue(l.sched);
         const source = trace?.id === l.id ? trace.source : null;
         return (
@@ -136,7 +137,7 @@ function ChapterPractice(props: Props & { study: Study }) {
               ) : (
                 <button
                   className={due ? "primary small" : "again small"}
-                  onClick={() => onStartLines([{ studyId: study.id, line: l }])}
+                  onClick={() => onStartLines(itemsFrom(study, l, shown))}
                 >
                   {due ? t("read.practice") : t("read.practiceAgain")}
                 </button>

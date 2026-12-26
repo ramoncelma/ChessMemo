@@ -57,7 +57,11 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
 - P9. Position practice: single positions in random order. Doesn't affect the schedule
   unless the user turns that on.
 - P12. Lines can be ordered from most to least likely, by GM or Lichess, in the lists and in
-  practice (owner decision). Otherwise lists go by moves, and practice by due date.
+  practice (owner decision). Otherwise both go by moves, chapter by chapter.
+- P13. After a line comes the next one, in the chosen order. Started from a line of a chapter,
+  it goes on through that chapter (the due lines, if that one was due); started from the main
+  screens, through every chapter. Closing a session goes back to where it was started
+  (owner decision).
 - P10. Vacation mode: nothing new comes due, and there's no backlog on return.
 - P11. Optional reminders: a notification with the number of lines due (installed Chromium
   apps only), or a daily event for the user's calendar.

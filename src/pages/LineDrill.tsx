@@ -36,7 +36,7 @@ const from = (line: Line, ply: number, side: string) => {
   return ply;
 };
 
-// Play due lines from memory. Opponent moves play themselves. Lines that went
+// Play lines from memory, one after another. Opponent moves play themselves. Lines that went
 // wrong come back at the end of the session until they're played cleanly; those
 // extra rounds don't change the schedule.
 export default function LineDrill({
@@ -65,7 +65,7 @@ export default function LineDrill({
           <h2>{t("drill.sessionComplete")}</h2>
           <p className="muted">{t("drill.linesSummary", { n: queue.length, pct })}</p>
           <button className="primary big" autoFocus onClick={onDone}>
-            {t("common.backHome")}
+            {t("common.back")}
           </button>
         </div>
       </div>

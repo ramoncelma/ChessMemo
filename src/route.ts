@@ -78,6 +78,13 @@ export function swap(tab: Tab, ...path: (string | number)[]): void {
   notify(false);
 }
 
+// Back to wherever this screen was opened from.
+export function leave(): void {
+  if ((window.history.state as { from?: string } | null)?.from !== undefined)
+    window.history.back();
+  else go("dashboard");
+}
+
 // The app's own "Back". Goes back if that's where the user came from; otherwise
 // (opened from another screen or a link) takes the place of the current screen.
 export function up(tab: Tab, ...path: (string | number)[]): void {

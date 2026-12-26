@@ -12,7 +12,7 @@ import { scheduleEvals, scheduleWeights, subscribeJobs } from "./studyJobs";
 import type { StudyChapter } from "./lichessStudy";
 import type { Chapter, Line, Orientation, Study } from "./types";
 import { weightOf } from "./coverage";
-import { byLikelihood } from "./divergence";
+import { byLikelihood, sortBySan } from "./divergence";
 import { RETRY_AFTER_MS, WEIGHTS_VERSION, type Source, type WeightsResult } from "./weights";
 
 export type StudyActions = ReturnType<typeof useStudies>["actions"];
@@ -305,29 +305,49 @@ export interface LineItem {
   line: Line;
 }
 
-// If the user chose so, the most likely lines first; otherwise as they come.
-function inOrder(items: LineItem[]): LineItem[] {
+// The order the user chose for the lists, which practice follows too: chapter by chapter
+// and by moves, or the most likely first, wherever they are.
+function byChoice<T>(items: T[], lineOf: (item: T) => Line): T[] {
   const { lineOrder, weightRankingSource } = getSettings();
   if (lineOrder !== "likely") return items;
   const compare = byLikelihood(weightRankingSource);
-  return items.slice().sort((a, b) => compare(a.line, b.line));
+  return items.slice().sort((a, b) => compare(lineOf(a), lineOf(b)));
+}
+
+// As a list shows them, paused ones included.
+export function orderedLines(study: Study, chapterIdx?: number): Line[] {
+  const lines = study.lines.filter((l) => chapterIdx === undefined || l.chapterIdx === chapterIdx);
+  return byChoice(
+    sortBySan(lines).sort((a, b) => a.chapterIdx - b.chapterIdx),
+    (l) => l,
+  );
 }
 
 export function lineItems(study: Study, chapterIdx?: number): LineItem[] {
-  return inOrder(
-    study.lines
-      .filter((l) => !l.paused && (chapterIdx === undefined || l.chapterIdx === chapterIdx))
-      .map((line) => ({ studyId: study.id, line })),
+  return orderedLines(study, chapterIdx)
+    .filter((l) => !l.paused)
+    .map((line) => ({ studyId: study.id, line }));
+}
+
+// The items may be of several repertoires, each in its order.
+export function onlyDue(items: LineItem[]): LineItem[] {
+  const now = nowSrs();
+  return byChoice(
+    items.filter((it) => isDue(it.line.sched, now)),
+    (it) => it.line,
   );
 }
 
-export function onlyDue(items: LineItem[]): LineItem[] {
+// Start with one line of a list and go on with the ones after it, then those before. If it's
+// due, only through the due ones.
+export function itemsFrom(study: Study, line: Line, list: Line[]): LineItem[] {
   const now = nowSrs();
-  return inOrder(
-    items
-      .filter((it) => isDue(it.line.sched, now))
-      .sort((a, b) => a.line.sched.due - b.line.sched.due),
+  const due = isDue(line.sched, now);
+  const at = list.findIndex((l) => l.id === line.id);
+  const rest = [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].filter(
+    (l) => !l.paused && (!due || isDue(l.sched, now)),
   );
+  return [line, ...rest].map((l) => ({ studyId: study.id, line: l }));
 }
 
 export interface PositionItem {

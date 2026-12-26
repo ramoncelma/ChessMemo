@@ -6,7 +6,6 @@ export default {
   "nav.read": "Lesen",
   "nav.settings": "Einstellungen",
   "common.back": "Zurück",
-  "common.backHome": "Zur Startseite",
   "common.rename": "Umbenennen",
   "common.delete": "Löschen",
   "common.white": "Weiß",
@@ -108,7 +107,7 @@ export default {
     "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte. Ziel ist, dass du zum Termin 90 % der Linien noch weißt; ab 100 Wiederholungen passt er die Wartezeiten auch an dein eigenes Gedächtnis an.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
   "about.practice.h": "Üben",
   "about.practice.body":
-    "Du spielst die Züge deiner Seite, ChessReMind antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.\nOrdnest du die Linien eines Kapitels nach „Häufigste zuerst“, folgt auch jede Übungssitzung dieser Reihenfolge. Sonst kommen die am längsten fälligen zuerst.",
+    "Du spielst die Züge deiner Seite, ChessReMind antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.\nNach einer Linie folgt die nächste. Hast du mit einer Linie eines Kapitels begonnen, geht es in diesem Kapitel weiter, in der Reihenfolge der Liste. Hast du alles zu üben begonnen, geht es von Kapitel zu Kapitel.\nDie Reihenfolge wählst du in der Linienliste: nach Zügen oder die häufigsten zuerst.",
   "about.read.h": "Lesen",
   "about.read.body":
     "Geh ein Kapitel als Baum oder Linie für Linie durch, mit den Schaltflächen oder den Pfeiltasten. Zu jeder Stellung siehst du, wie oft der letzte Zug gespielt wird, die Ergebnisse danach und die Bewertung von Stockfish. „Beste Züge“ fragt die Varianten der Engine ab.\nDu kannst zu jedem Zug eine Notiz hinzufügen oder ändern, eine Linie löschen oder einen Zug mit allem danach löschen. Die übrigen Linien behalten ihren Fortschritt.",

@@ -9,7 +9,7 @@ import { finishLichessLogin, type LoginResult } from "./lichessAuth";
 import { Dashboard } from "./pages/Dashboard";
 import { Practice } from "./pages/Practice";
 import { updateReminder } from "./reminder";
-import { go, TABS, useRoute, type Tab } from "./route";
+import { go, leave, TABS, useRoute, type Tab } from "./route";
 import { useSettings } from "./settings";
 import { loadReviewLog } from "./storage";
 import { getAccount, startAutoSync, syncOnStart, takeSignInResult } from "./sync";
@@ -178,14 +178,14 @@ function Shell() {
           studies={studies}
           updateLine={actions.updateLine}
           onOpenRead={openRead}
-          onDone={() => go("dashboard")}
+          onDone={leave}
         />
       ) : (
         <PositionDrill
           positions={drill.positions}
           studies={studies}
           updateLine={actions.updateLine}
-          onDone={() => go("dashboard")}
+          onDone={leave}
         />
       );
     switch (shown) {

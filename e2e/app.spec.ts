@@ -39,6 +39,28 @@ test("practise: a miss comes back at the end and the schedule is saved", async (
   await expect(page.getByRole("button", { name: "All caught up" })).toBeDisabled();
 });
 
+test("after a line comes the next one of the chapter, and closing goes back to it", async ({ page }) => {
+  await importPgn(page, "[Event \"A\"]\n\n1. e4 a5 (1... b5) (1... c5) *\n\n[Event \"B\"]\n\n1. d4 d5 *", "Two");
+  await page.goto("./#practice");
+  await page.getByRole("button", { name: "Chapters and lines" }).click();
+  await page.locator(".chapter-board").nth(0).click();
+  await page.locator(".line-row", { hasText: "b5" }).getByRole("button", { name: "Practice" }).click();
+  for (const [reply, count] of [["b5", "1/3"], ["c5", "2/3"], ["a5", "3/3"]]) {
+    await expect(page.locator(".counter")).toHaveText(count);
+    await play(page, "e2", "e4");
+    await expect(page.locator(".line-context")).toHaveText(`e4 ${reply}`);
+    await page.getByRole("button", { name: /^Good/ }).click();
+  }
+  await expect(page.getByText("Session complete")).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.locator(".line-row")).toHaveCount(3);
+
+  await page.getByLabel("Chapter", { exact: true }).selectOption("1");
+  await page.locator(".line-row").getByRole("button", { name: "Practice" }).click();
+  await page.getByRole("button", { name: "End session" }).click();
+  await expect(page.getByLabel("Chapter", { exact: true })).toHaveValue("1");
+});
+
 test("back goes up one level at a time", async ({ page }) => {
   await importPgn(page);
   await page.goto("./#read");
