@@ -145,12 +145,12 @@ describe("most likely first", () => {
     expect(from("d5", some)).toBe("d5 a5 e5 c5");
   });
 
-  it("goes chapter by chapter, unless the most likely go first", () => {
+  it("reviews what has been due longest, unless the most likely go first", () => {
     const two = makeStudy(["1. e4 e5 (1... c5)", "1. d4 d5 (1... b5)"]);
-    two.lines = two.lines.map((l) => ({ ...l, weight: { e5: 10, c5: 40, d5: 30, b5: 20 }[l.moves[1].san] }));
-    two.lines.reverse();
+    two.lines = two.lines.map((l) => ({ ...l, weight: { e5: 10, c5: 40, d5: 30, b5: 20 }[l.moves[1].san],
+      sched: { ...l.sched, due: ["b5", "e5", "d5", "c5"].indexOf(l.moves[1].san) } }));
     const all = () => replies(onlyDue(lineItems(two)).map((it) => it.line));
-    expect(all()).toBe("c5 e5 b5 d5");
+    expect(all()).toBe("b5 e5 d5 c5");
     updateSettings({ lineOrder: "likely" });
     expect(all()).toBe("c5 d5 b5 e5");
   });

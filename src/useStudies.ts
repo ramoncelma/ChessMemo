@@ -305,8 +305,7 @@ export interface LineItem {
   line: Line;
 }
 
-// The order the user chose for the lists, which practice follows too: chapter by chapter
-// and by moves, or the most likely first, wherever they are.
+// The most likely first, if the user chose so; otherwise as they come.
 function byChoice<T>(items: T[], lineOf: (item: T) => Line): T[] {
   const { lineOrder, weightRankingSource } = getSettings();
   if (lineOrder !== "likely") return items;
@@ -329,11 +328,14 @@ export function lineItems(study: Study, chapterIdx?: number): LineItem[] {
     .map((line) => ({ studyId: study.id, line }));
 }
 
-// The items may be of several repertoires, each in its order.
+// What to review first: the most likely, if the user chose so; otherwise what has been due
+// longest, which is what they're closest to forgetting.
 export function onlyDue(items: LineItem[]): LineItem[] {
   const now = nowSrs();
   return byChoice(
-    items.filter((it) => isDue(it.line.sched, now)),
+    items
+      .filter((it) => isDue(it.line.sched, now))
+      .sort((a, b) => a.line.sched.due - b.line.sched.due),
     (it) => it.line,
   );
 }
