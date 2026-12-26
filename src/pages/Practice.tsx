@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { chapterChoice, ChapterLines, listPath } from "../components/ChapterLines";
-import { EmptyState, LevelBadge, StudyCard } from "../components/ui";
+import { EmptyState, LevelBadge, StudyCard, TotalLines } from "../components/ui";
 import { WeightTags } from "../components/WeightTags";
 import { useT } from "../i18n";
 import { go } from "../route";
@@ -62,6 +62,7 @@ export function Practice(props: Props) {
           ? t("practice.allCaught")
           : t("practice.reviewAllDue", { n: due.length })}
       </button>
+      <TotalLines studies={studies} />
       <div className="study-grid">
         {studies.map((s) => (
           <StudyCard key={s.id} study={s}>

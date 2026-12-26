@@ -1,92 +1,298 @@
 import { useEffect, useMemo, useState } from "react";
-import { normSan } from "./chessUtil";
-import { isRare } from "./coverage";
+import { normSan, positionKey } from "./chessUtil";
+import { hasReply, isRare, weightOf } from "./coverage";
 import { getLichessToken } from "./settings";
+import { coverageReady } from "./studyJobs";
+import { getStudies } from "./studyStore";
 import { useJobs } from "./useStudies";
 import type { Line, Orientation, Study } from "./types";
 import {
   ensureCacheLoaded,
   fetchExplorer,
   peekExplorer,
+  filtersSignature,
   type ExplorerData,
   type Source,
 } from "./weights";
 
-// How often the user gets into a chapter, in % of all their games. `pct` is null if it
-// doesn't depend on the opponent; `missing` is a position that has to be looked up first.
-export type Reach = { pct: number | null } | { missing: string };
-
-// Unlike the coverage, this doesn't depend on how far the chapter's lines go, so it can be
-// compared between chapters, and those that split the games between them add up.
+// How the user's games with one colour are shared out between the repertoires for it, or
+// between their chapters. Each game counts once, so the shares add up: to 100 % if every
+// reply has an answer.
 //
-// A game is in a chapter from the first reply that no other chapter has; or, if another one
-// repeats its moves (an introduction), from the first point where its own lines part.
-export function reach(
-  lines: Line[],
-  others: Line[],
-  orientation: Orientation,
-  look: (fen: string) => ExplorerData | undefined,
-): Reach {
-  const own = orientation === "white" ? "w" : "b";
+// The lines are walked as one tree, joining those that reach a position in another order. A game belongs to whoever has most of the lines at the
+// last point where it's still in the tree, so mentioning another chapter's moves in passing
+// doesn't take its games. The coverage can't do this: it's lower the longer the lines are.
 
-  // `p` is how often this point is reached, and `asked` whether that has a reply in it.
-  const walk = (group: Line[], rest: Line[], ply: number, p: number, asked: boolean): Reach => {
-    const here = { pct: asked ? p * 100 : null };
-    if (group.some((l) => l.moves.length <= ply)) return here;
-    const next = new Map<string, Line[]>();
-    for (const l of group) {
-      const { san } = l.moves[ply];
-      next.set(san, [...(next.get(san) ?? []), l]);
+export interface Share {
+  games: number; // % of all the games with that colour
+  toEnd: number; // % of all the games: those it follows to the end of a line
+}
+export interface Shares<T> {
+  of: Map<T, Share>; // whoever isn't here only repeats moves that count elsewhere
+  missing?: string; // a position to look up before the figures can be trusted
+}
+
+// Of our own moves in a position, one with fewer lines than this part of the main one's is an
+// aside. Otherwise it's an alternative, and they share the games equally.
+const ASIDE = 1 / 4;
+
+// Games (in %) that aren't worth another request to share out more finely: they go whole.
+const TOO_FEW = 0.1;
+
+// A line at one of its positions: `ply` moves have been played.
+interface At {
+  line: Line;
+  ply: number;
+}
+
+const keys = new WeakMap<Line, string[]>();
+// The position after each move of a line.
+function keysOf(line: Line): string[] {
+  let k = keys.get(line);
+  if (!k) keys.set(line, (k = line.moves.map((m) => positionKey(m.fenAfter))));
+  return k;
+}
+
+export function shareOut<T>(
+  lines: Line[],
+  ownerOf: (line: Line) => T,
+  opts: {
+    orientation: Orientation;
+    source: Source;
+    look: (fen: string) => ExplorerData | undefined;
+    // What to do with games where nobody has over half of the lines: give them to whoever has
+    // most, or leave them out.
+    always: boolean;
+  },
+): Shares<T> {
+  const { source, look, always } = opts;
+  const own = opts.orientation === "white" ? "w" : "b";
+  const out: Shares<T> = { of: new Map() };
+  const add = (to: T | undefined, games: number, toEnd: number) => {
+    if (to === undefined) return;
+    const s = out.of.get(to) ?? { games: 0, toEnd: 0 };
+    out.of.set(to, { games: s.games + games * 100, toEnd: s.toEnd + toEnd * 100 });
+  };
+  const owner = (group: At[], before: T | undefined): T | undefined => {
+    const count = new Map<T, number>();
+    for (const { line } of group) count.set(ownerOf(line), (count.get(ownerOf(line)) ?? 0) + 1);
+    const [[most, n]] = [...count].sort((a, b) => b[1] - a[1]);
+    return n > group.length / 2 || (always && before === undefined) ? most : before;
+  };
+
+  // Every line through a position, whatever the order of the moves that led to it.
+  const through = new Map<string, At[]>();
+  for (const line of lines)
+    for (const [i, key] of keysOf(line).entries()) {
+      const at = through.get(key);
+      if (!at) through.set(key, [{ line, ply: i + 1 }]);
+      else if (at[at.length - 1].line !== line) at.push({ line, ply: i + 1 });
     }
-    const { color, fenBefore } = group[0].moves[ply];
-    const following = (san: string) => rest.filter((l) => l.moves[ply]?.san === san);
+  // Up to where each line goes through positions that others have too.
+  const shared = new Map<Line, number>();
+  for (const at of through.values())
+    if (at.some((x) => ownerOf(x.line) !== ownerOf(at[0].line)))
+      for (const { line, ply } of at) shared.set(line, Math.max(ply, shared.get(line) ?? 0));
+  const byMove = (group: At[]) => {
+    const next = new Map<string, At[]>();
+    for (const { line, ply } of group) {
+      const san = line.moves[ply]?.san;
+      if (san && !next.has(san)) next.set(san, through.get(keysOf(line)[ply])!);
+    }
+    return next;
+  };
+  const playedShare = (data: ExplorerData, san: string) =>
+    data.total > 0 ? (data.counts[normSan(san)] ?? 0) / data.total : 0;
+
+  // How often the opponent plays the moves of a line up to a point.
+  const chance = ({ line, ply }: At): number => {
+    let p = 1;
+    for (const m of line.moves.slice(0, ply)) {
+      if (m.color === own || p === 0) continue;
+      const data = look(m.fenBefore);
+      if (!data) {
+        out.missing ??= m.fenBefore;
+        return 0;
+      }
+      p *= playedShare(data, m.san);
+    }
+    return p;
+  };
+
+  // From a position on, the part of the games that some lines follow to the end. As in
+  // `coverage`: replies add up, and of our own options the best one counts.
+  const followed = (group: At[]): number => {
+    const known = group.flatMap((at) => {
+      const w = weightOf(at.line, source);
+      if (!w || isRare(w)) return [];
+      const before = chance(at);
+      return before > 0 ? [{ ...at, w: Math.min(1, w / 100 / before) }] : [];
+    });
+    const walk = (some: typeof known): number => {
+      let ended = 0;
+      const next = new Map<string, typeof known>();
+      for (const k of some) {
+        const m = k.line.moves[k.ply];
+        if (!m) ended = Math.max(ended, k.w);
+        else next.set(m.san, [...(next.get(m.san) ?? []), { ...k, ply: k.ply + 1 }]);
+      }
+      if (next.size === 0) return ended;
+      const mine = [...next.values()][0][0];
+      const parts = [...next.values()].map(walk);
+      const total =
+        mine.line.moves[mine.ply - 1].color === own
+          ? Math.max(...parts)
+          : parts.reduce((x, y) => x + y, 0);
+      return Math.max(ended, total);
+    };
+    return Math.min(1, walk(known));
+  };
+
+  // `p`: how often this position is reached, and `part`: how much of that is left after
+  // sharing it between our own alternatives. `asked`: the opponent has moved already.
+  // `done`: who has had a line end on the way, and so follows to the end all their games
+  // from there on.
+  const walk = (
+    group: At[],
+    p: number,
+    part: number,
+    asked: boolean,
+    done: T[],
+    to: T | undefined,
+    depth: number,
+  ): void => {
+    if (out.missing) return;
+    const games = p * part;
+    // Of `share`, what `who` follows to the end with their lines of the group.
+    const toEnd = (who: T | undefined, some: At[], share: number) => {
+      if (who === undefined || share === 0) return 0;
+      if (done.includes(who)) return share;
+      return share * followed(some.filter((at) => ownerOf(at.line) === who));
+    };
+    // Not looked up any further. Whoever is here has a share, if only of 0.
+    const few = (who: T | undefined, some: At[], share: number) => {
+      for (const at of some) add(ownerOf(at.line), 0, 0);
+      add(who, share, toEnd(who, some, share));
+    };
+    const first = ownerOf(group[0].line);
+    const alone = (at: At) =>
+      ownerOf(at.line) === first && at.ply >= (shared.get(at.line) ?? 0);
+    if (asked && group.every(alone))
+      return add(first, games, toEnd(first, group, games));
+    if (asked)
+      done = [...done, ...group.filter((at) => at.line.moves.length <= at.ply).map((at) => ownerOf(at.line))];
+    const next = byMove(group);
+    // The limit is for lines that repeat positions.
+    if (next.size === 0 || depth > 80)
+      return asked ? add(to, games, toEnd(to, group, games)) : undefined;
+    if (asked && games * 100 < TOO_FEW) return few(owner(group, to), group, games);
+    const going = group.find((at) => at.line.moves.length > at.ply)!;
+    const { color, fenBefore } = going.line.moves[going.ply];
 
     if (color === own) {
-      // Options of our own are alternatives for the same games. One that ends before any
-      // reply says nothing about how often it's met.
-      let best: number | null = null;
-      for (const [san, g] of next) {
-        const r = walk(g, following(san), ply + 1, p, asked);
-        if ("missing" in r) return r;
-        if (r.pct !== null) best = Math.max(best ?? 0, r.pct);
-      }
-      return { pct: best };
+      const most = Math.max(...[...next.values()].map((g) => g.length));
+      const real = [...next.values()].filter((g) => g.length >= most * ASIDE);
+      const asides = [...next.values()].filter((g) => g.length < most * ASIDE);
+      const before = new Map(out.of);
+      for (const g of real)
+        walk(g, p, part / real.length, asked, done, asked ? owner(g, to) : to, depth + 1);
+      // An aside gets no games, but the user may well follow it to the end: of our own
+      // options, the best covered counts.
+      for (const g of asked ? asides : [])
+        for (const who of new Set(g.map((at) => ownerOf(at.line)))) {
+          const [was, is] = [before.get(who), out.of.get(who)];
+          if (!is) continue;
+          const share = (is.games - (was?.games ?? 0)) / 100;
+          const end = (is.toEnd - (was?.toEnd ?? 0)) / 100;
+          add(who, 0, Math.max(0, toEnd(who, g, share) - end));
+        }
+      return;
     }
 
     const data = look(fenBefore);
-    if (!data) return { missing: fenBefore };
-    const share = (san: string) =>
-      data.total > 0 ? (p * (data.counts[normSan(san)] ?? 0)) / data.total : 0;
-    if (next.size > 1)
-      return { pct: 100 * [...next.keys()].reduce((sum, san) => sum + share(san), 0) };
-    const [[san, g]] = next;
-    const q = share(san);
-    const left = following(san);
-    if (left.length === 0 || q === 0 || isRare(q * 100)) return { pct: q * 100 };
-    return walk(g, left, ply + 1, q, true);
+    if (!data) {
+      out.missing = fenBefore;
+      return;
+    }
+    let left = p;
+    for (const [san, g] of next) {
+      const q = p * playedShare(data, san);
+      left -= q;
+      const theirs = owner(g, to);
+      if (q * part * 100 < TOO_FEW) few(theirs, g, q * part);
+      else walk(g, q, part, true, done, theirs, depth + 1);
+    }
+    left = Math.max(0, left) * part; // replies without an answer
+    add(to, left, to !== undefined && done.includes(to) ? left : 0);
   };
-  return walk(lines, others, 0, 1, false);
+  // Studies may start from different positions.
+  const starts = new Map<string, At[]>();
+  for (const line of lines) {
+    const key = positionKey(line.moves[0].fenBefore);
+    starts.set(key, [...(starts.get(key) ?? []), { line, ply: 0 }]);
+  }
+  const main = [...starts.values()].sort((a, b) => b.length - a.length)[0];
+  if (main) walk(main, 1, 1, false, [], undefined, 0);
+  return out;
 }
 
 const SOURCES = ["gm", "lichess"] as const;
+export type BySource<T> = Record<Source, T>;
 
-// Of each chapter, by source; null while it isn't known. What the device doesn't have is
-// looked up: a few positions, near the start.
-export function useReach(study: Study): Record<Source, number | null>[] {
+export const chapterKey = (studyId: string, chapterIdx: number) => `${studyId}/${chapterIdx}`;
+
+type Owners = Map<Line, string>;
+type Level = "study" | "chapter";
+
+// Several parts of a screen ask for the same shares: they're worked out once for the same
+// studies and filters.
+let ownersFor: Study[] | null = null;
+const ownersBy = new Map<string, Owners>();
+function ownersOf(studies: Study[] | null, orientation: Orientation, level: Level): Owners {
+  if (ownersFor !== studies) ownersBy.clear();
+  ownersFor = studies;
+  const key = `${orientation} ${level}`;
+  let owners = ownersBy.get(key);
+  if (!owners) {
+    owners = new Map();
+    for (const s of studies ?? [])
+      if (s.orientation === orientation)
+        for (const l of s.lines)
+          if (!l.paused) owners.set(l, level === "study" ? s.id : chapterKey(s.id, l.chapterIdx));
+    ownersBy.set(key, owners);
+  }
+  return owners;
+}
+const results = new WeakMap<Owners, Map<string, Shares<string>>>();
+function remembered(owners: Owners, source: Source, work: () => Shares<string>) {
+  const known = results.get(owners) ?? new Map<string, Shares<string>>();
+  results.set(owners, known);
+  const key = `${source} ${filtersSignature(source)}`;
+  const before = known.get(key);
+  if (before) return before;
+  const now = work();
+  if (!now.missing) known.set(key, now);
+  return now;
+}
+
+// The shares of the repertoires with a colour (by id), or of their chapters (by
+// `chapterKey`); null while they aren't known. What the device doesn't have is looked up: a
+// few positions, near the start.
+export function useShares(
+  orientation: Orientation,
+  level: Level,
+): BySource<Map<string, Share> | null> {
   useJobs();
-  const [, refresh] = useState(0);
-  const chapters = useMemo(
-    () =>
-      study.chapters.map((_, i) => ({
-        lines: study.lines.filter((l) => l.chapterIdx === i),
-        others: study.lines.filter((l) => l.chapterIdx !== i),
-      })),
-    [study],
-  );
+  const [loaded, refresh] = useState(0);
+  const studies = getStudies();
+  const all = useMemo(() => ownersOf(studies, orientation, level), [studies, orientation, level]);
   const of = (source: Source) =>
-    chapters.map(({ lines, others }) =>
-      reach(lines, others, study.orientation, (fen) => peekExplorer(source, fen)),
-    );
+    remembered(all, source, () => shareOut([...all.keys()], (l) => all.get(l)!, {
+      orientation,
+      source,
+      look: (fen) => peekExplorer(source, fen),
+      always: level === "study",
+    }));
 
   useEffect(() => {
     const stop = new AbortController();
@@ -96,15 +302,27 @@ export function useReach(study: Study): Record<Source, number | null>[] {
       if (!getLichessToken()) return;
       for (const source of SOURCES)
         for (;;) {
-          const gap = of(source).find((r) => "missing" in r);
-          if (!gap || !("missing" in gap) || stop.signal.aborted) break;
-          if (!(await fetchExplorer(source, gap.missing, { signal: stop.signal }))) break;
+          const { missing } = of(source);
+          if (!missing || stop.signal.aborted) break;
+          if (!(await fetchExplorer(source, missing, { signal: stop.signal }))) break;
           refresh((n) => n + 1);
         }
     })().catch(() => {}); // no access to Lichess: another part of the screen says so
     return () => stop.abort();
-  }, [chapters]);
+  }, [all]);
 
-  const [gm, lichess] = SOURCES.map((s) => of(s).map((r) => ("pct" in r ? r.pct : null)));
-  return study.chapters.map((_, i) => ({ gm: gm[i], lichess: lichess[i] }));
+  const known = (source: Source) => {
+    if (loaded === 0 || all.size === 0) return null;
+    const r = of(source);
+    return r.missing ? null : r.of;
+  };
+  return { gm: known("gm"), lichess: known("lichess") };
+}
+
+// How much of its games a repertoire or chapter follows to the end, in %. Not until its lines
+// have their probabilities: it would be too low.
+export function endShare(study: Study, source: Source, share: Share | undefined): number | null {
+  if (!share || share.games === 0 || !coverageReady(study)) return null;
+  const known = study.lines.some((l) => hasReply(l) && weightOf(l, source) !== undefined);
+  return known ? (100 * share.toEnd) / share.games : null;
 }

@@ -19,7 +19,7 @@ storage  persistentCache  validate  backup  cloud ──> worker/ (Google sign-i
 | Shell | `App.tsx`, `route.ts` | The screen is in the URL hash, e.g. `#read/<study>/<chapter>/<line>`. `go` opens a screen, `swap` changes it without a history step, `up` is the app's own Back. Pages load on demand. |
 | Repertoires | `pgnTree.ts`, `pgn.ts`, `chapterEdit.ts`, `addToRepertoire.ts`, `useStudies.ts`, `studyStore.ts` | PGN → tree → lines. `useStudies` owns every change. `replaceTree` rewrites a chapter and keeps the progress of the lines that remain. |
 | Scheduling | `srs.ts`, `adapt.ts`, `clock.ts`, `stats.ts` | Fixed levels or FSRS. `clock.ts` freezes time during vacations. |
-| Probabilities | `weights.ts`, `coverage.ts`, `reach.ts` | Explorer client, line probability, coverage, how often a chapter comes up. |
+| Probabilities | `weights.ts`, `coverage.ts`, `reach.ts` | Explorer client, line probability, coverage, how the games are shared out. |
 | Engine | `engine.ts`, `localEngine.ts`, `engineCache.ts` | Lichess Cloud Eval first, then Stockfish on the device. `lookupEval` gives a position's score, `lookupPair` two that can be compared, `moveLoss` compares two moves. |
 | Background work | `studyJobs.ts`, `requestQueue.ts` | Fills in probabilities and scores. What the user is looking at goes first. |
 | Lichess sign-in | `lichessAuth.ts` | OAuth with PKCE. Lichess comes back to the app's address with `?code=…`, which `App.tsx` handles before drawing the first screen. |
@@ -60,13 +60,16 @@ it with simulated learners.
 **Coverage.** Walks a repertoire's lines as a tree. Opponent replies add up; alternatives
 of our own don't, and the best covered one counts.
 
-**How often a chapter comes up** (`reach.ts`). The coverage of a chapter says how much of it
-is prepared, but it shrinks as its lines get longer, so it can't compare chapters.
-What the overview shows and ranks is the share of games that get into the chapter: from the
-first reply no other chapter has or, if another repeats its moves, from the first point where
-its own lines part. It's worked out from the explorer data on the device, not stored. Chapters
-that split the replies between them add up to the whole. An introduction that repeats the
-others overlaps with them, on purpose.
+**Whose games they are** (`reach.ts`). Coverage shrinks as lines get longer, so it can't
+compare chapters or repertoires, and two that complete each other don't reach 100 %. The
+main figure is the share of games each one gets. All the repertoires with a colour are walked
+as one tree, joining lines that reach a
+position in another order, and each game goes to one owner: whoever has most of the lines at the last point
+where the game is still in the tree. So a mention of another chapter's moves doesn't take its
+games. Alternatives of our own share them equally, unless one has far fewer lines (an aside).
+Between chapters, games that leave where no chapter has over half of the lines belong to
+none, and the overview says how many. It's worked out from the explorer data on the device,
+not stored. Branches with under 0.1 % of the games aren't looked up any further.
 
 A line with a single move has no reply, so it has no probability (`hasReply`) and adds nothing.
 

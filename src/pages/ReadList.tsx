@@ -1,4 +1,4 @@
-import { EmptyState, StudyCard } from "../components/ui";
+import { EmptyState, StudyCard, TotalLines } from "../components/ui";
 import { useT } from "../i18n";
 import type { Study } from "../types";
 
@@ -27,6 +27,7 @@ export default function ReadList({
     <div className="page wide-page">
       <h2>{t("read.title")}</h2>
       <p className="muted">{t("read.subtitle")}</p>
+      <TotalLines studies={studies} />
       <div className="study-grid">
         {studies.map((s) => (
           <StudyCard key={s.id} study={s}>

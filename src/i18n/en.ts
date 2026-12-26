@@ -98,7 +98,7 @@ export default {
   "about.intro.body": "ChessReMind helps you memorise your chess openings and remember them when you play. It runs in your browser and works without a connection. An account is optional: it keeps your data safe and on all your devices. You can install it from the browser menu.",
   "about.repertoires.h": "Repertoires, chapters and lines",
   "about.repertoires.body":
-    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.\nA repertoire with several chapters opens on all of them, as a board each, with the position it's about, or ordered by probability. Each one shows what you've learned, the lines due and its probability: the share of games that its lines follow to the end. The colours are the levels of its lines.",
+    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.\nA repertoire with several chapters opens on all of them, as a board each, with the position it's about, or ordered by probability. Each one shows what you've learned, the lines due and its probability: the share of your games that go to it. The colours are the levels of its lines.",
   "about.method.h": "Memorisation method",
   "about.method.body":
     "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had. It aims for you to remember 90% of lines on their date; after 100 reviews it also adapts the waits to your own memory.\nA line counts as retained when its next review is a month or more away. These are your levels:",
@@ -119,7 +119,7 @@ export default {
     "ChessReMind fetches your games from Lichess and Chess.com, or you can add them by hand, and compares them with your repertoires. If you leave your repertoire from move 3 on, it's a deviation; before that, it's treated as a different opening. Only the game types chosen for each repertoire are compared.\n“Fix mistakes” takes you back to those positions without telling you what you played.",
   "about.weights.h": "Probabilities and coverage",
   "about.weights.body":
-    "The probability of a line is how often your opponents would play all its moves, assuming you play yours. It's the product of how often each of their moves is chosen, according to master games (GM) or Lichess players filtered to your taste.\nCoverage adds up the lines of a repertoire: the share of games it follows to the end of your preparation. If you have several options of your own, only the best covered counts.\nThe figure of a chapter is different: the share of games that get into it, whether or not they follow a line to the end. So a chapter isn't worth less for having longer lines, and chapters can be compared. If two repeat the same moves, as an introduction does, those games count in both.\nA line with no opponent's moves has no probability: it only depends on you.\n“No games” means nobody in that database played it. A dash means it hasn't been looked up yet.\nThese figures need a connection to Lichess, in Settings → Statistics. It's kept on each device and never synced.\nThe most common lines are looked up first, and numbers appear while the rest are looked up. Once a line comes up in fewer than 1 in 10,000 games, the rest of it isn't looked up, and it adds nothing to the coverage.",
+    "The probability of a line is how often your opponents would play all its moves, assuming you play yours. It's the product of how often each of their moves is chosen, according to master games (GM) or Lichess players filtered to your taste.\nEach repertoire and each chapter shows what share of all your games with that colour it gets, whether or not they follow a line to the end. So they can be compared. Each game counts once: if several repeat the same moves, it goes to the one with the most lines at that point. The repertoires with one colour add up to 100% if you answer every first move by the opponent.\nBelow it you see how many of those games your lines follow to the end. It's normal for this to be lower the longer the lines are. If you have several options of your own, only the best covered counts.\nA line with no opponent's moves has no probability: it only depends on you.\n“No games” means nobody in that database played it. A dash means it hasn't been looked up yet.\nThese figures need a connection to Lichess, in Settings → Statistics. It's kept on each device and never synced.\nThe most common lines are looked up first, and numbers appear while the rest are looked up. Once a line comes up in fewer than 1 in 10,000 games, the rest of it isn't looked up, and it adds nothing to the coverage.",
   "about.eval.h": "Stockfish scores",
   "about.eval.body":
     "They come from the analyses stored on Lichess. If it hasn't analysed a position, a light version of Stockfish works it out on your device: it's less deep, but plenty for an opening. ChessReMind asks Lichess again after a month. You can turn this off in Settings → Practice.\n+ is better for White and − for Black, in pawns; #3 is mate in three.",
@@ -217,7 +217,9 @@ export default {
   "chapters.due": "{n} line due|{n} lines due",
   "chapters.unknown": "Their probabilities aren't known yet.",
   "chapters.likelyHelp":
-    "GM and Lichess: in what share of all your games you'll get into each chapter. Chapters that repeat the same moves count the same games.",
+    "GM and Lichess: what share of all your games goes to each chapter. Each game counts once.",
+  "chapters.rest":
+    "Another {pct} leave earlier, at moves that several chapters share.",
   "lines.pause": "Pause this line",
   "lines.resume": "Resume this line",
   "lines.paused": "Paused",
@@ -293,8 +295,18 @@ export default {
   "weights.showDetail": "See where this comes from",
   "wdb.label": "White wins {w}%, draws {d}%, Black wins {b}%",
   "reach.label": "You'll get here in:",
-  "coverage.label": "Coverage:",
-  "coverage.help": "Share of games that your lines follow all the way to the end",
+  "reach.help":
+    "Share of all your games with this colour that go to this repertoire. Each game counts once",
+  "coverage.label":
+    "Of those, followed to the end:",
+  "total.white":
+    "With White, your repertoires add up to:",
+  "total.black":
+    "With Black, your repertoires add up to:",
+  "total.help":
+    "What's missing up to 100% are first moves by the opponent that your repertoires don't answer",
+  "coverage.help":
+    "Share of those games that your lines follow all the way to the end",
   "jobs.weights": "Looking up probabilities: {done}/{total}",
   "jobs.evals": "Looking up Stockfish scores: {done}/{total}",
   "jobs.noToken":

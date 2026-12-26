@@ -6,7 +6,7 @@ import { updateSettings, useSettings } from "../settings";
 import type { Line, Study } from "../types";
 import { orderedLines, type StudyActions } from "../useStudies";
 import { ChapterOverview } from "./ChapterOverview";
-import { BackButton, CoverageLine, JobsLine, LineText, ReachLine, Segmented, toast } from "./ui";
+import { BackButton, JobsLine, LineText, Segmented, ShareLines, toast } from "./ui";
 
 // Chapter choice + list of its lines: the common body of Practice and Read.
 // The chapter is part of the address: "#practice/<study>/<chapter>".
@@ -102,8 +102,7 @@ export function ChapterLines({
       )}
 
       {toolbar(chapter)}
-      {hasOverview(study) && <ReachLine study={study} chapterIdx={chapter} />}
-      <CoverageLine study={study} chapterIdx={chapter} />
+      <ShareLines study={study} chapterIdx={hasOverview(study) ? chapter : undefined} />
       <JobsLine study={study} />
 
       <label className="row line-order">

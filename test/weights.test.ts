@@ -14,7 +14,7 @@ import {
   traceWeight,
   type ExplorerData,
 } from "../src/weights";
-import { reach } from "../src/reach";
+import { shareOut } from "../src/reach";
 import { itemsFrom, lineItems, onlyDue, orderedLines } from "../src/useStudies";
 import type { Line } from "../src/types";
 import { json, makeStudy, sans } from "./helpers";
@@ -75,43 +75,72 @@ it("a line without opponent's moves has no probability, and adds nothing", () =>
   expect(coverage(lines.filter((l) => l.moves.length === 1), "white", "gm")).toBeNull();
 });
 
-describe("how often a chapter comes up", () => {
+describe("whose games they are", () => {
   const start = makeStudy("1. d4 Nf6 2. Bg5 e6 3. e4 h6").lines[0].moves;
   const db = new Map([
     [start[1].fenBefore, data(100, { Nf6: 60, d5: 40 })],
     [start[3].fenBefore, data(100, { e6: 50, c5: 30, g6: 15, b6: 5 })],
     [start[5].fenBefore, data(100, { h6: 80, Be7: 20 })],
   ]);
-  const of = (chapters: string[], known = db) => {
-    const { lines } = makeStudy(chapters);
-    return chapters.map((_, i) => {
-      const mine = (l: { chapterIdx: number }) => l.chapterIdx === i;
-      const r = reach(lines.filter(mine), lines.filter((l) => !mine(l)), "white", (f) => known.get(f));
-      return "pct" in r ? r.pct && Math.round(r.pct * 100) / 100 : "missing";
+  // [share of the games, share followed to the end] of each PGN.
+  const of = (pgns: string[], always = false, known = db) => {
+    const { lines } = makeStudy(pgns);
+    for (const l of lines) l.weight = traceWeight(traceLine(l.moves, "b", (f) => known.get(f)));
+    const r = shareOut(lines, (l) => l.chapterIdx, {
+      orientation: "white", source: "gm", look: (f) => known.get(f), always });
+    if (r.missing) return "missing";
+    const round = (n: number) => Math.round(n * 100) / 100;
+    return pgns.map((_, i) => {
+      const s = r.of.get(i);
+      return s ? [round(s.games), round(s.toEnd)] : null;
     });
   };
-  const long = "4. Bxf6 Qxf6 5. Nc3 d6 6. Qd2 g5 7. O-O-O Bg7";
 
-  it("doesn't depend on how long its lines are, and adds up", () => {
-    const chapters = ["1. d4 Nf6 2. Bg5 g6 (2... b6)", `1. d4 Nf6 2. Bg5 e6 3. e4 h6 ${long}`,
-      "1. d4 Nf6 2. Bg5 e6 3. e4 Be7", "1. d4 Nf6 2. Bg5 c5"];
-    expect(of(chapters)).toEqual([12, 24, 6, 18]); // of the 60 with 1... Nf6
-    expect(of([chapters[0], "1. d4 Nf6 2. Bg5 e6 3. e4 h6", ...chapters.slice(2)])[1]).toBe(24);
+  it("adds up to 100 % between repertoires that answer everything, however long they are", () => {
+    expect(of(["1. d4 Nf6 2. Bg5 e6 3. e4 h6", "1. d4 d5 2. Nf3"], true)).toEqual([[60, 24], [40, 40]]);
+    expect(of(["1. d4 Nf6 2. Bg5 e6"], true)).toEqual([[60, 30]]); // the other 40: no answer
   });
 
-  it("isn't changed by an aside of one move, nor by an introduction repeating the others", () => {
-    const intro = "1. d4 (1. g3) 1... Nf6 2. Bg5 e6 (2... c5) (2... g6)";
-    expect(of([intro, "1. d4 Nf6 2. Bg5 e6 3. e4 h6 (3... Be7)", "1. d4 Nf6 2. Bg5 c5"])).toEqual([57, 30, 18]);
+  it("isn't changed by mentioning in passing what another one is about", () => {
+    const main = "1. d4 Nf6 2. Bg5 e6 (2... c5) (2... g6)";
+    expect(of([main, "1. d4 d5 (1... Nf6 2. Bg5 e6)"], true)).toEqual([[60, 57], [40, 40]]);
+    const more = "1. d4 Nf6 2. Bg5 e6 (2... c5) (2... g6) (2... d6) (2... h6)";
+    expect(of([more, "1. d4 d5 (1... Nf6 2. Nf3 e6)"], true)).toEqual([[60, 57], [40, 40]]);
   });
 
-  it("counts our own alternatives once", () => {
-    expect(of(["1. d4 Nf6 (1... d5) 2. Bg5 (2. c4 e6)"])[0]).toBe(100);
-    expect(of(["1. d4 (1. g3) 1... Nf6", "1. d4 d5"])).toEqual([60, 40]);
+  it("shares out the games between chapters, and those that none has go to none", () => {
+    const chapters = ["1. d4 Nf6 2. Bg5 g6", "1. d4 Nf6 2. Bg5 e6 3. e4 h6", "1. d4 Nf6 2. Bg5 e6 3. e4 Be7"];
+    expect(of(chapters)).toEqual([[9, 9], [24, 24], [6, 6]]);
+  });
+
+  it("shares the games equally between real alternatives of our own", () => {
+    expect(of(["1. d4 Nf6 2. Bg5", "1. d4 Nf6 2. c4"], true)).toEqual([[30, 30], [30, 30]]);
+  });
+
+  it("doesn't count as followed to the end what only another one ends", () => {
+    expect(of(["1. d4 Nf6", "1. d4 Nf6 2. Bg5 e6 (2... c5)"], true)).toEqual([null, [60, 48]]);
+  });
+
+  it("counts the best covered of our own options, even an aside", () => {
+    const long = "3. e4 h6 (3... a6) (3... b6) (3... c6) (3... d6)";
+    expect(of([`1. d4 Nf6 2. Bg5 (2. Nf3) 2... e6 ${long}`, "1. d4 Nf6 2. Bg5 c5"])[0]).toEqual([42, 42]);
+  });
+
+  it("recognises a position reached in another order", () => {
+    const { moves } = makeStudy("1. d4 d5 2. Nf3 Nf6 3. e3 e6").lines[0];
+    const known = new Map(db).set(moves[3].fenBefore, data(100, { Nf6: 50, c5: 50 }))
+      .set(moves[5].fenBefore, data(100, { e6: 80, c5: 20 }));
+    const other = makeStudy("1. d4 Nf6 2. Nf3 d5 3. e3 e6").lines[0].moves;
+    known.set(other[3].fenBefore, data(100, { d5: 40, e6: 60 }));
+    // The second one's own order isn't played: 1... Nf6 goes to 2. Bg5.
+    const main = "1. d4 Nf6 2. Bg5 e6 (2... c5) (2... g6) (2... b6) (2... d6)";
+    expect(of([main, "1. d4 d5 2. Nf3 c5 (2... Nf6 3. e3 c5)", "1. d4 Nf6 2. Nf3 d5 3. e3 e6"], false, known))
+      .toEqual([[60, 60], [24, 24], [16, 16]]);
   });
 
   it("tells unknown, never and not up to the opponent apart", () => {
-    expect(of(["1. d4 Nf6", "1. d4 d5"], new Map())).toEqual(["missing", "missing"]);
-    expect(of(["1. d4 a5", "1. g3"])).toEqual([0, null]);
+    expect(of(["1. d4 Nf6", "1. d4 d5"], true, new Map())).toBe("missing");
+    expect(of(["1. d4 a5", "1. g3"])).toEqual([[0, 0], null]);
   });
 });
 

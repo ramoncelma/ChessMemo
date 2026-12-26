@@ -4,7 +4,7 @@ import { formatPct } from "../coverage";
 import { typicalMove } from "../divergence";
 import { useT } from "../i18n";
 import { updateSettings, useSettings } from "../settings";
-import { useReach } from "../reach";
+import { chapterKey, useShares } from "../reach";
 import { getRetainedLevel } from "../srs";
 import type { Study } from "../types";
 import { lineItems, onlyDue } from "../useStudies";
@@ -26,7 +26,8 @@ export function ChapterOverview({
 }) {
   const t = useT();
   const { chapterView, weightRankingSource: main } = useSettings();
-  const likely = useReach(study);
+  const shares = useShares(study.orientation, "chapter");
+  const whole = useShares(study.orientation, "study");
   const retained = getRetainedLevel();
   const about = useMemo(
     () =>
@@ -43,9 +44,28 @@ export function ChapterOverview({
     [study, retained],
   );
   // Null when nothing is known yet, which isn't the same as 0 %.
-  const chapters = about.map((c, i) => ({ ...c, likely: likely[i] }));
+  const of = (s: (typeof SOURCES)[number], idx: number) =>
+    shares[s]?.get(chapterKey(study.id, idx))?.games ?? null;
+  const chapters = about.map((c) => ({
+    ...c,
+    likely: { gm: of("gm", c.idx), lichess: of("lichess", c.idx) },
+  }));
   type Chapter = (typeof chapters)[number];
   const known = chapters.some((c) => c.likely.gm !== null || c.likely.lichess !== null);
+
+  // Games that leave the repertoire before a chapter begins, at moves that several share.
+  const rest = SOURCES.flatMap((s) => {
+    const total = whole[s]?.get(study.id)?.games;
+    if (total === undefined || !shares[s]) return [];
+    const left = total - chapters.reduce((sum, c) => sum + (c.likely[s] ?? 0), 0);
+    return left >= 0.5 ? [`${t(`source.${s}.short`)} ${formatPct(left)}`] : [];
+  });
+  const help = (
+    <p className="muted small">
+      {t(known ? "chapters.likelyHelp" : "chapters.unknown")}
+      {rest.length > 0 && ` ${t("chapters.rest", { pct: rest.join(" · ") })}`}
+    </p>
+  );
 
   const figures = (c: Chapter, sources: readonly (typeof SOURCES)[number][]) =>
     sources.map((s) => {
@@ -75,7 +95,7 @@ export function ChapterOverview({
   if (chapterView === "boards")
     return (
       <>
-        {known && <p className="muted small">{t("chapters.likelyHelp")}</p>}
+        {known && help}
         <div className="chapter-boards">
           {chapters.map((c) => (
             <button key={c.idx} className="chapter-board" onClick={() => onPick(c.idx)}>
@@ -114,7 +134,7 @@ export function ChapterOverview({
         options={SOURCES.map((s) => ({ value: s, label: t(`source.${s}.short`) }))}
         onChange={(weightRankingSource) => updateSettings({ weightRankingSource })}
       />
-      <p className="muted small">{t(known ? "chapters.likelyHelp" : "chapters.unknown")}</p>
+      {help}
       <div className="chapter-ranking">
         {ranked.map((c) => {
           const pct = c.likely[main];

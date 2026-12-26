@@ -61,6 +61,28 @@ test("after a line comes the next one of the chapter, and closing goes back to i
   await expect(page.getByLabel("Chapter", { exact: true })).toHaveValue("1");
 });
 
+test("repertoires that complete each other add up to 100 %", async ({ page }) => {
+  await page.route("https://explorer.lichess.org/**", (route) => {
+    const start = new URL(route.request().url()).searchParams.get("fen")!.includes("/3P4/8/PPP1PPPP/RNBQKBNR b");
+    const move = (san: string, white: number) => ({ uci: "", san, white, draws: 0, black: 0 });
+    const moves = start ? [move("Nf6", 60), move("d5", 40)] : [move("e6", 50), move("c5", 50)];
+    return route.fulfill({
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ white: 100, draws: 0, black: 0, moves, topGames: [], recentGames: [] }),
+    });
+  });
+  await page.addInitScript(() => localStorage.setItem("chessmemo.lichessToken", "lio_test"));
+  await importPgn(page, "1. d4 Nf6 2. Bg5 e6", "Trompowsky");
+  await importPgn(page, "1. d4 d5 2. Nf3", "Colle");
+  await page.goto("./#practice");
+  await expect(page.getByText("With White, your repertoires add up to: GM 100.0% · Lichess 100.0%")).toBeVisible();
+  const card = page.locator(".study-card", { hasText: "Trompowsky" });
+  await expect(card).toContainText("You'll get here in: GM 60.0% · Lichess 60.0%");
+  await expect(card).toContainText("Of those, followed to the end: GM 50.0% · Lichess 50.0%");
+  await expect(page.locator(".study-card", { hasText: "Colle" })).toContainText("GM 40.0% · Lichess 40.0%");
+});
+
 test("back goes up one level at a time", async ({ page }) => {
   await importPgn(page);
   await page.goto("./#read");

@@ -1,13 +1,12 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { coverage, formatPct } from "../coverage";
+import { formatPct } from "../coverage";
 import { levelInterval, levelName, useT, type Key } from "../i18n";
 import { retention } from "../stats";
-import { coverageReady, explorerAuthFailed, getJobStatus } from "../studyJobs";
-import type { Line, Study } from "../types";
+import { explorerAuthFailed, getJobStatus } from "../studyJobs";
+import type { Line, Orientation, Study } from "../types";
 import { useJobs } from "../useStudies";
 import { connectLichess } from "../lichessAuth";
-import { useReach } from "../reach";
-import type { Source } from "../weights";
+import { chapterKey, endShare, useShares, type BySource, type Share } from "../reach";
 import { getLichessToken } from "../settings";
 import { Icon } from "./Icon";
 
@@ -221,12 +220,18 @@ export function LevelBar({ lines }: { lines: Line[] }) {
   );
 }
 
-// "Coverage: GM 9.6% (1 in 10) · Lichess 4.4% (1 in 23)"
-function Shares({ label, help, of }: { label: Key; help: Key; of: (s: Source) => number | null }) {
+// "You'll get here in: GM 60.7% (1 in 2) · Lichess 47.2% (1 in 2)"
+function Percentages(props: {
+  label: Key;
+  help: Key;
+  of: BySource<number | null>;
+  oneIn?: boolean;
+}) {
+  const { label, help, of, oneIn } = props;
   const t = useT();
   const parts = (["gm", "lichess"] as const).flatMap((src) => {
-    const pct = of(src);
-    return pct ? [{ src, pct }] : [];
+    const pct = of[src];
+    return pct === null ? [] : [{ src, pct }];
   });
   if (parts.length === 0) return null;
   return (
@@ -235,34 +240,59 @@ function Shares({ label, help, of }: { label: Key; help: Key; of: (s: Source) =>
       {parts.map(({ src, pct }, i) => (
         <span key={src}>
           {i > 0 && " · "}
-          {t(`source.${src}.short`)} <strong>{formatPct(pct)}</strong> (
-          {t("weights.oneIn", { n: Math.max(1, Math.round(100 / pct)) })})
+          {t(`source.${src}.short`)} <strong>{formatPct(pct)}</strong>
+          {oneIn && pct > 0 && pct < 35 && ` (${t("weights.oneIn", { n: Math.round(100 / pct) })})`}
         </span>
       ))}
     </p>
   );
 }
 
-export function CoverageLine({ study, chapterIdx }: { study: Study; chapterIdx?: number }) {
-  useJobs();
-  if (!coverageReady(study)) return null;
-  const lines =
-    chapterIdx === undefined
-      ? study.lines
-      : study.lines.filter((l) => l.chapterIdx === chapterIdx);
+// How many of the user's games a repertoire or a chapter gets, and how many of those it
+// follows to the end.
+export function ShareLines({ study, chapterIdx }: { study: Study; chapterIdx?: number }) {
+  const whole = chapterIdx === undefined;
+  const all = useShares(study.orientation, whole ? "study" : "chapter");
+  const key = whole ? study.id : chapterKey(study.id, chapterIdx);
+  const share = { gm: all.gm?.get(key), lichess: all.lichess?.get(key) };
   return (
-    <Shares
-      label="coverage.label"
-      help="coverage.help"
-      of={(src) => coverage(lines, study.orientation, src)}
-    />
+    <>
+      <Percentages
+        label="reach.label"
+        help={whole ? "reach.help" : "chapters.likelyHelp"}
+        of={{ gm: share.gm?.games ?? null, lichess: share.lichess?.games ?? null }}
+        oneIn
+      />
+      <Percentages
+        label="coverage.label"
+        help="coverage.help"
+        of={{
+          gm: endShare(study, "gm", share.gm),
+          lichess: endShare(study, "lichess", share.lichess),
+        }}
+      />
+    </>
   );
 }
 
-export function ReachLine({ study, chapterIdx }: { study: Study; chapterIdx: number }) {
-  const all = useReach(study);
+// What the repertoires with one colour add up to. With only one, its card says it.
+export function TotalLines({ studies }: { studies: Study[] }) {
+  return (["white", "black"] as const).map(
+    (side) =>
+      studies.filter((s) => s.orientation === side).length > 1 && <Total key={side} side={side} />,
+  );
+}
+
+function Total({ side }: { side: Orientation }) {
+  const all = useShares(side, "study");
+  const sum = (shares: Map<string, Share> | null) =>
+    shares && Math.min(100, [...shares.values()].reduce((n, s) => n + s.games, 0));
   return (
-    <Shares label="reach.label" help="chapters.likelyHelp" of={(s) => all[chapterIdx]?.[s] ?? null} />
+    <Percentages
+      label={`total.${side}`}
+      help="total.help"
+      of={{ gm: sum(all.gm), lichess: sum(all.lichess) }}
+    />
   );
 }
 
@@ -341,7 +371,7 @@ export function StudyCard({ study, children }: { study: Study; children: ReactNo
         </div>
       </div>
       <LevelBar lines={study.lines} />
-      <CoverageLine study={study} />
+      <ShareLines study={study} />
       <JobsLine study={study} />
       {children}
     </section>
