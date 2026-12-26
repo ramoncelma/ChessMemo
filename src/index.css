@@ -15,7 +15,8 @@
   --muted: #5d5f66;
   --accent: #2b4fd8;
   --on-accent: #ffffff;
-  --hero: #2b4fd8;
+  --hero: #dfdfdb;
+  --hero-square: rgb(0 0 0 / 0.07);
   --good: #17793b;
   --bad: #c62641;
   --warn: #8a5300;
@@ -40,7 +41,8 @@
   --muted: #a5a8b1;
   --accent: #94abff;
   --on-accent: #10132a;
-  --hero: #2c469f;
+  --hero: #2c2e34;
+  --hero-square: rgb(255 255 255 / 0.07);
   --good: #58cf7d;
   --bad: #ff7d92;
   --warn: #f3c35f;
@@ -689,16 +691,15 @@ details summary {
   gap: 10px;
   min-width: 0;
 }
-/* What to do today. The squares are a corner of a board. */
+/* What to do today. The squares are a corner of a board. In greys: blue is for buttons. */
 .dash-grid > .hero {
   gap: 14px;
   padding: 22px 20px 20px;
   border-radius: var(--radius);
   background:
     linear-gradient(to right, var(--hero) 40%, transparent 130%),
-    repeating-conic-gradient(rgb(255 255 255 / 0.2) 0 25%, transparent 0 50%) right top / 88px 88px,
+    repeating-conic-gradient(var(--hero-square) 0 25%, transparent 0 50%) right top / 88px 88px,
     var(--hero);
-  color: #fff;
 }
 .hero-count {
   display: flex;
@@ -713,20 +714,6 @@ details summary {
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
-}
-.hero button.big {
-  border-color: transparent;
-  background: #fff;
-  color: #1b3189;
-  font-weight: 650;
-}
-.hero button.big:disabled {
-  opacity: 1;
-  background: rgb(255 255 255 / 0.18);
-  color: #fff;
-}
-.hero :focus-visible {
-  outline-color: #fff;
 }
 .stats {
   display: grid;
@@ -753,7 +740,7 @@ details summary {
 .stats dd {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
   font-size: 1.6rem;
   font-weight: 700;
@@ -761,7 +748,7 @@ details summary {
   font-variant-numeric: tabular-nums;
 }
 .stats .icon {
-  color: #e8590c;
+  color: var(--muted);
 }
 
 .forecast {

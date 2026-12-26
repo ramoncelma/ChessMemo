@@ -113,7 +113,7 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
               </select>
             )}
             <button
-              className="big"
+              className="primary big"
               disabled={due === 0}
               onClick={() => onStartLines(onlyDue(inScope.flatMap((s) => lineItems(s))))}
             >
@@ -122,7 +122,7 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
           </section>
 
           <dl className="stats">
-            {stat(`${currentStreak(log)}`, "dash.dayStreak", <Icon name="flame" size={20} />)}
+            {stat(`${currentStreak(log)}`, "dash.dayStreak", <Icon name="streak" size={20} />)}
             {stat(acc === null ? "—" : `${acc}%`, "dash.accuracy")}
             {stat(`${r.retainedPct}%`, "dash.retained")}
           </dl>
