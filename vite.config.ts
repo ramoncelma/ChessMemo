@@ -12,6 +12,7 @@ const CSP = {
   "default-src": ["'none'"],
   "script-src": ["'self'"],
   "style-src": ["'self'", "'unsafe-inline'"], // the board library sets inline styles
+  "font-src": ["'self'"],
   "img-src": ["'self'", "data:", "https://cdn.jsdelivr.net"],
   "connect-src": [
     "'self'",
@@ -71,6 +72,7 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        globPatterns: ["**/*.{js,css,html,woff2}"],
         // These are pages of their own, not screens of the app.
         navigateFallbackDenylist: [/^\/auth\//, /^\/api\//, /^\/privacy/],
         importScripts: ["reminder-sw.js"], // daily reminder, in public/

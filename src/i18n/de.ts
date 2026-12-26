@@ -13,7 +13,7 @@ export default {
   "common.startingPosition": "Ausgangsstellung",
   "common.allRepertoires": "Alle Repertoires",
   "dash.subtitle": "Dein Eröffnungstrainer",
-  "dash.linesToReview": "Linien zu wiederholen",
+  "dash.linesToReview": "Linie zu wiederholen|Linien zu wiederholen",
   "dash.accuracy": "Genauigkeit",
   "dash.dayStreak": "Tage in Folge",
   "dash.retained": "gemerkt",

@@ -13,7 +13,7 @@ export default {
   "common.startingPosition": "Starting position",
   "common.allRepertoires": "All repertoires",
   "dash.subtitle": "Your opening trainer",
-  "dash.linesToReview": "lines to review",
+  "dash.linesToReview": "line to review|lines to review",
   "dash.accuracy": "accuracy",
   "dash.dayStreak": "day streak",
   "dash.retained": "retained",

@@ -3,7 +3,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon, type IconName } from "./components/Icon";
 import { SyncBanner, UpdateBanner } from "./components/Banners";
 import { listPath } from "./components/ChapterLines";
-import { toast, Toasts } from "./components/ui";
+import { Logo, toast, Toasts } from "./components/ui";
 import { I18nContext, loadT, useT, type Key, type TFn } from "./i18n";
 import { finishLichessLogin, type LoginResult } from "./lichessAuth";
 import { Dashboard } from "./pages/Dashboard";
@@ -67,7 +67,7 @@ export default function App() {
       document.documentElement.dataset.theme = mode;
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", mode === "dark" ? "#0f141a" : "#f3f5f8");
+        ?.setAttribute("content", mode === "dark" ? "#121316" : "#f5f5f3");
     };
     apply();
     dark.addEventListener("change", apply);
@@ -308,6 +308,10 @@ function Nav({ tab, onOpen }: { tab: Tab; onOpen: (t: Tab) => void }) {
     <>
       {more && <div className="nav-backdrop" onClick={() => setMore(false)} />}
       <nav className={`tabbar ${more ? "open" : ""}`} aria-label={t("nav.label")}>
+        <div className="nav-brand" aria-hidden="true">
+          <Logo />
+          ChessReMind
+        </div>
         {TABS.map(item)}
         <button
           className={`more-btn ${more || !MAIN.includes(tab) ? "active" : ""}`}

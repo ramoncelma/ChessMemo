@@ -51,7 +51,7 @@ export function Practice(props: Props) {
 
   const due = onlyDue(studies.flatMap((s) => lineItems(s)));
   return (
-    <div className="page">
+    <div className="page wide-page">
       <h2>{t("practice.title")}</h2>
       <button
         className="primary big"
@@ -62,14 +62,16 @@ export function Practice(props: Props) {
           ? t("practice.allCaught")
           : t("practice.reviewAllDue", { n: due.length })}
       </button>
-      {studies.map((s) => (
-        <StudyCard key={s.id} study={s}>
-          <Modes {...props} study={s} items={lineItems(s)} />
-          <button className="link" onClick={() => go("practice", ...listPath(s))}>
-            {t("practice.chooseLines")} →
-          </button>
-        </StudyCard>
-      ))}
+      <div className="study-grid">
+        {studies.map((s) => (
+          <StudyCard key={s.id} study={s}>
+            <Modes {...props} study={s} items={lineItems(s)} />
+            <button className="link" onClick={() => go("practice", ...listPath(s))}>
+              {t("practice.chooseLines")} →
+            </button>
+          </StudyCard>
+        ))}
+      </div>
     </div>
   );
 }

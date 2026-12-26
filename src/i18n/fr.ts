@@ -13,7 +13,7 @@ export default {
   "common.startingPosition": "Position de départ",
   "common.allRepertoires": "Tous les répertoires",
   "dash.subtitle": "Votre entraîneur d'ouvertures",
-  "dash.linesToReview": "lignes à réviser",
+  "dash.linesToReview": "ligne à réviser|lignes à réviser",
   "dash.accuracy": "précision",
   "dash.dayStreak": "jours d'affilée",
   "dash.retained": "retenues",

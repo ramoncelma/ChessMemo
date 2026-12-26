@@ -13,7 +13,7 @@ export default {
   "common.startingPosition": "Posició inicial",
   "common.allRepertoires": "Tots els repertoris",
   "dash.subtitle": "El teu entrenador d'obertures",
-  "dash.linesToReview": "línies per repassar",
+  "dash.linesToReview": "línia per repassar|línies per repassar",
   "dash.accuracy": "precisió",
   "dash.dayStreak": "dies seguits",
   "dash.retained": "retingudes",

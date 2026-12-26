@@ -13,7 +13,7 @@ export default {
   "common.startingPosition": "Posição inicial",
   "common.allRepertoires": "Todos os repertórios",
   "dash.subtitle": "O teu treinador de aberturas",
-  "dash.linesToReview": "linhas para rever",
+  "dash.linesToReview": "linha para rever|linhas para rever",
   "dash.accuracy": "precisão",
   "dash.dayStreak": "dias seguidos",
   "dash.retained": "retidas",

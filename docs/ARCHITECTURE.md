@@ -262,5 +262,9 @@ with the new address, a button to download the repertoires still in that browser
 file, and a service worker that makes installed copies of the old app show it. That worker
 deletes the app's offline files, never what the user stored.
 
+The typeface is Geist (`src/fonts/`, Open Font License), served from our own site so that no
+other host is contacted. It's only the Latin part, which covers the six languages; other
+alphabets use the device's font.
+
 The CSP is added by a small plugin in `vite.config.ts`, only in production builds;
 `public/_headers` adds what a `<meta>` tag can't.

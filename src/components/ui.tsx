@@ -11,6 +11,16 @@ import type { Source } from "../weights";
 import { getLichessToken } from "../settings";
 import { Icon } from "./Icon";
 
+export function Logo() {
+  const base = import.meta.env.BASE_URL;
+  return (
+    <>
+      <img className="logo logo-light" src={`${base}logo-light.png`} alt="" />
+      <img className="logo logo-dark" src={`${base}logo-dark.png`} alt="" />
+    </>
+  );
+}
+
 export function BackButton({ onClick, label }: { onClick: () => void; label?: string }) {
   const t = useT();
   return (

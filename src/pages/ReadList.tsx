@@ -24,19 +24,21 @@ export default function ReadList({
       />
     );
   return (
-    <div className="page">
+    <div className="page wide-page">
       <h2>{t("read.title")}</h2>
       <p className="muted">{t("read.subtitle")}</p>
-      {studies.map((s) => (
-        <StudyCard key={s.id} study={s}>
-          <div className="practice-modes">
-            <button className="primary" onClick={() => onRead(s.id)}>
-              {t("read.chapters")}
-            </button>
-            <button onClick={() => onExplore(s.id, [])}>{t("nav.explorer")}</button>
-          </div>
-        </StudyCard>
-      ))}
+      <div className="study-grid">
+        {studies.map((s) => (
+          <StudyCard key={s.id} study={s}>
+            <div className="practice-modes">
+              <button className="primary" onClick={() => onRead(s.id)}>
+                {t("read.chapters")}
+              </button>
+              <button onClick={() => onExplore(s.id, [])}>{t("nav.explorer")}</button>
+            </div>
+          </StudyCard>
+        ))}
+      </div>
     </div>
   );
 }

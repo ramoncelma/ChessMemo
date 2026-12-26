@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "../components/Icon";
-import { LevelBadge, LevelDot, LineText } from "../components/ui";
+import { LevelBadge, LevelDot, LineText, Logo } from "../components/ui";
 import { levelInterval, levelName, useT, type Key } from "../i18n";
 import { accuracy, currentStreak, dueCount, forecast, linesDueOnDay, retention } from "../stats";
 import { loadReviewLog, type ReviewEntry } from "../storage";
@@ -32,25 +32,42 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
   const due = dueCount(inScope);
   const acc = accuracy(lines);
   const r = retention(lines);
-  const base = import.meta.env.BASE_URL;
   const weekday = new Intl.DateTimeFormat(t.lang, { weekday: "short" });
   const picked = selDay === null ? [] : linesDueOnDay(inScope, selDay);
 
   const card = (tab: Tab, icon: IconName, title: Key, sub: Key) => (
     <button className="box-card" onClick={() => onOpen(tab)}>
       <span className="box-icon">
-        <Icon name={icon} size={28} />
+        <Icon name={icon} size={24} />
       </span>
       <span className="box-title">{t(title)}</span>
       <span className="box-sub">{t(sub)}</span>
     </button>
   );
 
+  const stat = (value: string, label: Key, icon?: ReactNode) => (
+    <div>
+      <dt>{t(label)}</dt>
+      <dd>
+        {icon}
+        {value}
+      </dd>
+    </div>
+  );
+
+  const signIn = !getAccount() && (
+    <section className="study-card sign-in-card">
+      <p className="muted small">
+        {t("account.help")} <PrivacyLink />
+      </p>
+      <GoogleButton />
+    </section>
+  );
+
   return (
-    <div className="page">
+    <div className={`page ${studies.length > 0 ? "wide-page" : ""}`}>
       <header className="dash-header">
-        <img className="logo logo-light" src={`${base}logo-light.png`} alt="" />
-        <img className="logo logo-dark" src={`${base}logo-dark.png`} alt="" />
+        <Logo />
         <div>
           <h1 className="brand">ChessReMind</h1>
           <p className="muted small">{t("dash.subtitle")}</p>
@@ -59,68 +76,58 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
 
       {vacation && <p className="banner info">{t("dash.vacation")}</p>}
 
-      {!getAccount() && (
-        <section className="study-card sign-in-card">
-          <p className="muted small">
-            {t("account.help")} <PrivacyLink />
-          </p>
-          <GoogleButton />
-        </section>
-      )}
-
       {studies.length === 0 ? (
-        <section className="study-card welcome">
-          <h2>{t("welcome.title")}</h2>
-          <ol>
-            <li>{t("welcome.step1")}</li>
-            <li>{t("welcome.step2")}</li>
-            <li>{t("welcome.step3")}</li>
-          </ol>
-          <button className="primary big" onClick={() => onOpen("repertoire")}>
-            {t("welcome.action")}
-          </button>
-        </section>
-      ) : (
         <>
-          <button
-            className="primary big"
-            disabled={due === 0}
-            onClick={() => onStartLines(onlyDue(inScope.flatMap((s) => lineItems(s))))}
-          >
-            {due > 0 ? t("practice.reviewAllDue", { n: due }) : t("practice.allCaught")}
-          </button>
-
-          {studies.length > 1 && (
-            <select
-              className="select"
-              aria-label={t("common.repertoire")}
-              value={scope}
-              onChange={(e) => setScope(e.target.value)}
+          <section className="study-card welcome">
+            <h2>{t("welcome.title")}</h2>
+            <ol>
+              <li>{t("welcome.step1")}</li>
+              <li>{t("welcome.step2")}</li>
+              <li>{t("welcome.step3")}</li>
+            </ol>
+            <button className="primary big" onClick={() => onOpen("repertoire")}>
+              {t("welcome.action")}
+            </button>
+          </section>
+          {signIn}
+        </>
+      ) : (
+        <div className="dash-grid">
+          <section className="hero">
+            <p className="hero-count">
+              <strong>{due}</strong> <span>{t("dash.linesToReview", { n: due })}</span>
+            </p>
+            {studies.length > 1 && (
+              <select
+                className="select"
+                aria-label={t("common.repertoire")}
+                value={scope}
+                onChange={(e) => setScope(e.target.value)}
+              >
+                <option value="all">{t("common.allRepertoires")}</option>
+                {studies.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              className="big"
+              disabled={due === 0}
+              onClick={() => onStartLines(onlyDue(inScope.flatMap((s) => lineItems(s))))}
             >
-              <option value="all">{t("common.allRepertoires")}</option>
-              {studies.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          )}
+              {due > 0 ? t("practice.reviewAllDue", { n: due }) : t("practice.allCaught")}
+            </button>
+          </section>
 
-          <div className="stat-grid">
-            {[
-              [due, "dash.linesToReview"],
-              [acc === null ? "—" : `${acc}%`, "dash.accuracy"],
-              [`${currentStreak(log)}🔥`, "dash.dayStreak"],
-              [`${r.retainedPct}%`, "dash.retained"],
-            ].map(([v, label]) => (
-              <div key={label} className="stat-card">
-                <span className="stat-value">{v}</span>
-                <span className="muted small">{t(label as Key)}</span>
-              </div>
-            ))}
-          </div>
+          <dl className="stats">
+            {stat(`${currentStreak(log)}`, "dash.dayStreak", <Icon name="flame" size={20} />)}
+            {stat(acc === null ? "—" : `${acc}%`, "dash.accuracy")}
+            {stat(`${r.retainedPct}%`, "dash.retained")}
+          </dl>
 
-          <section>
+          <section className="dash-calendar">
             <h3 className="section-label">{t("dash.calendar")}</h3>
             <div className="forecast">
               {forecast(inScope).map((d, i) => (
@@ -167,7 +174,7 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
               ))}
           </section>
 
-          <section>
+          <section className="dash-levels">
             <h3 className="section-label">{t("dash.levels")}</h3>
             <div className="level-list">
               {r.levels.map((n, i) => (
@@ -182,7 +189,9 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
               ))}
             </div>
           </section>
-        </>
+
+          {signIn}
+        </div>
       )}
 
       <div className="box-grid">
