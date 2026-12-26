@@ -31,7 +31,33 @@ export default {
   "practice.againLines": "Practicar líneas de nuevo",
   "practice.positions": "Practicar posiciones",
   "practice.chooseLines": "Capítulos y líneas",
-  "practice.varsCount": "{learned}/{total} aprendidas",
+  "practice.varsCount": "{n}/{total} al día",
+  "practice.varsCountHelp":
+    "Líneas repasadas a las que aún no les toca otro repaso",
+  "plan.title":
+    "Paquete diario",
+  "plan.help":
+    "Reparte las líneas en paquetes, uno por día: primero los repasos que tocan y después líneas nuevas, empezando por las más probables. Las demás esperan su turno y no cuentan como pendientes.",
+  "plan.off":
+    "Sin paquetes: todo a la vez",
+  "plan.perDay":
+    "{n} líneas al día",
+  "plan.estimate":
+    "A este ritmo, habrás visto todas las líneas una vez en unos {time}. Las más probables, mucho antes.",
+  "plan.days":
+    "{n} día|{n} días",
+  "plan.months":
+    "{n} mes|{n} meses",
+  "plan.today":
+    "Practicar el paquete de hoy ({n})",
+  "plan.more":
+    "Otro paquete ({n})",
+  "plan.progress":
+    "Paquete de hoy: {done} de {total} hechas.",
+  "plan.change":
+    "Cambiar",
+  "plan.offer":
+    "¿Son demasiadas? Repártelas en paquetes diarios",
   "practice.linesCount":
     "{n} línea · juegas con {side}|{n} líneas · juegas con {side}",
   "practice.retainedPct": "{n}% retenidas",
@@ -100,13 +126,13 @@ export default {
   "about.intro.body": "ChessReMind te ayuda a memorizar tus aperturas de ajedrez y a recordarlas cuando juegas. Funciona en tu navegador, también sin conexión. La cuenta es opcional: guarda tus datos y los lleva a todos tus dispositivos. Puedes instalarla desde el menú del navegador.",
   "about.repertoires.h": "Repertorios, capítulos y líneas",
   "about.repertoires.body":
-    "Un repertorio es una apertura para un color, dividida en capítulos. Cada capítulo sale de un PGN con sus variantes.\nCada camino desde la primera jugada hasta el final de una variante es una línea. Lo que repasas son las líneas: cada una tiene su nivel, su fecha y su historial. Puedes pausar las que no quieras repasar.\nSi un capítulo viene de un estudio de Lichess, en «Repertorio → Gestionar» puedes traer lo que haya cambiado allí. Se conservan tu progreso y tus propios cambios, y una línea que ahora sea más larga vuelve a salir para repasar.\nUn repertorio con varios capítulos se abre mostrándolos todos, con un tablero para cada uno, en la posición de la que trata, u ordenados por probabilidad. Cada uno muestra lo que has aprendido, las líneas pendientes y su probabilidad: la parte de las partidas que sus líneas siguen hasta el final. Los colores son los niveles de sus líneas.",
+    "Un repertorio es una apertura para un color, dividida en capítulos. Cada capítulo sale de un PGN con sus variantes.\nCada camino desde la primera jugada hasta el final de una variante es una línea. Lo que repasas son las líneas: cada una tiene su nivel, su fecha y su historial. Puedes pausar las que no quieras repasar.\nSi un capítulo viene de un estudio de Lichess, en «Repertorio → Gestionar» puedes traer lo que haya cambiado allí. Se conservan tu progreso y tus propios cambios, y una línea que ahora sea más larga vuelve a salir para repasar.\nUn repertorio con varios capítulos se abre mostrándolos todos, con un tablero para cada uno, en la posición de la que trata, u ordenados por probabilidad. Cada uno muestra cuántas líneas tienes al día, las líneas pendientes y su probabilidad: la parte de tus partidas que le tocan. Los colores son los niveles de sus líneas.",
   "about.method.h": "Método de memorización",
   "about.method.body":
     "Con niveles fijos, cada repaso sin fallos sube la línea un nivel y un fallo la devuelve al primero. Puedes cambiar cuántos niveles hay, sus nombres y sus esperas.\nCon Anki (FSRS), el algoritmo calcula la fecha a partir de tus respuestas y de tu historial con esa línea. Al cambiar de método, parte del intervalo que cada línea ya tenía. Busca que recuerdes el 90 % de las líneas en su fecha; a partir de 100 repasos, adapta además las esperas a tu propia memoria.\nUna línea se considera retenida cuando su próximo repaso es dentro de un mes o más. Estos son tus niveles:",
   "about.practice.h": "Práctica",
   "about.practice.body":
-    "Tú juegas las jugadas de tu bando y ChessReMind responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.\nAl terminar una línea sigue la siguiente. Si has empezado por una línea de un capítulo, continúa por ese capítulo, en el orden de la lista.\nSi ordenas las líneas de un capítulo por «Más probables primero», las demás sesiones de práctica siguen también ese orden. Si no, salen antes las que llevan más tiempo pendientes.",
+    "Tú juegas las jugadas de tu bando y ChessReMind responde por el rival. Al terminar la línea dices cómo ha ido: Otra vez, Difícil, Bien o Fácil.\nUna jugada equivocada, una pista o tardar más de 30 segundos cuenta como fallo. Si juegas otra jugada de tu repertorio, la sesión sigue por esa línea. Las líneas falladas vuelven al final de la sesión hasta que te salgan bien; esas vueltas extra no cambian ninguna fecha.\nPuedes practicar una línea antes de que toque: si sale bien, su fecha no cambia.\nPara acordarte de practicar, activa los avisos o añade un evento diario a tu calendario en Ajustes → Práctica.\nAl terminar una línea sigue la siguiente. Si has empezado por una línea de un capítulo, continúa por ese capítulo, en el orden de la lista.\nSi ordenas las líneas de un capítulo por «Más probables primero», las demás sesiones de práctica siguen también ese orden. Si no, salen antes las que llevan más tiempo pendientes.\nSi tienes muchas líneas pendientes, elige un «Paquete diario» en Ajustes → Práctica. Cada día tendrás ese número de líneas: primero los repasos y, si queda sitio, líneas nuevas, de la más a la menos probable. Los días con muchos repasos no hay líneas nuevas, así no se acumulan. Cada línea sale una vez al día, y el calendario muestra los próximos paquetes. Puedes pedir otro paquete o quitarlo cuando quieras: no cambia ninguna fecha.",
   "about.read.h": "Leer",
   "about.read.body":
     "Recorre un capítulo como árbol o línea a línea, con los botones o con las flechas del teclado. En cada posición ves con qué frecuencia se juega la última jugada, los resultados a partir de ahí y la evaluación de Stockfish. «Mejores jugadas» pide las variantes del motor.\nPuedes añadir o cambiar la nota de cualquier jugada, eliminar una línea, o eliminar una jugada con todo lo que sigue. Las demás líneas conservan su progreso.",

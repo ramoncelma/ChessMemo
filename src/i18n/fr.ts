@@ -31,7 +31,33 @@ export default {
   "practice.againLines": "Repratiquer les lignes",
   "practice.positions": "Pratiquer les positions",
   "practice.chooseLines": "Chapitres et lignes",
-  "practice.varsCount": "{learned}/{total} apprises",
+  "practice.varsCount": "{n}/{total} à jour",
+  "practice.varsCountHelp":
+    "Lignes révisées qui ne sont pas encore à revoir",
+  "plan.title":
+    "Paquet quotidien",
+  "plan.help":
+    "Répartit vos lignes en paquets, un par jour : d'abord les révisions prévues, puis de nouvelles lignes, les plus probables d'abord. Les autres attendent leur tour et ne comptent pas comme à réviser.",
+  "plan.off":
+    "Sans paquets : tout à la fois",
+  "plan.perDay":
+    "{n} lignes par jour",
+  "plan.estimate":
+    "À ce rythme, vous aurez vu toutes les lignes une fois dans environ {time}. Les plus probables, bien avant.",
+  "plan.days":
+    "{n} jour|{n} jours",
+  "plan.months":
+    "{n} mois|{n} mois",
+  "plan.today":
+    "Pratiquer le paquet du jour ({n})",
+  "plan.more":
+    "Un autre paquet ({n})",
+  "plan.progress":
+    "Paquet du jour : {done} sur {total} faites.",
+  "plan.change":
+    "Modifier",
+  "plan.offer":
+    "Trop de lignes ? Répartissez-les en paquets quotidiens",
   "practice.linesCount":
     "{n} ligne · vous avez les {side}|{n} lignes · vous avez les {side}",
   "practice.retainedPct": "{n}% retenues",
@@ -100,13 +126,13 @@ export default {
   "about.intro.body": "ChessReMind vous aide à mémoriser vos ouvertures d'échecs et à vous en souvenir en partie. Il fonctionne dans votre navigateur, même hors ligne. Le compte est facultatif : il conserve vos données et les retrouve sur tous vos appareils. Vous pouvez l'installer depuis le menu du navigateur.",
   "about.repertoires.h": "Répertoires, chapitres et lignes",
   "about.repertoires.body":
-    "Un répertoire est une ouverture pour une couleur, divisée en chapitres. Chaque chapitre vient d'un PGN avec ses variantes.\nChaque chemin du premier coup à la fin d'une variante est une ligne. Ce sont les lignes que vous révisez : chacune a son niveau, sa date et son historique. Vous pouvez suspendre celles que vous ne voulez pas réviser.\nSi un chapitre vient d'une étude Lichess, « Répertoire → Gérer » permet de récupérer ce qui y a changé. Votre progression et vos propres modifications sont conservées, et une ligne devenue plus longue revient en révision.\nUn répertoire de plusieurs chapitres s'ouvre en les montrant tous, avec un échiquier chacun, dans la position dont il traite, ou classés par probabilité. Chacun indique ce que vous avez appris, les lignes à réviser et sa probabilité : la part des parties que ses lignes suivent jusqu'au bout. Les couleurs sont les niveaux de ses lignes.",
+    "Un répertoire est une ouverture pour une couleur, divisée en chapitres. Chaque chapitre vient d'un PGN avec ses variantes.\nChaque chemin du premier coup à la fin d'une variante est une ligne. Ce sont les lignes que vous révisez : chacune a son niveau, sa date et son historique. Vous pouvez suspendre celles que vous ne voulez pas réviser.\nSi un chapitre vient d'une étude Lichess, « Répertoire → Gérer » permet de récupérer ce qui y a changé. Votre progression et vos propres modifications sont conservées, et une ligne devenue plus longue revient en révision.\nUn répertoire de plusieurs chapitres s'ouvre en les montrant tous, avec un échiquier chacun, dans la position dont il traite, ou classés par probabilité. Chacun indique combien de lignes sont à jour, les lignes à réviser et sa probabilité : la part de vos parties qui lui revient. Les couleurs sont les niveaux de ses lignes.",
   "about.method.h": "Méthode de mémorisation",
   "about.method.body":
     "Avec les niveaux fixes, chaque révision sans faute fait monter la ligne d'un niveau et une faute la ramène au premier. Vous pouvez changer le nombre de niveaux, leurs noms et leurs délais.\nAvec Anki (FSRS), l'algorithme calcule la date d'après vos réponses et votre historique avec la ligne. Lors du changement, il part de l'intervalle que chaque ligne avait déjà. Le but est que vous reteniez 90 % des lignes à leur date ; à partir de 100 révisions, les délais s'adaptent aussi à votre propre mémoire.\nUne ligne est considérée comme retenue quand sa prochaine révision est dans un mois ou plus. Voici vos niveaux :",
   "about.practice.h": "Pratique",
   "about.practice.body":
-    "Vous jouez les coups de votre camp et ChessReMind répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.\nQuand vous terminez une ligne, la suivante arrive. Si vous avez commencé par une ligne d'un chapitre, la séance continue dans ce chapitre, dans l'ordre de la liste.\nSi vous classez les lignes d'un chapitre par « Les plus probables d'abord », les autres séances de pratique suivent aussi cet ordre. Sinon, celles qui attendent depuis le plus longtemps passent en premier.",
+    "Vous jouez les coups de votre camp et ChessReMind répond pour l'adversaire. À la fin de la ligne, vous dites comment cela s'est passé : À revoir, Difficile, Bien ou Facile.\nUn mauvais coup, un indice ou plus de 30 secondes comptent comme une faute. Si vous jouez un autre coup de votre répertoire, la séance continue sur cette ligne. Les lignes ratées reviennent en fin de séance jusqu'à la réussite ; ces passages supplémentaires ne changent aucune date.\nVous pouvez travailler une ligne en avance : si tout va bien, sa date reste la même.\nPour penser à pratiquer, activez les notifications ou ajoutez un événement quotidien à votre calendrier dans Réglages → Pratique.\nQuand vous terminez une ligne, la suivante arrive. Si vous avez commencé par une ligne d'un chapitre, la séance continue dans ce chapitre, dans l'ordre de la liste.\nSi vous classez les lignes d'un chapitre par « Les plus probables d'abord », les autres séances de pratique suivent aussi cet ordre. Sinon, celles qui attendent depuis le plus longtemps passent en premier.\nSi vous avez beaucoup de lignes à réviser, choisissez un « Paquet quotidien » dans Réglages → Pratique. Chaque jour, vous aurez ce nombre de lignes : d'abord les révisions puis, s'il reste de la place, de nouvelles lignes, de la plus à la moins probable. Les jours chargés n'apportent pas de nouvelles lignes, pour éviter qu'elles s'accumulent. Chaque ligne sort une fois par jour, et le calendrier montre les prochains paquets. Vous pouvez demander un autre paquet ou le désactiver à tout moment : aucune date ne change.",
   "about.read.h": "Lire",
   "about.read.body":
     "Parcourez un chapitre en arbre ou ligne par ligne, avec les boutons ou les flèches du clavier. Pour chaque position, vous voyez la fréquence du dernier coup, les résultats qui suivent et l'évaluation de Stockfish. « Meilleurs coups » demande les variantes du moteur.\nVous pouvez ajouter ou modifier la note de n'importe quel coup, supprimer une ligne, ou supprimer un coup et tout ce qui suit. Les autres lignes gardent leur progression.",

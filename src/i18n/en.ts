@@ -31,7 +31,33 @@ export default {
   "practice.againLines": "Practice lines again",
   "practice.positions": "Practice positions",
   "practice.chooseLines": "Chapters and lines",
-  "practice.varsCount": "{learned}/{total} learned",
+  "practice.varsCount": "{n}/{total} up to date",
+  "practice.varsCountHelp":
+    "Lines you've reviewed that aren't due again yet",
+  "plan.title":
+    "Daily packet",
+  "plan.help":
+    "Splits your lines into packets, one a day: first the reviews that are due, then new lines, the most likely first. The rest wait their turn and don't count as due.",
+  "plan.off":
+    "No packets: everything at once",
+  "plan.perDay":
+    "{n} lines a day",
+  "plan.estimate":
+    "At this pace you'll have seen every line once in about {time}. The most likely ones, much sooner.",
+  "plan.days":
+    "{n} day|{n} days",
+  "plan.months":
+    "{n} month|{n} months",
+  "plan.today":
+    "Practise today's packet ({n})",
+  "plan.more":
+    "Another packet ({n})",
+  "plan.progress":
+    "Today's packet: {done} of {total} done.",
+  "plan.change":
+    "Change",
+  "plan.offer":
+    "Too many? Split them into daily packets",
   "practice.linesCount": "{n} line · you play {side}|{n} lines · you play {side}",
   "practice.retainedPct": "{n}% retained",
   "practice.nothing": "Nothing to practice",
@@ -98,13 +124,13 @@ export default {
   "about.intro.body": "ChessReMind helps you memorise your chess openings and remember them when you play. It runs in your browser and works without a connection. An account is optional: it keeps your data safe and on all your devices. You can install it from the browser menu.",
   "about.repertoires.h": "Repertoires, chapters and lines",
   "about.repertoires.body":
-    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.\nA repertoire with several chapters opens on all of them, as a board each, with the position it's about, or ordered by probability. Each one shows what you've learned, the lines due and its probability: the share of your games that go to it. The colours are the levels of its lines.",
+    "A repertoire is an opening for one colour, divided into chapters. Each chapter comes from a PGN with its variations.\nEvery path from the first move to the end of a variation is a line. Lines are what you review: each has its own level, its own date and its own history. You can pause the ones you don't want to review.\nIf a chapter comes from a Lichess study, “Repertoire → Manage” can bring in what has changed there. Your progress and your own changes are kept, and a line that is now longer comes up for review.\nA repertoire with several chapters opens on all of them, as a board each, with the position it's about, or ordered by probability. Each one shows how many lines are up to date, the lines due and its probability: the share of your games that go to it. The colours are the levels of its lines.",
   "about.method.h": "Memorisation method",
   "about.method.body":
     "With fixed levels, each clean review moves the line up a level and a miss sends it back to the first. You can change how many levels there are, their names and their waits.\nWith Anki (FSRS), the algorithm works out the date from your answers and your history with that line. When you switch, it starts from the interval each line already had. It aims for you to remember 90% of lines on their date; after 100 reviews it also adapts the waits to your own memory.\nA line counts as retained when its next review is a month or more away. These are your levels:",
   "about.practice.h": "Practice",
   "about.practice.body":
-    "You play your side's moves and ChessReMind answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.\nWhen you finish a line, the next one follows. If you started with a line of a chapter, it goes on through that chapter, in the order of the list.\nIf you order a chapter's lines by “Most likely first”, every other practice session follows that order too. Otherwise the lines due longest go first.",
+    "You play your side's moves and ChessReMind answers for your opponent. When the line ends you say how it went: Again, Hard, Good or Easy.\nA wrong move, a hint or taking more than 30 seconds counts as a miss. If you play another move from your repertoire, the session carries on along that line. Lines you miss come back at the end of the session until you get them right; those extra rounds don't change any date.\nPractising a line before it's due is fine: if it goes well, its date stays the same.\nTo be reminded to practise, turn on notifications or add a daily event to your calendar in Settings → Practice.\nWhen you finish a line, the next one follows. If you started with a line of a chapter, it goes on through that chapter, in the order of the list.\nIf you order a chapter's lines by “Most likely first”, every other practice session follows that order too. Otherwise the lines due longest go first.\nIf you have a lot of lines due, choose a “Daily packet” in Settings → Practice. Each day you'll get that many lines: first the reviews and, if there's room, new lines, from the most to the least likely. Days full of reviews bring no new lines, so they don't pile up. Each line comes up once a day, and the calendar shows the next packets. You can ask for another packet or turn it off at any time: no date changes.",
   "about.read.h": "Read",
   "about.read.body":
     "Go through a chapter as a tree or line by line, using the buttons or the arrow keys. For each position you see how often the last move is played, the results from there and Stockfish's score. “Best moves” asks for the engine's variations.\nYou can add or change the note on any move, delete a line, or delete a move with everything after it. The other lines keep their progress.",

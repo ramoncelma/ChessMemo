@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { chapterChoice, ChapterLines, listPath } from "../components/ChapterLines";
 import { EmptyState, LevelBadge, StudyCard, TotalLines } from "../components/ui";
 import { WeightTags } from "../components/WeightTags";
+import { PlanLine } from "../components/PlanLine";
 import { useT } from "../i18n";
+import { moreItems, planOn, todayItems } from "../plan";
 import { go } from "../route";
 import { isDue } from "../srs";
 import type { Study } from "../types";
@@ -10,7 +12,6 @@ import {
   buildPositions,
   itemsFrom,
   lineItems,
-  onlyDue,
   useJobs,
   type LineItem,
   type PositionItem,
@@ -49,19 +50,23 @@ export function Practice(props: Props) {
 
   if (open) return <ChapterPractice {...props} study={open} />;
 
-  const due = onlyDue(studies.flatMap((s) => lineItems(s)));
+  const due = todayItems(studies);
+  const more = due.length === 0 ? moreItems(studies.flatMap((s) => lineItems(s))) : [];
   return (
     <div className="page wide-page">
       <h2>{t("practice.title")}</h2>
       <button
         className="primary big"
-        disabled={due.length === 0}
-        onClick={() => onStartLines(due)}
+        disabled={due.length + more.length === 0}
+        onClick={() => onStartLines(due.length > 0 ? due : more)}
       >
-        {due.length === 0
-          ? t("practice.allCaught")
-          : t("practice.reviewAllDue", { n: due.length })}
+        {more.length > 0
+          ? t("plan.more", { n: more.length })
+          : due.length === 0
+            ? t("practice.allCaught")
+            : t(planOn() ? "plan.today" : "practice.reviewAllDue", { n: due.length })}
       </button>
+      <PlanLine studies={studies} />
       <TotalLines studies={studies} />
       <div className="study-grid">
         {studies.map((s) => (
@@ -78,18 +83,25 @@ export function Practice(props: Props) {
 }
 
 function Modes({
+  studies,
   study,
   items,
   onStartLines,
   onStartPositions,
 }: Props & { study: Study; items: LineItem[] }) {
   const t = useT();
-  const due = onlyDue(items);
+  const here = new Set(items.map((it) => it.line.id));
+  const due = todayItems(studies).filter((it) => here.has(it.line.id));
+  const more = due.length === 0 ? moreItems(items) : [];
   return (
     <div className="practice-modes">
       {due.length > 0 ? (
         <button className="primary" onClick={() => onStartLines(due)}>
           {t("practice.linesDue", { n: due.length })}
+        </button>
+      ) : more.length > 0 ? (
+        <button className="primary" onClick={() => onStartLines(more)}>
+          {t("plan.more", { n: more.length })}
         </button>
       ) : (
         <button

@@ -1906,3 +1906,7 @@ button.no { color: var(--bad); border-color: var(--bad); }
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.plan-line {
+  margin: 0;
+}

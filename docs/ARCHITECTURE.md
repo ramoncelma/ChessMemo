@@ -57,6 +57,11 @@ reviews, and `srs.ts` multiplies the waits by it. The stored stability isn't tou
 estimate doesn't feed on itself and can be turned off at any time. `test/adapt.test.ts` checks
 it with simulated learners.
 
+**Daily packet** (`plan.ts`). A choice of what to offer, worked out from the dates of the lines
+each time: nothing is stored but its size, so it can't disagree between devices. `todayItems`
+is the only answer to "what's due now" for screens and the badge; the reminder's service worker
+repeats the count. The calendar and the estimate play the coming days, as if all went well.
+
 **Coverage.** Walks a repertoire's lines as a tree. Opponent replies add up; alternatives
 of our own don't, and the best covered one counts.
 

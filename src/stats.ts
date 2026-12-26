@@ -1,4 +1,4 @@
-import { getMaxLevel, getRetainedLevel, isDue } from "./srs";
+import { getMaxLevel, getRetainedLevel } from "./srs";
 import { nowSrs } from "./clock";
 import type { ReviewEntry } from "./storage";
 import type { Line, Study } from "./types";
@@ -45,14 +45,6 @@ export function summarizeTimes(times: number[]): TimeSummary | null {
     if (t > max) max = t;
   }
   return { n: times.length, avg: Math.round(sum / times.length), min, max };
-}
-
-export function dueCount(studies: Study[], now: number = nowSrs()): number {
-  let n = 0;
-  for (const s of studies)
-    for (const l of s.lines)
-      if (!l.paused && isDue(l.sched, now)) n++;
-  return n;
 }
 
 export function accuracy(lines: Line[]): number | null {

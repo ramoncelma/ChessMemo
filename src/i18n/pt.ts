@@ -31,7 +31,33 @@ export default {
   "practice.againLines": "Praticar linhas de novo",
   "practice.positions": "Praticar posições",
   "practice.chooseLines": "Capítulos e linhas",
-  "practice.varsCount": "{learned}/{total} aprendidas",
+  "practice.varsCount": "{n}/{total} em dia",
+  "practice.varsCountHelp":
+    "Linhas revistas que ainda não têm de ser revistas outra vez",
+  "plan.title":
+    "Pacote diário",
+  "plan.help":
+    "Reparte as linhas em pacotes, um por dia: primeiro as revisões pendentes e depois linhas novas, a começar pelas mais prováveis. As outras esperam a sua vez e não contam como pendentes.",
+  "plan.off":
+    "Sem pacotes: tudo de uma vez",
+  "plan.perDay":
+    "{n} linhas por dia",
+  "plan.estimate":
+    "A este ritmo, terás visto todas as linhas uma vez em cerca de {time}. As mais prováveis, muito antes.",
+  "plan.days":
+    "{n} dia|{n} dias",
+  "plan.months":
+    "{n} mês|{n} meses",
+  "plan.today":
+    "Praticar o pacote de hoje ({n})",
+  "plan.more":
+    "Outro pacote ({n})",
+  "plan.progress":
+    "Pacote de hoje: {done} de {total} feitas.",
+  "plan.change":
+    "Alterar",
+  "plan.offer":
+    "São demasiadas? Reparte-as em pacotes diários",
   "practice.linesCount":
     "{n} linha · jogas com as {side}|{n} linhas · jogas com as {side}",
   "practice.retainedPct": "{n}% retidas",
@@ -99,13 +125,13 @@ export default {
   "about.intro.body": "O ChessReMind ajuda-te a memorizar as tuas aberturas de xadrez e a lembrá-las quando jogas. Funciona no teu navegador, mesmo sem ligação. A conta é opcional: guarda os teus dados e leva-os para todos os dispositivos. Podes instalá-lo a partir do menu do navegador.",
   "about.repertoires.h": "Repertórios, capítulos e linhas",
   "about.repertoires.body":
-    "Um repertório é uma abertura para uma cor, dividida em capítulos. Cada capítulo vem de um PGN com as suas variantes.\nCada caminho desde o primeiro lance até ao fim de uma variante é uma linha. O que revês são as linhas: cada uma tem o seu nível, a sua data e o seu histórico. Podes pausar as que não queres rever.\nSe um capítulo vem de um estudo do Lichess, em «Repertório → Gerir» podes trazer o que lá mudou. O teu progresso e as tuas alterações mantêm-se, e uma linha que agora seja mais longa volta a aparecer para rever.\nUm repertório com vários capítulos abre a mostrá-los todos, com um tabuleiro para cada um, na posição de que trata, ou ordenados por probabilidade. Cada um mostra o que aprendeste, as linhas pendentes e a sua probabilidade: a parte das partidas que as suas linhas seguem até ao fim. As cores são os níveis das suas linhas.",
+    "Um repertório é uma abertura para uma cor, dividida em capítulos. Cada capítulo vem de um PGN com as suas variantes.\nCada caminho desde o primeiro lance até ao fim de uma variante é uma linha. O que revês são as linhas: cada uma tem o seu nível, a sua data e o seu histórico. Podes pausar as que não queres rever.\nSe um capítulo vem de um estudo do Lichess, em «Repertório → Gerir» podes trazer o que lá mudou. O teu progresso e as tuas alterações mantêm-se, e uma linha que agora seja mais longa volta a aparecer para rever.\nUm repertório com vários capítulos abre a mostrá-los todos, com um tabuleiro para cada um, na posição de que trata, ou ordenados por probabilidade. Cada um mostra quantas linhas tens em dia, as linhas pendentes e a sua probabilidade: a parte das tuas partidas que lhe cabe. As cores são os níveis das suas linhas.",
   "about.method.h": "Método de memorização",
   "about.method.body":
     "Com níveis fixos, cada revisão sem erros sobe a linha um nível e um erro devolve-a ao primeiro. Podes mudar quantos níveis há, os nomes e as esperas.\nCom Anki (FSRS), o algoritmo calcula a data a partir das tuas respostas e do teu histórico com essa linha. Ao mudar de método, parte do intervalo que cada linha já tinha. O objetivo é recordares 90 % das linhas na sua data; a partir de 100 revisões, adapta também as esperas à tua própria memória.\nUma linha considera-se retida quando a próxima revisão é daqui a um mês ou mais. Estes são os teus níveis:",
   "about.practice.h": "Prática",
   "about.practice.body":
-    "Jogas os lances do teu lado e o ChessReMind responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.\nPara te lembrares de praticar, ativa os avisos ou adiciona um evento diário ao calendário em Ajustes → Prática.\nAo terminares uma linha, segue-se a seguinte. Se começaste por uma linha de um capítulo, continua por esse capítulo, na ordem da lista.\nSe ordenares as linhas de um capítulo por «Mais prováveis primeiro», as outras sessões de prática seguem também essa ordem. Caso contrário, aparecem antes as que estão pendentes há mais tempo.",
+    "Jogas os lances do teu lado e o ChessReMind responde pelo adversário. No fim da linha dizes como correu: De novo, Difícil, Bom ou Fácil.\nUm lance errado, uma pista ou demorar mais de 30 segundos conta como erro. Se jogares outro lance do teu repertório, a sessão segue por essa linha. As linhas falhadas voltam no fim da sessão até saírem bem; essas voltas extra não alteram nenhuma data.\nPodes praticar uma linha antes da altura: se correr bem, a data mantém-se.\nPara te lembrares de praticar, ativa os avisos ou adiciona um evento diário ao calendário em Ajustes → Prática.\nAo terminares uma linha, segue-se a seguinte. Se começaste por uma linha de um capítulo, continua por esse capítulo, na ordem da lista.\nSe ordenares as linhas de um capítulo por «Mais prováveis primeiro», as outras sessões de prática seguem também essa ordem. Caso contrário, aparecem antes as que estão pendentes há mais tempo.\nSe tens muitas linhas pendentes, escolhe um «Pacote diário» em Ajustes → Prática. Em cada dia terás esse número de linhas: primeiro as revisões e, se houver espaço, linhas novas, da mais à menos provável. Nos dias com muitas revisões não há linhas novas, para não se acumularem. Cada linha sai uma vez por dia, e o calendário mostra os próximos pacotes. Podes pedir outro pacote ou desligá-lo quando quiseres: nenhuma data muda.",
   "about.read.h": "Ler",
   "about.read.body":
     "Percorre um capítulo em árvore ou linha a linha, com os botões ou com as setas do teclado. Em cada posição vês com que frequência se joga o último lance, os resultados a partir daí e a avaliação do Stockfish. «Melhores lances» pede as variantes do motor.\nPodes adicionar ou alterar a nota de qualquer lance, eliminar uma linha, ou eliminar um lance com tudo o que se segue. As outras linhas mantêm o seu progresso.",

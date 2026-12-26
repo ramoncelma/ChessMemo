@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { HeroArt } from "../components/HeroArt";
 import { Icon, type IconName } from "../components/Icon";
 import { LevelBadge, LevelDot, LevelStrip, LineText, Logo } from "../components/ui";
+import { PlanLine } from "../components/PlanLine";
 import { levelInterval, levelName, useT, type Key } from "../i18n";
-import { accuracy, currentStreak, dueCount, forecast, linesDueOnDay, retention } from "../stats";
+import { moreItems, planDays, planOn, todayItems } from "../plan";
+import { accuracy, currentStreak, forecast, linesDueOnDay, retention } from "../stats";
 import { loadReviewLog, type ReviewEntry } from "../storage";
 import type { Study } from "../types";
-import { lineItems, onlyDue, type LineItem } from "../useStudies";
+import { lineItems, type LineItem } from "../useStudies";
 import type { Tab } from "../route";
 import { GoogleButton, PrivacyLink } from "../components/SignIn";
 import { getAccount } from "../sync";
@@ -30,11 +32,19 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
 
   const inScope = scope === "all" ? studies : studies.filter((s) => s.id === scope);
   const lines = inScope.flatMap((s) => s.lines);
-  const due = dueCount(inScope);
+  const here = new Set(inScope.map((s) => s.id));
+  const today = todayItems(studies).filter((it) => here.has(it.studyId));
+  const more = today.length === 0 ? moreItems(inScope.flatMap((s) => lineItems(s))) : [];
+  const due = today.length;
+  // With a packet a day, the calendar is that of the packets.
+  const plan = useMemo(() => (planOn() ? planDays(studies, 14) : null), [studies]);
+  const planned = (day: number) => (plan?.[day] ?? []).filter((it) => here.has(it.studyId));
+  const calendar = forecast(inScope).map((d, i) => (plan ? { ...d, count: planned(i).length } : d));
   const acc = accuracy(lines);
   const r = retention(lines);
   const weekday = new Intl.DateTimeFormat(t.lang, { weekday: "short" });
-  const picked = selDay === null ? [] : linesDueOnDay(inScope, selDay);
+  const picked: LineItem[] =
+    selDay === null ? [] : plan ? planned(selDay) : linesDueOnDay(inScope, selDay);
 
   const card = (tab: Tab, icon: IconName, title: Key, sub: Key) => (
     <button className={`box-card tint-${tab}`} onClick={() => onOpen(tab)}>
@@ -118,11 +128,16 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
             )}
             <button
               className="primary big"
-              disabled={due === 0}
-              onClick={() => onStartLines(onlyDue(inScope.flatMap((s) => lineItems(s))))}
+              disabled={due + more.length === 0}
+              onClick={() => onStartLines(due > 0 ? today : more)}
             >
-              {due > 0 ? t("practice.reviewAllDue", { n: due }) : t("practice.allCaught")}
+              {more.length > 0
+                ? t("plan.more", { n: more.length })
+                : due === 0
+                  ? t("practice.allCaught")
+                  : t(planOn() ? "plan.today" : "practice.reviewAllDue", { n: due })}
             </button>
+            <PlanLine studies={studies} />
           </section>
 
           <dl className="stats">
@@ -134,7 +149,7 @@ export function Dashboard({ studies, vacation, onOpen, onStartLines }: Props) {
           <section className="dash-calendar">
             <h3 className="section-label">{t("dash.calendar")}</h3>
             <div className="forecast">
-              {forecast(inScope).map((d, i) => (
+              {calendar.map((d, i) => (
                 <button
                   key={i}
                   className={`fc-cell ${d.today ? "today" : ""} ${d.count === 0 ? "empty" : ""} ${selDay === i ? "selected" : ""}`}

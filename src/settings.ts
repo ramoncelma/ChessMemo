@@ -131,6 +131,7 @@ export interface Settings {
   localEngine: boolean; // analyse here what Lichess hasn't analysed
   replayFromStartOnMiss: boolean;
   vacationStartedAt: number | null;
+  dailyLines: number; // size of the daily packet, 0 = none; see `plan.ts`
   chapterView: ChapterView;
   lineOrder: LineOrder;
   forgiveIfEngineEquivalent: boolean;
@@ -176,6 +177,7 @@ const DEFAULTS: Settings = {
   localEngine: true,
   replayFromStartOnMiss: false,
   vacationStartedAt: null,
+  dailyLines: 0,
   chapterView: "boards",
   lineOrder: "moves",
   forgiveIfEngineEquivalent: false,
@@ -294,6 +296,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     replayFromStartOnMiss: bool(r.replayFromStartOnMiss, false),
     vacationStartedAt:
       typeof r.vacationStartedAt === "number" ? r.vacationStartedAt : null,
+    dailyLines: Math.round(num(r.dailyLines, d.dailyLines, 0, 500)),
     // Earlier versions stored "list" (a dropdown) or "grid"; both now get the boards.
     chapterView: oneOf<ChapterView>(r.chapterView, ["boards", "likely"], d.chapterView),
     lineOrder: oneOf<LineOrder>(r.lineOrder, ["moves", "likely"], d.lineOrder),

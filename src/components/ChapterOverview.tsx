@@ -4,10 +4,10 @@ import { formatPct } from "../coverage";
 import { typicalMove } from "../divergence";
 import { useT } from "../i18n";
 import { updateSettings, useSettings } from "../settings";
+import { todayItems, upToDate } from "../plan";
 import { chapterKey, useShares } from "../reach";
-import { getRetainedLevel } from "../srs";
+import { getStudies } from "../studyStore";
 import type { Study } from "../types";
-import { lineItems, onlyDue } from "../useStudies";
 import { Icon } from "./Icon";
 import { MiniBoard } from "./MiniBoard";
 import { LevelStrip, Segmented } from "./ui";
@@ -28,7 +28,6 @@ export function ChapterOverview({
   const { chapterView, weightRankingSource: main } = useSettings();
   const shares = useShares(study.orientation, "chapter");
   const whole = useShares(study.orientation, "study");
-  const retained = getRetainedLevel();
   const about = useMemo(
     () =>
       study.chapters.map((ch, idx) => {
@@ -37,11 +36,11 @@ export function ChapterOverview({
           idx,
           name: ch.name,
           lines,
-          learned: lines.filter((l) => l.sched.level >= retained).length,
+          current: lines.filter(upToDate).length,
           move: typicalMove(lines),
         };
       }),
-    [study, retained],
+    [study],
   );
   // Null when nothing is known yet, which isn't the same as 0 %.
   const of = (s: (typeof SOURCES)[number], idx: number) =>
@@ -76,11 +75,14 @@ export function ChapterOverview({
         </span>
       );
     });
+  const today = new Set(todayItems(getStudies() ?? []).map((it) => it.line.id));
   const status = (c: Chapter) => {
-    const due = onlyDue(lineItems(study, c.idx)).length;
+    const due = c.lines.filter((l) => today.has(l.id)).length;
     return (
       <>
-        <span>{t("practice.varsCount", { learned: c.learned, total: c.lines.length })}</span>
+        <span title={t("practice.varsCountHelp")}>
+          {t("practice.varsCount", { n: c.current, total: c.lines.length })}
+        </span>
         {due > 0 && (
           <span className="chapter-due" title={t("chapters.due", { n: due })}>
             <Icon name="clock" size={16} />

@@ -34,9 +34,16 @@ async function remind() {
   const [studies, text] = await readKeys(["chessmemo.studies", "chessmemo.reminder"]);
   if (!Array.isArray(studies) || !text || text.vacation) return;
   const now = Date.now();
-  const n = studies
-    .flatMap((s) => s.lines ?? [])
-    .filter((l) => !l.paused && l.sched?.due <= now).length;
+  const lines = studies.flatMap((s) => s.lines ?? []).filter((l) => !l.paused);
+  const due = lines.filter((l) => l.sched?.due <= now);
+  let n = due.length;
+  // With a daily packet, what's left of today's (as in `src/plan.ts`).
+  if (text.daily > 0) {
+    const start = new Date(now).setHours(0, 0, 0, 0);
+    const today = (l) => (l.sched?.lastReview ?? 0) >= start;
+    const left = Math.max(0, text.daily - lines.filter(today).length);
+    n = Math.min(left, due.filter((l) => !today(l)).length);
+  }
   if (n === 0) return;
 
   const [one, other] = text.due.split("|");

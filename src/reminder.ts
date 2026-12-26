@@ -1,6 +1,7 @@
 import { set } from "idb-keyval";
 import type { TFn } from "./i18n";
-import { dueCount } from "./stats";
+import { todayItems } from "./plan";
+import { getSettings } from "./settings";
 import type { Study } from "./types";
 
 // Reminders without a server. Two ways: a notification from the service worker
@@ -58,12 +59,12 @@ export async function setReminder(on: boolean): Promise<ReminderStatus> {
 // where the system allows it.
 let written = "";
 export async function updateReminder(t: TFn, studies: Study[], vacation: boolean) {
-  const text = { lang: t.lang, due: t("reminder.due"), vacation };
+  const text = { lang: t.lang, due: t("reminder.due"), vacation, daily: getSettings().dailyLines };
   if (JSON.stringify(text) !== written) {
     written = JSON.stringify(text);
     await set(TEXT_KEY, text);
   }
-  const n = dueCount(studies);
+  const n = todayItems(studies).length;
   // Not every browser has these, and some reject without notification permission.
   await (n > 0 ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {});
 }

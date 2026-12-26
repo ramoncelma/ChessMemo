@@ -96,6 +96,31 @@ test("repertoires that complete each other add up to 100 %", async ({ page }) =>
   await expect(card).toBeVisible();
 });
 
+test("daily packet: so many lines a day, and another one on request", async ({ page }) => {
+  await importPgn(page, "1. e4 a5 (1... b5) (1... c5) (1... d5) (1... e5) (1... a6) (1... b6)", "Seven");
+  await page.goto("./#settings/practice");
+  await page.getByLabel("Daily packet").selectOption("5");
+  await expect(page.getByText(/At this pace you'll have seen every line once in about \d+ days/)).toBeVisible();
+  await page.goto("./#practice");
+  await expect(page.getByRole("button", { name: "Practice lines (5)" })).toBeVisible();
+  await page.getByRole("button", { name: "Practise today's packet (5)" }).click();
+  for (let i = 1; i <= 5; i++) {
+    await expect(page.locator(".counter")).toHaveText(`${i}/5`);
+    await play(page, "e2", "e4");
+    await page.getByRole("button", { name: /^Good/ }).click();
+  }
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByText("Today's packet: 5 of 5 done.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Another packet (2)" }).first()).toBeEnabled();
+  await page.goto("./#dashboard");
+  await expect(page.locator(".hero-count strong")).toHaveText("0");
+  await expect(page.locator(".fc-count").nth(1)).toHaveText("5");
+  await page.goto("./#settings/practice");
+  await page.getByLabel("Daily packet").selectOption("0");
+  await page.goto("./#practice");
+  await expect(page.getByRole("button", { name: "Review all due (2)" })).toBeVisible();
+});
+
 test("back goes up one level at a time", async ({ page }) => {
   await importPgn(page);
   await page.goto("./#read");

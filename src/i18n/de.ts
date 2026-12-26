@@ -31,7 +31,33 @@ export default {
   "practice.againLines": "Linien erneut üben",
   "practice.positions": "Stellungen üben",
   "practice.chooseLines": "Kapitel und Linien",
-  "practice.varsCount": "{learned}/{total} gelernt",
+  "practice.varsCount": "{n}/{total} aktuell",
+  "practice.varsCountHelp":
+    "Geübte Linien, die noch nicht wieder fällig sind",
+  "plan.title":
+    "Tagespaket",
+  "plan.help":
+    "Teilt deine Linien in Pakete auf, eines pro Tag: zuerst die fälligen Wiederholungen, dann neue Linien, die häufigsten zuerst. Die übrigen warten und zählen nicht als fällig.",
+  "plan.off":
+    "Ohne Pakete: alles auf einmal",
+  "plan.perDay":
+    "{n} Linien pro Tag",
+  "plan.estimate":
+    "In diesem Tempo hast du alle Linien in etwa {time} einmal gesehen, die häufigsten viel früher.",
+  "plan.days":
+    "{n} Tag|{n} Tagen",
+  "plan.months":
+    "{n} Monat|{n} Monaten",
+  "plan.today":
+    "Heutiges Paket üben ({n})",
+  "plan.more":
+    "Noch ein Paket ({n})",
+  "plan.progress":
+    "Heutiges Paket: {done} von {total} geschafft.",
+  "plan.change":
+    "Ändern",
+  "plan.offer":
+    "Zu viele? Teile sie in Tagespakete auf",
   "practice.linesCount":
     "{n} Linie · du spielst {side}|{n} Linien · du spielst {side}",
   "practice.retainedPct": "{n}% gemerkt",
@@ -101,13 +127,13 @@ export default {
   "about.intro.body": "ChessReMind hilft dir, deine Schacheröffnungen zu lernen und dich beim Spielen an sie zu erinnern. Es läuft in deinem Browser, auch ohne Verbindung. Ein Konto ist freiwillig: Es bewahrt deine Daten auf und bringt sie auf alle deine Geräte. Du kannst die App über das Browsermenü installieren.",
   "about.repertoires.h": "Repertoires, Kapitel und Linien",
   "about.repertoires.body":
-    "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.\nEin Repertoire mit mehreren Kapiteln zeigt beim Öffnen alle, mit je einem Brett in der Stellung, um die es geht, oder nach Häufigkeit geordnet. Bei jedem siehst du, was du gelernt hast, die fälligen Linien und seine Häufigkeit: den Anteil der Partien, denen seine Linien bis zum Ende folgen. Die Farben sind die Stufen seiner Linien.",
+    "Ein Repertoire ist eine Eröffnung für eine Farbe, unterteilt in Kapitel. Jedes Kapitel stammt aus einem PGN mit seinen Varianten.\nJeder Weg vom ersten Zug bis zum Ende einer Variante ist eine Linie. Wiederholt werden die Linien: Jede hat ihre eigene Stufe, ihren Termin und ihren Verlauf. Linien, die du nicht wiederholen willst, kannst du pausieren.\nStammt ein Kapitel aus einer Lichess-Studie, kannst du unter «Repertoire → Verwalten» übernehmen, was sich dort geändert hat. Dein Fortschritt und deine eigenen Änderungen bleiben erhalten, und eine Linie, die jetzt länger ist, kommt wieder zur Wiederholung.\nEin Repertoire mit mehreren Kapiteln zeigt beim Öffnen alle, mit je einem Brett in der Stellung, um die es geht, oder nach Häufigkeit geordnet. Bei jedem siehst du, wie viele Linien aktuell sind, die fälligen Linien und seine Häufigkeit: den Anteil deiner Partien, der dazugehört. Die Farben sind die Stufen seiner Linien.",
   "about.method.h": "Lernmethode",
   "about.method.body":
     "Bei festen Stufen hebt jede fehlerfreie Wiederholung die Linie eine Stufe an, ein Fehler schickt sie zur ersten zurück. Anzahl, Namen und Wartezeiten der Stufen kannst du ändern.\nMit Anki (FSRS) berechnet der Algorithmus den Termin aus deinen Antworten und deinem Verlauf mit der Linie. Beim Wechsel geht er vom Intervall aus, das jede Linie schon hatte. Ziel ist, dass du zum Termin 90 % der Linien noch weißt; ab 100 Wiederholungen passt er die Wartezeiten auch an dein eigenes Gedächtnis an.\nEine Linie gilt als gemerkt, wenn die nächste Wiederholung mindestens einen Monat entfernt ist. Das sind deine Stufen:",
   "about.practice.h": "Üben",
   "about.practice.body":
-    "Du spielst die Züge deiner Seite, ChessReMind antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.\nNach einer Linie folgt die nächste. Hast du mit einer Linie eines Kapitels begonnen, geht es in diesem Kapitel weiter, in der Reihenfolge der Liste.\nOrdnest du die Linien eines Kapitels nach „Häufigste zuerst“, folgen auch die anderen Übungssitzungen dieser Reihenfolge. Sonst kommen die am längsten fälligen zuerst.",
+    "Du spielst die Züge deiner Seite, ChessReMind antwortet für den Gegner. Am Ende der Linie sagst du, wie es lief: Nochmal, Schwer, Gut oder Leicht.\nEin falscher Zug, ein Tipp oder mehr als 30 Sekunden zählen als Fehler. Spielst du einen anderen Zug aus deinem Repertoire, geht es mit jener Linie weiter. Linien mit Fehlern kommen am Ende der Sitzung wieder, bis sie sitzen; diese Zusatzrunden ändern keinen Termin.\nDu kannst eine Linie auch vorzeitig üben: Läuft es gut, bleibt ihr Termin gleich.\nUm ans Üben erinnert zu werden, schalte unter Einstellungen → Üben Benachrichtigungen ein oder füge deinem Kalender einen täglichen Termin hinzu.\nNach einer Linie folgt die nächste. Hast du mit einer Linie eines Kapitels begonnen, geht es in diesem Kapitel weiter, in der Reihenfolge der Liste.\nOrdnest du die Linien eines Kapitels nach „Häufigste zuerst“, folgen auch die anderen Übungssitzungen dieser Reihenfolge. Sonst kommen die am längsten fälligen zuerst.\nSind viele Linien fällig, wähle unter Einstellungen → Üben ein „Tagespaket“. Jeden Tag bekommst du so viele Linien: zuerst die Wiederholungen und, wenn Platz ist, neue Linien, von der häufigsten zur seltensten. An Tagen mit vielen Wiederholungen kommen keine neuen, damit sich nichts anhäuft. Jede Linie kommt einmal am Tag, und der Kalender zeigt die nächsten Pakete. Du kannst jederzeit noch ein Paket holen oder es abschalten: Kein Termin ändert sich.",
   "about.read.h": "Lesen",
   "about.read.body":
     "Geh ein Kapitel als Baum oder Linie für Linie durch, mit den Schaltflächen oder den Pfeiltasten. Zu jeder Stellung siehst du, wie oft der letzte Zug gespielt wird, die Ergebnisse danach und die Bewertung von Stockfish. „Beste Züge“ fragt die Varianten der Engine ab.\nDu kannst zu jedem Zug eine Notiz hinzufügen oder ändern, eine Linie löschen oder einen Zug mit allem danach löschen. Die übrigen Linien behalten ihren Fortschritt.",

@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Segmented, Toggle } from "../../components/ui";
 import { useT } from "../../i18n";
+import { daysToSeeAll } from "../../plan";
 import { updateSettings, useSettings } from "../../settings";
+import { getStudies } from "../../studyStore";
 import type { StudyActions } from "../../useStudies";
 import { Reminders } from "./Reminders";
 
@@ -14,6 +16,50 @@ function Row({ title, help, children }: { title: string; help: string; children:
       </div>
       {children}
     </div>
+  );
+}
+
+const SIZES = [0, 5, 10, 20, 30, 50, 100];
+
+// How many lines a day, and how long the first round takes at that pace.
+function Packet() {
+  const t = useT();
+  const { dailyLines, weightRankingSource } = useSettings();
+  const studies = getStudies();
+  const [days, setDays] = useState<number | null>(null);
+  useEffect(() => {
+    setDays(null);
+    if (dailyLines === 0 || !studies) return;
+    // It takes a moment with thousands of lines: let the choice show first.
+    const timer = setTimeout(() => setDays(daysToSeeAll(studies)), 50);
+    return () => clearTimeout(timer);
+  }, [dailyLines, weightRankingSource, studies]);
+  const sizes = SIZES.includes(dailyLines) ? SIZES : [...SIZES, dailyLines].sort((a, b) => a - b);
+  const time =
+    days !== null &&
+    (days < 60
+      ? t("plan.days", { n: days })
+      : t("plan.months", { n: Math.round(days / 30.4) }));
+  return (
+    <Row title={t("plan.title")} help={t("plan.help")}>
+      <select
+        className="select"
+        aria-label={t("plan.title")}
+        value={dailyLines}
+        onChange={(e) => updateSettings({ dailyLines: Number(e.target.value) })}
+      >
+        {sizes.map((n) => (
+          <option key={n} value={n}>
+            {n === 0 ? t("plan.off") : t("plan.perDay", { n })}
+          </option>
+        ))}
+      </select>
+      {time && days! > 0 && (
+        <p className="muted small" role="status">
+          {t("plan.estimate", { time })}
+        </p>
+      )}
+    </Row>
   );
 }
 
@@ -58,6 +104,7 @@ export function Preferences({ actions }: { actions: StudyActions }) {
           updateSettings({ vacationStartedAt: on ? Date.now() : null });
         }}
       />
+      <Packet />
       <Toggle
         title={t("settings.posReset")}
         help={t("settings.posResetDesc")}

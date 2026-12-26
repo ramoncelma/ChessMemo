@@ -62,6 +62,12 @@ the browser; no apps in the stores. Costs must grow in steps with use, starting 
   that chapter in the order of the list (the due lines, if that one was due); any other
   session goes in the order of P12, from one chapter to another. Closing a session goes back to where it was started
   (owner decision).
+- P14. Optional daily packet (owner decision; off by default): so many lines a day, first the
+  reviews and then new ones, the most likely first. Each line once a day. The dashboard, the
+  calendar, the reminder and each repertoire count only the packet. "Another packet" goes on.
+  Dates don't change.
+- P15. A chapter shows how many lines are up to date (reviewed and not due), not how many are
+  retained: the coloured bar already shows how well they're known (owner decision).
 - P10. Vacation mode: nothing new comes due, and there's no backlog on return.
 - P11. Optional reminders: a notification with the number of lines due (installed Chromium
   apps only), or a daily event for the user's calendar.
